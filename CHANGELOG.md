@@ -8,6 +8,17 @@ SahelFlow 1.0 Stable has not been released.
 
 ## [Unreleased]
 
+### 2026-11-29 — FD-088 adopts the Internal.52 release authority
+
+- FD-088 authorizes one signed successor: app `1.0.0-internal.52` / MSI `1.0.0.52`, channel `internal`, mode `customer-online`, owned host `sahelflow.com`, built from the exact `main` tip (`b595e10d` + this release-authority commit). Content merged after Internal.51 (`293a52f2…`):
+  - **Quantity offers & order-level discounts:** end-to-end offer ladders (Studio editor, draft persistence, publish builder, hosted Worker bundle pricing and kill switch, SSR storefront offer selector with stale-release reload guard) plus additive `Order.discountDzd` across the order kernel, receipt import, pro-rata refunds, per-product revenue analytics/reports/AI (`F-0067`, `F-0068`), order detail/edit screens, and delivery slips (money-permission gated).
+  - **Fake-Order Gate (M1–M3):** confirmation queue flags suspicious orders with explanations (flag-only), hosted storefront honeypot and form-timing trap (`fg.ts`), and desktop `rejected_as_fake_before` repeat-customer risk signal.
+  - **Storefront Ad Tracking:** Studio Meta Pixel & TikTok Pixel ID settings with validation and hosted browser events (`PageView`, `ViewContent`, `InitiateCheckout`, `Lead`) via isolated `trk.*.js` and scoped CSP.
+  - **Relay & Phone PWA hardening:** PC-approved device command gating, rotating device tokens (`W4SEC-05`), safe PWA shell updates (`W4SEC-07`), PC-generated pairing token hash (`W4SEC-02`) with Ed25519 proof and fail-closed rate limiting, 7-day finished-command retention pruning, plus Phone app SahelFlow visual themes and layout fixes (`F-0052`, `F-0053`, `F-0055`, `F-0057`, `F-0059`).
+  - **Desktop UI, runtime & security:** dark-surface polish and honest same-hour yesterday trend on Dashboard/Analytics (`F-0048`, `F-0049`), Orders summary strip, dependency security bumps (`next 16.4.6`, `hono 4.13.20`, `effect 3.22.5`), deterministic `.NET ZipFile` runtime staging on Windows, and RFC 9112 `Transfer-Encoding: chunked` readiness decoding in `src-tauri/src/runtime_protocol.rs` for Next.js `16.4.6`.
+  - **Certification:** PR #728 head `aea1ddba2634ce19b46be0caef33d2c504a8a4a0` passed CI `45445033836`, Phase 5 `45445033684`, and Phase 6-7 `45445034065` (including Windows `installed-msi`). Hosted Cloudflare Storefront/Relay D1 migrations (`0005`–`0006`, `0002`–`0004`) are separate and not yet applied.
+- The tag, digests and publish time are recorded after the signed run succeeds. Published is not installed: no ledger row converts.
+
 ### 2026-11-04 — FD-087 adopts the Internal.51 release authority
 
 - FD-087 authorizes one signed successor: app `1.0.0-internal.51` / MSI `1.0.0.51`, channel `internal`, mode `customer-online`, owned host `sahelflow.com`, built from the exact `main` tip. Content merged after Internal.50 (`a45d79ef…`):

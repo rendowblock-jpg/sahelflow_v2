@@ -177,10 +177,10 @@ fn founder_offline_checkpoint(authority: &serde_json::Value) -> bool {
                     == Some("sahelflow.com")
                 && matches!(
                     (version, decision),
-                    (Some("1.0.0-internal.51"), Some("FD-087"))
+                    (Some("1.0.0-internal.52"), Some("FD-088"))
                 );
             if !exact_customer {
-                panic!("customer-online licensing is authorized only for exact FD-087/Internal.51 on the internal channel with owned host sahelflow.com");
+                panic!("customer-online licensing is authorized only for exact FD-088/Internal.52 on the internal channel with owned host sahelflow.com");
             }
             false
         }

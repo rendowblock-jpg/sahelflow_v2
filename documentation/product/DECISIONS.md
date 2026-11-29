@@ -2,7 +2,7 @@
 
 > **Status:** Authoritative register of approved Founder product and execution decisions. FD-001–FD-033 were consolidated from earlier addenda on 2026-07-29; later decisions are appended in numeric order as dated entries. FD-034–FD-044, FD-046 and FD-047 are version-bound release authority recorded in the protected release requests, not entries here (the table below FD-033 lists them). Entries that only authorized a signed release are stubs: the decision (date, quote, scope) is kept, the package list lives in the release request, the GitHub release and `CHANGELOG.md`
 > **Consolidated:** 2026-07-29
-> **Last amended:** 2026-11-04 (header and index; FD-087 adopted. No earlier decision changed)
+> **Last amended:** 2026-11-29 (header and index; FD-088 adopted. No earlier decision changed)
 > **Supersedes:** scattered Excellence Reset addenda, conflicting provisional product policies and obsolete execution overlays
 
 This register records approved product and execution decisions. Entries FD-001–FD-029 are consolidated policy statements; FD-030 onward are dated Founder directives. Detailed mechanisms remain subject to architecture, research, security review, provider certification and evidence gates, but engineering may not contradict these policies without a new numbered Founder decision. A later entry supersedes an earlier one only for the choice it names.
@@ -19,6 +19,7 @@ Entries are ordered by number, not by date, and the newest numbers are at the en
 
 ## Index (newest first)
 
+- FD-088 — One signed successor Internal.52 under the FD-066 customer launch (2026-11-29, ADOPTED)
 - FD-087 — One signed successor Internal.51 under the FD-066 customer launch (2026-11-04, ADOPTED)
 - FD-086 — One signed successor Internal.50 under the FD-066 customer launch (2026-11-04, ADOPTED)
 - FD-083 — One signed successor Internal.47 under the FD-066 customer launch (2026-11-01, ADOPTED)
@@ -1191,3 +1192,25 @@ the pull requests then in flight had merged:
 - **Not Stable:** Beta/Stable authority is unchanged. This authority converts
   no ledger row and does not turn source or CI evidence into installed or
   live-provider evidence. #306 logout stays LAST.
+
+## FD-088 — One signed successor Internal.52 under the FD-066 customer launch (2026-11-29, ADOPTED)
+
+On 2026-11-24 and 2026-11-29 the Founder directed: "yes make the release and tell me what changed from the release i have in pc and this one" and "go and continue". That directive adopts the next customer-online release authority as one signed successor built after PR #728 merged cleanly into `main`:
+
+- **Package:** app `1.0.0-internal.52` / MSI `1.0.0.52`, channel `internal`,
+  mode `customer-online`, owned host `sahelflow.com`. Paid licences stay
+  offline-signed. Trial origins stay `license.sahelflow.com` and
+  `activate.sahelflow.com`.
+- **Content:** protected `main` at the tip this release pull request merges
+  into (`b595e10d` + this release-authority commit). It carries everything
+  merged after Internal.51 (`293a52f2…`); the list is in `CHANGELOG.md`,
+  section 2026-11-29.
+- **Gates:** this release-authority PR merges only after its full Required
+  battery, including installed-MSI evidence, is green. Certification of the
+  product head is recorded at `aea1ddba2634ce19b46be0caef33d2c504a8a4a0`
+  (CI `45445033836`, Phase 5 `45445033684`, Phase 6-7 `45445034065`). The
+  signed train builds from that exact `main` tip.
+- **Not Stable:** Beta/Stable authority is unchanged. This authority converts
+  no ledger row and does not turn source or CI evidence into installed or
+  live-provider evidence. Hosted Cloudflare D1 migrations remain separate and
+  require explicit go-ahead.
