@@ -28,14 +28,20 @@ export const GET = withErrorHandler(async () => {
       503,
     );
   }
-  const projection = await getLicenseAuthorityProjection();
+  let currentLicenseId: string | null = null;
+  try {
+    const projection = await getLicenseAuthorityProjection();
+    currentLicenseId = projection.licenseId;
+  } catch {
+    currentLicenseId = null;
+  }
   const code = encodeLicenseRequest({
     workspaceId: shopContext.workspaceId,
     installationId: shopContext.installationId,
     deviceBinding,
     productMajor,
     ...licenseRequestEpochs(),
-    currentLicenseId: projection.licenseId,
+    currentLicenseId,
   });
   return NextResponse.json({ code }, { headers: { "Cache-Control": "no-store, private" } });
 }, "GET /api/license/request");
