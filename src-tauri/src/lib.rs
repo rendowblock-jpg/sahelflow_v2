@@ -1041,6 +1041,20 @@ fn spawn_stale_local_cache_cleanup(app_local_data_dir: PathBuf, current_version:
         .spawn(move || prune_stale_local_caches(&app_local_data_dir, current_version));
 }
 
+/// Production error telemetry ingest endpoint baked into packaged builds.
+/// Defaults to SahelFlow's self-hosted telemetry Worker; override at compile
+/// time with `SF_TELEMETRY_INGEST_URL` (or `"off"` to disable in lab builds).
+fn compiled_telemetry_ingest_url() -> Option<&'static str> {
+    let configured = option_env!("SF_TELEMETRY_INGEST_URL")
+        .unwrap_or("https://telemetry.sahelflow.com/v1/events")
+        .trim();
+    if configured.is_empty() || configured.eq_ignore_ascii_case("off") {
+        None
+    } else {
+        Some(configured)
+    }
+}
+
 /// Environment passed only to the mandatory application server.
 fn server_env(
     app: &tauri::AppHandle,
@@ -1207,6 +1221,18 @@ fn server_env(
         if !value.is_empty() {
             environment.push((name.to_string(), value.to_string()));
         }
+    }
+    if let Some(telemetry_url) = compiled_telemetry_ingest_url() {
+        environment.push((
+            "SF_TELEMETRY_INGEST_URL".to_string(),
+            telemetry_url.to_string(),
+        ));
+    }
+    if let Some(sentry_dsn) = option_env!("SENTRY_DSN")
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        environment.push(("SENTRY_DSN".to_string(), sentry_dsn.to_string()));
     }
     Ok(environment)
 }

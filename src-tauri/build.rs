@@ -244,6 +244,8 @@ fn non_release_ci_placeholder(routes: &[&str]) -> bool {
 }
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=SF_TELEMETRY_INGEST_URL");
+    println!("cargo:rerun-if-env-changed=SENTRY_DSN");
     if std::env::var("PROFILE").as_deref() == Ok("release") {
         println!("cargo:rerun-if-env-changed=SF_LICENSE_SERVICE_URL");
         let service_authority = std::env::var("SF_LICENSE_SERVICE_URL").unwrap_or_default();
