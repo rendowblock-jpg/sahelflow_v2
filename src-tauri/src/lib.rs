@@ -856,9 +856,18 @@ enum UpdateDownloadEvent {
     Finished,
 }
 
-/// The downloaded installer, kept in the window's resource table until the
-/// seller clicks "Restart to update", exactly where the plugin keeps its own.
-struct DownloadedUpdate(Vec<u8>);
+/// The downloaded installer spilled to a temporary file on disk instead of
+/// holding ~107 MB pinned in heap RAM on 4 GB machines until the seller clicks
+/// "Restart to update". Cleaned up automatically on Drop.
+struct DownloadedUpdate {
+    path: std::path::PathBuf,
+}
+
+impl Drop for DownloadedUpdate {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
 
 impl tauri::Resource for DownloadedUpdate {}
 
@@ -898,6 +907,20 @@ async fn download_update(
         )
         .await
         .map_err(|error| error.to_string())?;
+    // Spill the downloaded installer to disk so the 100+ MB buffer is released
+    // from heap memory immediately while the seller finishes their work.
+    let mut nonce = [0u8; 8];
+    getrandom::getrandom(&mut nonce).map_err(|error| error.to_string())?;
+    let nonce_hex: String = nonce.iter().map(|b| format!("{b:02x}")).collect();
+    let temp_path = std::env::temp_dir().join(format!(
+        "sahelflow-update-{}-{nonce_hex}.bin",
+        std::process::id()
+    ));
+    std::fs::write(&temp_path, &bytes).map_err(|error| {
+        let _ = std::fs::remove_file(&temp_path);
+        format!("could not stage downloaded update on disk: {error}")
+    })?;
+    drop(bytes);
     // Whatever the clock said, the window ends on the true figure.
     let last = throttle.finish(content_length);
     let _ = on_event.send(UpdateDownloadEvent::Progress {
@@ -905,7 +928,9 @@ async fn download_update(
         content_length: last.total,
     });
     let _ = on_event.send(UpdateDownloadEvent::Finished);
-    Ok(webview.resources_table().add(DownloadedUpdate(bytes)))
+    Ok(webview
+        .resources_table()
+        .add(DownloadedUpdate { path: temp_path }))
 }
 
 /// Installs what `download_update` kept. The same call as the plugin's own
@@ -925,13 +950,13 @@ async fn install_downloaded_update(
         .resources_table()
         .get::<Update>(rid)
         .map_err(|error| error.to_string())?;
-    let bytes = webview
+    let staged = webview
         .resources_table()
         .get::<DownloadedUpdate>(bytes_rid)
         .map_err(|error| error.to_string())?;
-    update
-        .install(&bytes.0)
-        .map_err(|error| error.to_string())?;
+    let bytes = std::fs::read(&staged.path)
+        .map_err(|error| format!("could not read staged update from disk: {error}"))?;
+    update.install(&bytes).map_err(|error| error.to_string())?;
     let _ = webview.resources_table().close(bytes_rid);
     Ok(())
 }

@@ -267,10 +267,7 @@ fn write_startup_trace(app_data_dir: &Path, trace: &StartupTrace) -> Result<(), 
         .map_err(|error| IoError::new(ErrorKind::InvalidData, error))?;
     file.write_all(b"\n")?;
     file.sync_all()?;
-    if path.exists() {
-        fs::remove_file(&path)?;
-    }
-    fs::rename(temporary_path, path)
+    crate::runtime_protocol::atomic_replace_file(&temporary_path, &path)
 }
 
 fn unix_milliseconds() -> u64 {

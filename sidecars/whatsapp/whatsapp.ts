@@ -1247,11 +1247,8 @@ export class WhatsAppManager {
         return;
       }
       logger.info("reconnect watchdog: attempting background reconnect");
-      this.connect().catch((error) => {
+      this.start().catch((error) => {
         logger.warn({ err: error }, "reconnect watchdog attempt failed");
-        this.sock = null;
-        this.status = "disconnected";
-        this.emit({ type: "status", status: "disconnected" });
       });
     }, RECONNECT_WATCHDOG_INTERVAL_MS);
     timer.unref?.();

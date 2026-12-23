@@ -156,30 +156,37 @@ function voiceEffectKey(value: string): boolean {
   return /:voice:[A-Za-z0-9_-]{1,80}$/.test(value) && Boolean(getWhatsAppEffectAccountHash(value));
 }
 
-async function readBoundedImageForm(
+async function readBoundedMultipartForm(
   request: Request,
+  maxBytes: number,
 ): Promise<FormData | "too_large" | null> {
   const contentType = request.headers.get("content-type")?.trim() ?? "";
   if (!/^multipart\/form-data(?:;|$)/i.test(contentType) || !request.body) {
     return null;
   }
 
+  const contentLengthHeader = request.headers.get("content-length");
+  if (contentLengthHeader) {
+    const declared = Number(contentLengthHeader);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      await request.body.cancel().catch(() => undefined);
+      return "too_large";
+    }
+  }
+
   const reader = request.body.getReader();
-  const bounded = new Uint8Array(MAX_OUTBOUND_IMAGE_FORM_BYTES);
-  let offset = 0;
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
   try {
     while (true) {
       const next = await reader.read();
       if (next.done) break;
-      if (
-        offset + next.value.byteLength >
-        MAX_OUTBOUND_IMAGE_FORM_BYTES
-      ) {
+      if (totalBytes + next.value.byteLength > maxBytes) {
         await reader.cancel().catch(() => undefined);
         return "too_large";
       }
-      bounded.set(next.value, offset);
-      offset += next.value.byteLength;
+      chunks.push(next.value);
+      totalBytes += next.value.byteLength;
     }
   } catch {
     await reader.cancel().catch(() => undefined);
@@ -189,135 +196,36 @@ async function readBoundedImageForm(
   }
 
   try {
-    return await new Response(bounded.subarray(0, offset), {
+    return await new Response(new Blob(chunks), {
       headers: { "Content-Type": contentType },
     }).formData();
   } catch {
     return null;
   }
+}
+
+async function readBoundedImageForm(
+  request: Request,
+): Promise<FormData | "too_large" | null> {
+  return readBoundedMultipartForm(request, MAX_OUTBOUND_IMAGE_FORM_BYTES);
 }
 
 async function readBoundedVideoForm(
   request: Request,
 ): Promise<FormData | "too_large" | null> {
-  const contentType = request.headers.get("content-type")?.trim() ?? "";
-  if (!/^multipart\/form-data(?:;|$)/i.test(contentType) || !request.body) {
-    return null;
-  }
-
-  const reader = request.body.getReader();
-  const bounded = new Uint8Array(MAX_OUTBOUND_VIDEO_FORM_BYTES);
-  let offset = 0;
-  try {
-    while (true) {
-      const next = await reader.read();
-      if (next.done) break;
-      if (
-        offset + next.value.byteLength >
-        MAX_OUTBOUND_VIDEO_FORM_BYTES
-      ) {
-        await reader.cancel().catch(() => undefined);
-        return "too_large";
-      }
-      bounded.set(next.value, offset);
-      offset += next.value.byteLength;
-    }
-  } catch {
-    await reader.cancel().catch(() => undefined);
-    return null;
-  } finally {
-    reader.releaseLock();
-  }
-
-  try {
-    return await new Response(bounded.subarray(0, offset), {
-      headers: { "Content-Type": contentType },
-    }).formData();
-  } catch {
-    return null;
-  }
+  return readBoundedMultipartForm(request, MAX_OUTBOUND_VIDEO_FORM_BYTES);
 }
 
 async function readBoundedDocumentForm(
   request: Request,
 ): Promise<FormData | "too_large" | null> {
-  const contentType = request.headers.get("content-type")?.trim() ?? "";
-  if (!/^multipart\/form-data(?:;|$)/i.test(contentType) || !request.body) {
-    return null;
-  }
-
-  const reader = request.body.getReader();
-  const bounded = new Uint8Array(MAX_OUTBOUND_DOCUMENT_FORM_BYTES);
-  let offset = 0;
-  try {
-    while (true) {
-      const next = await reader.read();
-      if (next.done) break;
-      if (
-        offset + next.value.byteLength >
-        MAX_OUTBOUND_DOCUMENT_FORM_BYTES
-      ) {
-        await reader.cancel().catch(() => undefined);
-        return "too_large";
-      }
-      bounded.set(next.value, offset);
-      offset += next.value.byteLength;
-    }
-  } catch {
-    await reader.cancel().catch(() => undefined);
-    return null;
-  } finally {
-    reader.releaseLock();
-  }
-
-  try {
-    return await new Response(bounded.subarray(0, offset), {
-      headers: { "Content-Type": contentType },
-    }).formData();
-  } catch {
-    return null;
-  }
+  return readBoundedMultipartForm(request, MAX_OUTBOUND_DOCUMENT_FORM_BYTES);
 }
 
 async function readBoundedVoiceForm(
   request: Request,
 ): Promise<FormData | "too_large" | null> {
-  const contentType = request.headers.get("content-type")?.trim() ?? "";
-  if (!/^multipart\/form-data(?:;|$)/i.test(contentType) || !request.body) {
-    return null;
-  }
-
-  const reader = request.body.getReader();
-  const bounded = new Uint8Array(MAX_OUTBOUND_VOICE_FORM_BYTES);
-  let offset = 0;
-  try {
-    while (true) {
-      const next = await reader.read();
-      if (next.done) break;
-      if (
-        offset + next.value.byteLength >
-        MAX_OUTBOUND_VOICE_FORM_BYTES
-      ) {
-        await reader.cancel().catch(() => undefined);
-        return "too_large";
-      }
-      bounded.set(next.value, offset);
-      offset += next.value.byteLength;
-    }
-  } catch {
-    await reader.cancel().catch(() => undefined);
-    return null;
-  } finally {
-    reader.releaseLock();
-  }
-
-  try {
-    return await new Response(bounded.subarray(0, offset), {
-      headers: { "Content-Type": contentType },
-    }).formData();
-  } catch {
-    return null;
-  }
+  return readBoundedMultipartForm(request, MAX_OUTBOUND_VOICE_FORM_BYTES);
 }
 
 const app = new Hono();

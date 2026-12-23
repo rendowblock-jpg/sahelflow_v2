@@ -37,7 +37,41 @@ const LOCK_FILE = "license-authority.lock";
 const LOCK_STALE_MS = 30_000;
 const LOCK_TIMEOUT_MS = 5_000;
 const CLOCK_PERSIST_INTERVAL_MS = 5 * 60 * 1000;
+const PROJECTION_CACHE_TTL_MS = 30_000;
 const isoDate = z.string().datetime({ offset: true });
+
+type CachedValidProjection = Readonly<{
+  path: string;
+  mtimeMs: number;
+  ctimeMs: number;
+  size: number;
+  ino: number;
+  envSignature: string;
+  shopKey: string;
+  validatedAtMs: number;
+  expiresAtMs: number | null;
+  lastObservedAtMs: number;
+  projection: LicenseAuthorityProjection;
+}>;
+
+let cachedValidProjection: CachedValidProjection | null = null;
+
+function licenseCacheEnvSignature(): string {
+  return [
+    process.env.SF_LICENSE_CLOCK_ANCHOR_MS ?? "",
+    process.env.SF_LICENSE_REVOCATION_FLOOR ?? "",
+    process.env.SF_LICENSE_MINIMUM_PERMANENT_RECOVERY_EPOCH ?? "",
+    process.env.SF_LICENSE_DEVICE_BINDING ?? "",
+    process.env.SF_LICENSE_TRIAL_PUBLIC_KEYS ?? "",
+    process.env.SF_LICENSE_PERMANENT_PUBLIC_KEYS ?? "",
+    process.env.SF_LICENSE_DEVELOPMENT_BYPASS ?? "",
+    process.env.APP_VERSION ?? "",
+  ].join("\0");
+}
+
+function shopCacheKey(shop: ShopContext): string {
+  return `${shop.workspaceId}\0${shop.installationId}\0${shop.shopId}\0${shop.shopIncarnationId}`;
+}
 
 const authorityStateSchema = z
   .object({
@@ -160,6 +194,7 @@ function readAuthority(): LicenseAuthorityEnvelope | null {
 }
 
 function atomicWrite(envelope: LicenseAuthorityEnvelope): void {
+  cachedValidProjection = null;
   const path = licenseAuthorityPath();
   mkdirSync(dirname(path), { recursive: true });
   const temporary = `${path}.${process.pid}.${randomUUID()}.tmp`;
@@ -391,7 +426,7 @@ async function validate(
       workspaceId: shop.workspaceId,
       installationId: shop.installationId,
       deviceBinding: deviceBinding(),
-      appVersion: process.env.APP_VERSION ?? "1.0.0-internal.13",
+      appVersion: process.env.APP_VERSION ?? "1.0.0",
       minimumRevocationEpoch: effectiveMinimumRevocationEpoch(
         entitlement,
         minimumRevocationEpoch,
@@ -678,8 +713,36 @@ export async function getLicenseAuthorityProjection(
       minimumPermanentRecoveryEpoch: null,
     });
   }
+  const path = licenseAuthorityPath();
+  const nowMs = now.getTime();
+  const envSig = licenseCacheEnvSignature();
+  const shopKey = shopCacheKey(shop);
+
+  if (cachedValidProjection && cachedValidProjection.path === path) {
+    try {
+      const stat = statSync(path);
+      if (
+        stat.mtimeMs === cachedValidProjection.mtimeMs &&
+        stat.ctimeMs === cachedValidProjection.ctimeMs &&
+        stat.size === cachedValidProjection.size &&
+        stat.ino === cachedValidProjection.ino &&
+        cachedValidProjection.envSignature === envSig &&
+        cachedValidProjection.shopKey === shopKey &&
+        nowMs >= cachedValidProjection.validatedAtMs &&
+        nowMs - cachedValidProjection.validatedAtMs < PROJECTION_CACHE_TTL_MS &&
+        (cachedValidProjection.expiresAtMs === null || nowMs < cachedValidProjection.expiresAtMs) &&
+        nowMs - cachedValidProjection.lastObservedAtMs < CLOCK_PERSIST_INTERVAL_MS
+      ) {
+        return cachedValidProjection.projection;
+      }
+    } catch {
+      cachedValidProjection = null;
+    }
+  }
+
   const current = readAuthority();
   if (!current) {
+    cachedValidProjection = null;
     return Object.freeze({
       status: "missing",
       message: "No signed entitlement is installed",
@@ -701,9 +764,10 @@ export async function getLicenseAuthorityProjection(
     current.state.lastObservedAt,
     now,
   );
+  let effectiveLastObservedAtMs = new Date(current.state.lastObservedAt).getTime();
   if (
     result.status === "valid" &&
-    now.getTime() - new Date(current.state.lastObservedAt).getTime() >= CLOCK_PERSIST_INTERVAL_MS
+    nowMs - effectiveLastObservedAtMs >= CLOCK_PERSIST_INTERVAL_MS
   ) {
     await withLock(async () => {
       const latest = readAuthority();
@@ -714,9 +778,33 @@ export async function getLicenseAuthorityProjection(
         lastObservedAt: now.toISOString(),
       };
       atomicWrite(authenticatedEnvelope(next));
+      effectiveLastObservedAtMs = nowMs;
     });
   }
-  return projection(result);
+  const projected = projection(result);
+  if (projected.status === "valid") {
+    try {
+      const stat = statSync(path);
+      cachedValidProjection = {
+        path,
+        mtimeMs: stat.mtimeMs,
+        ctimeMs: stat.ctimeMs,
+        size: stat.size,
+        ino: stat.ino,
+        envSignature: envSig,
+        shopKey,
+        validatedAtMs: nowMs,
+        expiresAtMs: projected.expiresAt ? new Date(projected.expiresAt).getTime() : null,
+        lastObservedAtMs: effectiveLastObservedAtMs,
+        projection: projected,
+      };
+    } catch {
+      cachedValidProjection = null;
+    }
+  } else {
+    cachedValidProjection = null;
+  }
+  return projected;
 }
 
 export async function requireLicenseEntitlement(

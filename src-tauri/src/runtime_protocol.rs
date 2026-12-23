@@ -284,13 +284,8 @@ impl RuntimeProtocol {
         file.write_all(b"\n")?;
         file.sync_all()?;
 
-        // Windows rename does not replace an existing file. This manifest is
-        // diagnostic discovery data, not business authority; remove the stale
-        // prior-launch copy only after the new temporary file is durable.
-        if self.manifest_path.exists() {
-            fs::remove_file(&self.manifest_path)?;
-        }
-        fs::rename(&temp_path, &self.manifest_path)?;
+        // Atomically replace the destination without a vanish window on Windows.
+        atomic_replace_file(&temp_path, &self.manifest_path)?;
         Ok(())
     }
 
@@ -424,10 +419,7 @@ impl RuntimeProtocol {
             })?;
             file.write_all(b"\n")?;
             file.sync_all()?;
-            if path.exists() {
-                fs::remove_file(&path)?;
-            }
-            fs::rename(&temp_path, &path)
+            atomic_replace_file(&temp_path, &path)
         })();
         if let Err(error) = result {
             let _ = fs::remove_file(&temp_path);
@@ -436,6 +428,42 @@ impl RuntimeProtocol {
                 path.display()
             );
         }
+    }
+}
+
+pub(crate) fn atomic_replace_file(source: &Path, destination: &Path) -> Result<(), IoError> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Storage::FileSystem::{
+            MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
+        };
+        let src_wide: Vec<u16> = source
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let dst_wide: Vec<u16> = destination
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        // SAFETY: both pointers are valid NUL-terminated UTF-16 strings.
+        let ok = unsafe {
+            MoveFileExW(
+                src_wide.as_ptr(),
+                dst_wide.as_ptr(),
+                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+            )
+        };
+        if ok != 0 {
+            return Ok(());
+        }
+        Err(IoError::last_os_error())
+    }
+    #[cfg(not(windows))]
+    {
+        fs::rename(source, destination)
     }
 }
 

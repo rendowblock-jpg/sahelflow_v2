@@ -55,14 +55,13 @@ function storefrontPageContentSecurityPolicy(): string {
  * for the dev workflow (browser at localhost:3000).
  */
 const securityHeaders = [
-  // CSP — the dev server needs 'unsafe-eval' for HMR and 'unsafe-inline' for
-  // styled-jsx. The installed WebView enforces this response policy together
-  // with Tauri's CSP, so both must allow the native runtime's ephemeral
-  // loopback ports. No non-loopback WebSocket origin is permitted here.
+  // CSP — only dev server keeps 'unsafe-eval' for HMR; production drops it.
+  // The installed WebView enforces this response policy together with Tauri's
+  // CSP, so both must allow the native runtime's ephemeral loopback ports.
   {
     key: "Content-Security-Policy",
     value:
-      "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; " +
+      `default-src 'self'; script-src 'self'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} 'unsafe-inline'; ` +
       connectSrc + "; " +
       "img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; " +
       "object-src 'none'; base-uri 'self'; form-action 'self'",
@@ -141,8 +140,7 @@ const nextConfig: NextConfig = {
     // Tree-shake unused exports from heavy libraries (lucide-react, etc.)
     optimizePackageImports: [
       "lucide-react",
-      "recharts",
-          ],
+    ],
   },
   async headers() {
     return [
