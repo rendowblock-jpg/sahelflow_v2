@@ -794,7 +794,7 @@
   "dashboard.ordersByStatus": "Orders by Status",
   "dashboard.ordersWillAppear": "Orders will appear here once received via WhatsApp.",
   "dashboard.overview": "Here's your business overview.",
-  "dashboard.pending": "pending",
+  "dashboard.pending": "Pending",
   "dashboard.pendingCollection": "Pending Collection",
   "dashboard.pendingDeliveries": "{{count}} pending deliveries",
   "dashboard.pendingOrders": "Pending orders",

@@ -50,22 +50,24 @@ describe("OrdersKpiStrip", () => {
     expect(html).not.toMatch(/(?:bg|border|text|ring)-primary/);
   });
 
-  it("is one card, not three: the items carry no card surface or border of their own", () => {
+  it("is one card, not three: the items carry no card surface border or rounding of their own", () => {
     const { container } = mount();
     const region = container.querySelector("section[data-orders-kpi-strip]") as HTMLElement;
     expect(region.className).toMatch(/\brounded-surface\b/);
-    expect(region.className).toMatch(/\bbg-card\b/);
+    expect(region.className).toMatch(/\bborder\b/);
+    expect(region.className).toMatch(/\boverflow-hidden\b/);
     for (const item of container.querySelectorAll("a[data-orders-kpi-item]")) {
-      expect(item.className).not.toMatch(/\brounded-surface\b|\bbg-card\b|\bborder\b/);
+      expect(item.className).not.toMatch(/\brounded-surface\b|\bborder\b/);
+      expect(item.className).toMatch(/\bbg-card\b/);
     }
   });
 
-  it("draws thin dividers between the figures and mirrors them in right-to-left", () => {
+  it("draws thin dividers between the figures uniformly in both LTR and RTL", () => {
     const { container } = mount();
     const region = container.querySelector("section[data-orders-kpi-strip]") as HTMLElement;
     expect(region.className).toMatch(/\bgrid-cols-3\b/);
-    expect(region.className).toMatch(/\bdivide-x\b/);
-    expect(region.className).toMatch(/\brtl:divide-x-reverse\b/);
+    expect(region.className).toMatch(/\bgap-px\b/);
+    expect(region.className).toMatch(/\bbg-border\/70\b/);
   });
 
   it("makes the figure the largest text of its item (tabular digits), the label small and muted", () => {

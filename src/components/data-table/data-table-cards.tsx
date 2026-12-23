@@ -121,7 +121,7 @@ function CardsToolbar<TData>({
         </label>
       ) : null}
       {sortable.length > 0 ? (
-        <div className="ms-auto flex min-w-0 items-center gap-2">
+        <div className="ms-auto flex min-w-0 max-w-full flex-1 items-center justify-end gap-2">
           <label htmlFor={selectId} className="shrink-0 text-xs text-muted-foreground">
             {t("dataTable.sort.by")}
           </label>
@@ -137,7 +137,7 @@ function CardsToolbar<TData>({
               const dot = next.lastIndexOf(".");
               table.setSorting([{ id: next.slice(0, dot), desc: next.slice(dot + 1) === "desc" }]);
             }}
-            className="h-11 min-h-11 min-w-0 max-w-full rounded-control border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 min-h-11 w-full max-w-[12rem] min-w-0 truncate rounded-control border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="">{t("dataTable.sort.default")}</option>
             {sortable.flatMap((column) => {

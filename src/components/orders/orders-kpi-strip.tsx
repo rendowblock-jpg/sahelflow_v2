@@ -14,7 +14,7 @@ export function OrdersKpiStrip({ label, children }: { label: string; children: R
     <section
       aria-label={label}
       data-orders-kpi-strip
-      className="grid min-w-0 grid-cols-3 divide-x divide-border/70 overflow-hidden rounded-surface border border-border bg-card text-card-foreground shadow-layer rtl:divide-x-reverse"
+      className="grid min-w-0 grid-cols-3 gap-px overflow-hidden rounded-surface border border-border bg-border/70 text-card-foreground shadow-layer"
     >
       {children}
     </section>
@@ -34,7 +34,7 @@ export function OrdersKpiItem({
     <Link
       href={href}
       data-orders-kpi-item
-      className="flex min-w-0 flex-col gap-1 px-3 py-2.5 outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset md:px-5 md:py-3.5"
+      className="flex min-w-0 flex-col gap-1 bg-card px-3 py-2.5 outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset md:px-5 md:py-3.5"
     >
       <span data-orders-kpi-label className="line-clamp-2 text-xs font-medium text-muted-foreground md:text-sm">
         {label}

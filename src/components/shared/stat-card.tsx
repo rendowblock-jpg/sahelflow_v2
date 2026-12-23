@@ -324,9 +324,9 @@ export function StatCard({
             Both sit in ONE grid cell. While exploring, the trend row stays in the cell but invisible, so the cell keeps the height of the
             taller of the two. Swapping them used to shrink the card by a line (the English Analytics card wraps to two), which moved the
             chart up under the finger: the tap then ended on the card link. */}
-        {explored || subtitle || trendLabel || hasTrend || sparkDated ? (
+        {explored || subtitle || hasTrend || sparkDated ? (
           <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)]" data-stat-subline="true">
-            {subtitle || trendLabel || hasTrend ? (
+            {subtitle || hasTrend ? (
               <div
                 className={cn(
                   "col-start-1 row-start-1 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-muted-foreground",
@@ -351,7 +351,7 @@ export function StatCard({
                     {trendText}
                   </span>
                 ) : null}
-                {trendLabel ? <span>{trendLabel}</span> : null}
+                {hasTrend && trendLabel ? <span>{trendLabel}</span> : null}
                 {subtitle ? <span>{subtitle}</span> : null}
               </div>
             ) : sparkDated && !explored ? (
