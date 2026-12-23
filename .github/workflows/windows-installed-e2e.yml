@@ -168,10 +168,6 @@ jobs:
             Remove-Item -LiteralPath $contractRoot -Recurse -Force -ErrorAction SilentlyContinue
           }
 
-      - name: Prepare signed local libsodium distribution
-        shell: pwsh
-        run: ./scripts/prepare-libsodium-windows.ps1
-
       - name: Prepare pinned Windows runtime for Tauri test compilation
         run: bun run scripts/prepare-runtime.ts
 
