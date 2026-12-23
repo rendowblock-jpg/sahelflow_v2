@@ -11,6 +11,7 @@ import { useI18n } from "@/hooks/use-i18n";
 import { forbiddenActionFromDigest } from "@/lib/identity/access-denied";
 import { translateServerError } from "@/lib/i18n/translate-server-error";
 import { DESKTOP_RUNTIME_RECOVERED_EVENT } from "@/lib/runtime/desktop-recovery";
+import { reportClientError } from "@/lib/monitoring/client-reporter";
 
 interface PageErrorProps {
   error: Error & { digest?: string };
@@ -80,6 +81,7 @@ function PageFailure({ error, reset, title, hideReload }: PageErrorProps) {
       console.warn("[page-error] expected error:", error);
     } else {
       console.error("[page-error] unexpected error:", error);
+      reportClientError(error, { source: "page-error-boundary", digest: error.digest });
     }
   }, [error, expected]);
 

@@ -53,6 +53,7 @@ export const PUBLIC_API_ROUTES: readonly string[] = [
   "/api/storefront/offers/evaluate",
   "/api/storefront/cart-capture",
   "/api/storefront/reviews",
+  "/api/telemetry/client-error", // bounded, PII-scrubbed crash reporting (works on /login & /setup)
   "/api/reports/daily", // self-protects via x-cron-secret
 ];
 

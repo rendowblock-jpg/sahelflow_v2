@@ -44,6 +44,8 @@ const LOCKOUT_RULES: readonly LockoutRule[] = [
   // create route has its own licence check.
   { methods: ["GET"], path: /^\/api\/backup\/list$/ },
   { methods: ["POST"], path: /^\/api\/backup\/create$/ },
+  // Crash/error telemetry stays open so setup/lockout bugs still report back.
+  { methods: ["POST"], path: /^\/api\/telemetry\/client-error$/ },
 ];
 
 /**

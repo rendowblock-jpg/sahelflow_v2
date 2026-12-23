@@ -1,0 +1,29 @@
+# SahelFlow Automatic Production Error & Crash Telemetry Worker
+# Deploy with: npx wrangler deploy --config control-plane/telemetry/wrangler.toml
+# Secrets (set via `wrangler secret put`):
+#   TELEMETRY_ADMIN_TOKEN  — required for GET /v1/issues & POST /v1/issues/:fp/resolve
+#   ALERT_WEBHOOK_URL      — optional Discord/Slack/Telegram-bridge webhook for instant new-bug alerts
+name = "sahelflow-telemetry"
+main = "worker.ts"
+compatibility_date = "2026-08-01"
+workers_dev = false
+
+[[routes]]
+pattern = "telemetry.sahelflow.com"
+custom_domain = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sahelflow-telemetry"
+database_id = "REPLACE-WITH-D1-DATABASE-ID"
+
+[[ratelimits]]
+name = "TELEMETRY_RATE_LIMITER"
+namespace_id = "1002"
+
+[ratelimits.simple]
+limit = 60
+period = 60
+
+[triggers]
+crons = ["17 3 * * *"]
