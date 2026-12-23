@@ -318,12 +318,23 @@ function assertTrialSchemaDefinition(sql: string | null | undefined): void {
   }
 }
 
-async function health(environment: LicensingWorkerEnvironment): Promise<Response> {
+function clientIpFromRequest(request: Request): string | null {
+  const cfIp = request.headers.get("CF-Connecting-IP")?.trim();
+  if (cfIp && cfIp.length <= 64) return cfIp;
+  return null;
+}
+
+async function health(
+  request: Request,
+  environment: LicensingWorkerEnvironment,
+): Promise<Response> {
   try {
     // Protect the public readiness surface before any D1, signer, or write work.
-    // This quota is isolated from customer device keys and does not become
-    // entitlement authority; it only bounds how often the expensive probe runs.
-    const readinessLimit = await limitForKey(environment, RATE_LIMITER_HEALTH_KEY);
+    // Isolate by caller IP in production so one noisy client cannot DoS /healthz
+    // for monitoring or deploys; preserve the shared fallback key when no IP header exists.
+    const clientIp = clientIpFromRequest(request);
+    const healthRateKey = clientIp ? `${RATE_LIMITER_HEALTH_KEY}:${clientIp}` : RATE_LIMITER_HEALTH_KEY;
+    const readinessLimit = await limitForKey(environment, healthRateKey);
     if (!readinessLimit.success) {
       return new Response(JSON.stringify({ status: "rate_limited" }), {
         status: 429,
@@ -365,7 +376,7 @@ export async function handleLicensingRequest(
 ): Promise<Response> {
   const url = new URL(request.url);
   if (request.method === "GET" && url.pathname === "/healthz") {
-    return health(environment);
+    return health(request, environment);
   }
   if (request.method !== "POST" || url.pathname !== "/v1/trials") {
     return json({ error: "not_found" }, 404);
@@ -378,6 +389,20 @@ export async function handleLicensingRequest(
   }
   if (!validRequest(input)) return json({ error: "invalid_request" }, 400);
   try {
+    const clientIp = clientIpFromRequest(request);
+    if (clientIp) {
+      const ipLimit = await limitForKey(environment, `trial-ip:${clientIp}`);
+      if (!ipLimit.success) {
+        return new Response(JSON.stringify({ error: "rate_limited" }), {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store",
+            "Retry-After": "60",
+          },
+        });
+      }
+    }
     const deviceLimit = await limitForKey(environment, `trial:${input.deviceBinding}`);
     if (!deviceLimit.success) {
       return new Response(JSON.stringify({ error: "rate_limited" }), {

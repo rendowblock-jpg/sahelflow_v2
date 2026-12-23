@@ -15,6 +15,8 @@ export type ProjectedOrderItem = Omit<OrderItem, "unitPrice" | "total"> & {
 export type ProjectedOrder = Omit<
   Order,
   | "phone"
+  | "wilaya"
+  | "commune"
   | "address"
   | "notes"
   | "totalPrice"
@@ -23,6 +25,8 @@ export type ProjectedOrder = Omit<
   | "items"
 > & {
   phone: string | null;
+  wilaya: string | null;
+  commune: string | null;
   address: string | null;
   notes: string | null;
   totalPrice: number | null;
@@ -64,6 +68,8 @@ export function projectOrderForTrustedActor(
   return Object.freeze({
     ...order,
     phone: contact ? order.phone : null,
+    wilaya: contact ? order.wilaya : null,
+    commune: contact ? order.commune : null,
     address: contact ? order.address : null,
     notes: contact ? order.notes : null,
     totalPrice: financials ? order.totalPrice : null,

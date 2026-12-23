@@ -125,7 +125,8 @@ describe("production licensing authority inventory", () => {
     expect(worker).toContain("await assertD1WriteReadiness(environment)");
     expect(worker).toContain("D1 licensing readiness write failed");
     expect(worker).toContain('RATE_LIMITER_HEALTH_KEY = \"health:licensing-readiness\"');
-    expect(worker).toContain("await limitForKey(environment, RATE_LIMITER_HEALTH_KEY)");
+    expect(worker).toContain("await limitForKey(environment, healthRateKey)");
+    expect(worker).toContain("await limitForKey(environment, `trial-ip:${clientIp}`)");
     expect(worker).toContain("TRIAL_RATE_LIMITER binding is unavailable");
     expect(worker).toContain("const signingKey = await assertTrialSignerIdentity(environment)");
     expect(worker).toContain("signature: await signTrial(claims, signingKey)");
