@@ -1007,6 +1007,40 @@ fn prepare_for_update_install(app: &tauri::AppHandle) {
 #[cfg(debug_assertions)]
 fn prepare_for_update_install(_app: &tauri::AppHandle) {}
 
+/// Removes obsolete per-version Node compile caches and the retired pre-1.0
+/// `runtime-cache` directory so upgrades never accumulate hundreds of MB on
+/// seller disks. Never follows symlinks and never touches the running version.
+fn prune_stale_local_caches(app_local_data_dir: &Path, current_version: &str) {
+    let compile_cache_root = app_local_data_dir.join("node-compile-cache");
+    if let Ok(entries) = std::fs::read_dir(&compile_cache_root) {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            if name.to_str() == Some(current_version) {
+                continue;
+            }
+            let path = entry.path();
+            if let Ok(meta) = std::fs::symlink_metadata(&path) {
+                if meta.file_type().is_dir() {
+                    let _ = std::fs::remove_dir_all(&path);
+                }
+            }
+        }
+    }
+
+    let legacy_runtime_cache = app_local_data_dir.join("runtime-cache");
+    if let Ok(meta) = std::fs::symlink_metadata(&legacy_runtime_cache) {
+        if meta.file_type().is_dir() {
+            let _ = std::fs::remove_dir_all(&legacy_runtime_cache);
+        }
+    }
+}
+
+fn spawn_stale_local_cache_cleanup(app_local_data_dir: PathBuf, current_version: &'static str) {
+    let _ = std::thread::Builder::new()
+        .name("sahelflow-cache-prune".into())
+        .spawn(move || prune_stale_local_caches(&app_local_data_dir, current_version));
+}
+
 /// Environment passed only to the mandatory application server.
 fn server_env(
     app: &tauri::AppHandle,
@@ -1016,11 +1050,11 @@ fn server_env(
 ) -> Result<Vec<(String, String)>, Box<dyn std::error::Error>> {
     use tauri::Manager;
     let app_data_dir = app.path().app_data_dir()?;
-    let compile_cache_dir = app
-        .path()
-        .app_local_data_dir()?
+    let app_local_data_dir = app.path().app_local_data_dir()?;
+    let compile_cache_dir = app_local_data_dir
         .join("node-compile-cache")
         .join(env!("CARGO_PKG_VERSION"));
+    spawn_stale_local_cache_cleanup(app_local_data_dir, env!("CARGO_PKG_VERSION"));
     let token_file = app_data_dir.join("sidecar-token");
     let resource_dir = app.path().resource_dir()?;
     let device_binding = device_binding::current_device_binding().map_err(IoError::other)?;
@@ -2512,5 +2546,46 @@ mod child_environment_tests {
         });
         assert!(super::wait_for_shutdown(&running, Duration::from_secs(10)));
         worker.join().expect("the closing thread ends cleanly");
+    }
+
+    #[test]
+    fn stale_local_cache_pruning_keeps_current_version_and_cleans_legacy_dirs() {
+        let root = std::env::temp_dir().join(format!(
+            "sf-cache-prune-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let compile_root = root.join("node-compile-cache");
+        let old_ver = compile_root.join("1.0.0-internal.10");
+        let cur_ver = compile_root.join("1.0.0-internal.52");
+        let legacy_runtime_cache = root.join("runtime-cache").join("1.0.0-internal.5");
+        let webview = root.join("EBWebView");
+
+        std::fs::create_dir_all(&old_ver).unwrap();
+        std::fs::write(old_ver.join("a.cache"), b"old").unwrap();
+        std::fs::create_dir_all(&cur_ver).unwrap();
+        std::fs::write(cur_ver.join("b.cache"), b"cur").unwrap();
+        std::fs::create_dir_all(&legacy_runtime_cache).unwrap();
+        std::fs::write(legacy_runtime_cache.join("server.js"), b"legacy").unwrap();
+        std::fs::create_dir_all(&webview).unwrap();
+        std::fs::write(webview.join("state"), b"keep").unwrap();
+
+        super::prune_stale_local_caches(&root, "1.0.0-internal.52");
+
+        assert!(!old_ver.exists(), "old node-compile-cache version removed");
+        assert!(
+            cur_ver.join("b.cache").exists(),
+            "current version preserved"
+        );
+        assert!(
+            !root.join("runtime-cache").exists(),
+            "legacy runtime-cache directory removed"
+        );
+        assert!(webview.join("state").exists(), "EBWebView untouched");
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
