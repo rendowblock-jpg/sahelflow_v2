@@ -117,6 +117,8 @@ jobs:
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
 
       - name: Cache bun dependencies
         uses: actions/cache@v4
@@ -155,12 +157,12 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
-      # PROD-026: Run the project's shared quality gate. Tee preserves a complete
-      # machine-readable log even when the Actions connector truncates job output.
-      - name: Quality gate (tsc + eslint + vitest + prisma)
+      # PROD-026: Run the project's shared quality gate ONCE with V8 coverage
+      # (instead of running the entire sequential Vitest suite twice per PR).
+      - name: Quality gate (tsc + eslint + vitest + coverage + prisma)
         run: |
           set -o pipefail
-          bun run sf-verify 2>&1 | tee .sf-verify.log
+          bun run sf-verify --coverage 2>&1 | tee .sf-verify.log
 
       - name: Upload quality gate diagnostics
         if: failure()
@@ -174,17 +176,6 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 1
-
-      # TEST-001 (revised by SEC-02): coverage is now a blocking REGRESSION gate.
-      #
-      # It was informational because the declared 80% floor was unreachable
-      # (measured 77.29%), so the step could only ever be noise. The thresholds in
-      # vitest.config.ts are now pinned to measured truth, which makes the gate
-      # both passable and meaningful: it goes red only when coverage FALLS.
-      # TEST-001's intent — never block a correct change on an arbitrary target —
-      # is preserved; what is removed is a check that could not fail.
-      - name: Coverage regression gate
-        run: bunx vitest run --coverage
 
       # PROD-021: Audit dependencies for known vulnerabilities
       - name: Blocking production dependency audit

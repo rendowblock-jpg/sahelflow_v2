@@ -35,13 +35,14 @@ interface VitestJsonResult {
 const cliArgs = process.argv.slice(2);
 const fast = cliArgs.includes("--fast");
 const skipTests = fast || cliArgs.includes("--skip-tests");
+const withCoverage = cliArgs.includes("--coverage");
 const repoDir = process.env.SF_REPO_DIR || process.cwd();
 const failFastTests = process.env.SF_TEST_FAIL_FAST === "1";
 const vitestResultsPath = resolve(repoDir, ".sf-vitest-results.json");
 const vitestFailurePath = resolve(repoDir, ".sf-vitest-first-failure.txt");
 const vitestFailuresPath = resolve(repoDir, ".sf-vitest-failures.txt");
 const stepTimeoutMs = Number.parseInt(
-  process.env.SF_VERIFY_STEP_TIMEOUT_MS ?? String(20 * 60 * 1000),
+  process.env.SF_VERIFY_STEP_TIMEOUT_MS ?? String(30 * 60 * 1000),
   10,
 );
 const childEnv: NodeJS.ProcessEnv = {
@@ -129,11 +130,12 @@ const steps: Step[] = [
   },
   { name: "ESLint", command: "bun", args: ["run", "lint"] },
   {
-    name: "Vitest",
+    name: withCoverage ? "Vitest (with coverage)" : "Vitest",
     command: "bunx",
     args: [
       "vitest",
       "run",
+      ...(withCoverage ? ["--coverage"] : []),
       ...(failFastTests ? ["--bail=1"] : []),
       "--reporter=json",
       `--outputFile=${vitestResultsPath}`,
