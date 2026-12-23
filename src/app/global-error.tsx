@@ -94,9 +94,31 @@ export default function GlobalError({
   const s = STRINGS[locale];
   const expected = isExpectedError(error);
 
-  // Report to Sentry only if unexpected. best-effort, never throws.
+  // Report to same-origin automatic error telemetry + Sentry if unexpected.
   if (!expected && typeof window !== "undefined") {
     try {
+      const payload = JSON.stringify({
+        name: (error.name || "Error").slice(0, 80),
+        message: (error.message || "Unexpected global error").slice(0, 500),
+        ...(typeof error.stack === "string" ? { stack: error.stack.slice(0, 3500) } : {}),
+        route: window.location.pathname.slice(0, 200),
+        source: "global-error-boundary",
+        ...(error.digest ? { digest: error.digest.slice(0, 80) } : {}),
+        locale,
+      });
+      if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+        navigator.sendBeacon(
+          "/api/telemetry/client-error",
+          new Blob([payload], { type: "application/json" }),
+        );
+      } else {
+        void fetch("/api/telemetry/client-error", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true,
+        }).catch(() => {});
+      }
       // Dynamic import avoids bundling Sentry into the critical path.
       import("@sentry/nextjs")
         .then((Sentry) => Sentry.captureException(error))

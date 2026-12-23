@@ -91,6 +91,8 @@ describe("order field projections", () => {
 
     expect(projected).toMatchObject({
       phone: null,
+      wilaya: null,
+      commune: null,
       address: null,
       notes: null,
       totalPrice: null,

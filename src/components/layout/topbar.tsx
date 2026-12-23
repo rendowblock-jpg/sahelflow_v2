@@ -196,7 +196,8 @@ export function Topbar({
     };
   }, []);
 
-  const activeShop = shops.find((shop) => shop.id === activeShopId) ?? null;
+  const activeShop =
+    shops.find((shop) => shop.id === activeShopId) ?? shops[0] ?? null;
   const switchTarget =
     shops.find((shop) => shop.id === switchTargetId) ?? null;
   const activeLocaleLabel =

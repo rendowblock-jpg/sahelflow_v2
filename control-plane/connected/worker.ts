@@ -1118,9 +1118,13 @@ async function workspaceAuthority(
 }
 
 async function publicStorefrontAuthority(
+  request: Request,
   environment: ConnectedWorkerEnvironment,
   url: URL,
 ): Promise<Response> {
+  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const limited = await hitRate(environment, "storefront_authority_ip", await subjectHash(ip));
+  if (limited) return limited;
   const workspaceId = url.searchParams.get("workspaceId");
   if (!validIdentity(workspaceId)) return json({ error: "invalid_request" }, 400);
   const workspace = await environment.DB.prepare(
@@ -1591,7 +1595,7 @@ async function routeRequest(
   if (request.method === "POST" && url.pathname === "/v1/pairings/exchange") return exchangePairing(request, environment);
   if (request.method === "POST" && url.pathname === "/v1/devices/rotate-token") return rotateDeviceToken(request, environment);
   if (request.method === "GET" && url.pathname === "/v1/desktop/authority") return workspaceAuthority(request, environment, url);
-  if (request.method === "GET" && url.pathname === "/v1/storefront/authority") return publicStorefrontAuthority(environment, url);
+  if (request.method === "GET" && url.pathname === "/v1/storefront/authority") return publicStorefrontAuthority(request, environment, url);
   if (request.method === "GET" && url.pathname === "/v1/desktop/devices") return listDevices(request, environment, url);
   if (request.method === "PUT" && url.pathname === "/v1/desktop/projections") return putProjection(request, environment);
   if (request.method === "PUT" && url.pathname === "/v1/desktop/command-policies") return putCommandPolicy(request, environment);

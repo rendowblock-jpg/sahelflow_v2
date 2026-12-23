@@ -35,23 +35,24 @@ type ConnectedDesktopKeys = Readonly<{
 }>;
 
 function configuredEndpoints() {
-  if (
-    !env.connectedControlOrigin ||
-    !env.connectedStorefrontOrigin ||
-    !env.connectedBackupOrigin
-  ) {
+  const control = env.connectedControlOrigin || undefined;
+  const storefront = env.connectedStorefrontOrigin || undefined;
+  const backup = env.connectedBackupOrigin || undefined;
+  if (!control && !storefront && !backup) {
     return null;
   }
   return {
-    control: env.connectedControlOrigin,
-    storefront: env.connectedStorefrontOrigin,
-    backup: env.connectedBackupOrigin,
+    ...(control ? { control } : {}),
+    ...(storefront ? { storefront } : {}),
+    ...(backup ? { backup } : {}),
   };
 }
 
-function endpoints() {
+function storefrontEndpoints() {
   const configured = configuredEndpoints();
-  if (!configured) throw new Error("Connected platform service origins are not configured");
+  if (!configured?.control || !configured?.storefront) {
+    throw new Error("Connected storefront service origins are not configured");
+  }
   return configured;
 }
 
@@ -62,7 +63,7 @@ export async function loadConnectedRuntimeIfEnrolled(
   desktopKeys: ConnectedDesktopKeys;
 }> | null> {
   const serviceEndpoints = configuredEndpoints();
-  if (!serviceEndpoints) return null;
+  if (!serviceEndpoints?.control) return null;
   const authority = await ensureConnectedInstallationAuthority(context);
   if (!authority.controlToken) return null;
   return Object.freeze({
@@ -84,7 +85,7 @@ export async function loadBackupRuntimeIfEnrolled(
   desktopKeys: ConnectedDesktopKeys;
 }> | null> {
   const serviceEndpoints = configuredEndpoints();
-  if (!serviceEndpoints) return null;
+  if (!serviceEndpoints?.backup) return null;
   const authority = await ensureConnectedInstallationAuthority(context);
   if (!authority.backupToken) return null;
   return Object.freeze({
@@ -106,9 +107,11 @@ export async function refreshConnectedEnrollmentIfConfigured(
   if (!serviceEndpoints) return Object.freeze({ configured: false, connected: false, backup: false });
   const entitlement = signedEntitlementSchema.parse(rawEntitlement);
   const complete = entitlement.claims.features.includes("sahelflow.complete");
-  const connected = complete || entitlement.claims.features.includes("sahelflow.connected") ||
+  const connectedEntitled = complete || entitlement.claims.features.includes("sahelflow.connected") ||
     entitlement.claims.features.includes("sahelflow.storefront");
-  const backup = complete || entitlement.claims.features.includes("sahelflow.backup");
+  const backupEntitled = complete || entitlement.claims.features.includes("sahelflow.backup");
+  const connected = connectedEntitled && Boolean(serviceEndpoints.control);
+  const backup = backupEntitled && Boolean(serviceEndpoints.backup);
   if (!connected && !backup) {
     return Object.freeze({ configured: true, connected: false, backup: false });
   }
@@ -227,7 +230,7 @@ export async function loadStorefrontRuntime(
   if (!receiptKeys) throw new ConnectedPlatformNotEnrolledError();
   return Object.freeze({
     client: new ConnectedPlatformClient({
-      endpoints: endpoints(),
+      endpoints: storefrontEndpoints(),
       controlToken: async () => authority.controlToken as string,
       ...(authority.backupToken ? { backupToken: async () => authority.backupToken as string } : {}),
     }),

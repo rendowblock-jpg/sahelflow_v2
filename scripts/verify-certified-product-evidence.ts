@@ -85,7 +85,6 @@ const allowedImmediatePaths = new Set([
   "package.json",
   "sahelflow.version.json",
   "scripts/install-founder-windows.ps1",
-  "scripts/prepare-libsodium-windows.ps1",
   "scripts/sf-version.ts",
   "scripts/sync-cargo-root-lock.ts",
   "scripts/verify-certified-product-evidence.ts",

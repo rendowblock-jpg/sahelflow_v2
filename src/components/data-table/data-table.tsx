@@ -375,7 +375,7 @@ export function DataTable<TData>({
                             <button
                               type="button"
                               className={cn(
-                                "inline-flex min-h-7 max-w-full items-center rounded-control px-1 text-inherit outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                                "inline-flex min-h-7 max-w-full items-center rounded-control px-1 uppercase tracking-wide text-inherit outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
                                 meta?.align === "end" && "ms-auto",
                                 meta?.align === "center" && "mx-auto",
                               )}

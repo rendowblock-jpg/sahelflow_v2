@@ -83,7 +83,7 @@ describe("parsePairingLink", () => {
     const source = readFileSync(
       fileURLToPath(new URL("../../../../../control-plane/connected/worker.ts", import.meta.url)),
       "utf8",
-    );
+    ).replace(/\r\n/g, "\n");
     expect(source).toContain("const OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/;");
     expect(source).toContain("const HEX_ID = /^[0-9a-f]{32}$/i;");
     expect(source).toContain("function randomToken(): string {\n  const bytes = new Uint8Array(32);");

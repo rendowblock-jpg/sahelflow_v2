@@ -35,8 +35,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { SahelFlowError } from "@/types/errors";
 import { logger } from "@/lib/logger";
-import { captureError } from "@/lib/monitoring/sentry";
-import { redactError } from "@/lib/redact-pii";
+import { reportErrorEvent } from "@/lib/monitoring/error-telemetry";
 import { shopContext } from "@/lib/db";
 import { assertProcessShopAuthority } from "@/lib/shops/authority";
 import { requireLicenseEntitlement } from "@/lib/license/license-authority";
@@ -133,12 +132,13 @@ export function withErrorHandler<T extends RouteHandler>(
         `api.${logPath}.unexpected`,
         err instanceof Error ? err : undefined,
       );
-      // Wave 2: capture to Sentry (no-op if SENTRY_DSN not set).
-      // W3-24: redact PII from the error BEFORE capturing — Prisma errors,
-      // validation messages, and stack traces can contain customer phone,
-      // email, or address. The redacted copy goes to Sentry; the original
-      // (full) error is what we logged above for local debugging.
-      void captureError(redactError(err), { path: logPath, method: req?.method });
+      // Automatic privacy-scrubbed error reporting (Sentry + telemetry worker + offline queue).
+      void reportErrorEvent({
+        layer: "server",
+        error: err,
+        route: logPath,
+        extra: { method: req?.method ?? null },
+      });
       return NextResponse.json(
         { error: "Internal server error" },
         { status: 500 },

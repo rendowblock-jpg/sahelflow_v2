@@ -20,7 +20,6 @@
     "notification:allow-request-permission",
     "notification:allow-notify",
     "notification:allow-register-listener",
-    "stronghold:default",
     "updater:default",
     "allow-check-for-update",
     "allow-download-update",

@@ -856,9 +856,18 @@ enum UpdateDownloadEvent {
     Finished,
 }
 
-/// The downloaded installer, kept in the window's resource table until the
-/// seller clicks "Restart to update", exactly where the plugin keeps its own.
-struct DownloadedUpdate(Vec<u8>);
+/// The downloaded installer spilled to a temporary file on disk instead of
+/// holding ~107 MB pinned in heap RAM on 4 GB machines until the seller clicks
+/// "Restart to update". Cleaned up automatically on Drop.
+struct DownloadedUpdate {
+    path: std::path::PathBuf,
+}
+
+impl Drop for DownloadedUpdate {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
 
 impl tauri::Resource for DownloadedUpdate {}
 
@@ -898,6 +907,20 @@ async fn download_update(
         )
         .await
         .map_err(|error| error.to_string())?;
+    // Spill the downloaded installer to disk so the 100+ MB buffer is released
+    // from heap memory immediately while the seller finishes their work.
+    let mut nonce = [0u8; 8];
+    getrandom::getrandom(&mut nonce).map_err(|error| error.to_string())?;
+    let nonce_hex: String = nonce.iter().map(|b| format!("{b:02x}")).collect();
+    let temp_path = std::env::temp_dir().join(format!(
+        "sahelflow-update-{}-{nonce_hex}.bin",
+        std::process::id()
+    ));
+    std::fs::write(&temp_path, &bytes).map_err(|error| {
+        let _ = std::fs::remove_file(&temp_path);
+        format!("could not stage downloaded update on disk: {error}")
+    })?;
+    drop(bytes);
     // Whatever the clock said, the window ends on the true figure.
     let last = throttle.finish(content_length);
     let _ = on_event.send(UpdateDownloadEvent::Progress {
@@ -905,7 +928,9 @@ async fn download_update(
         content_length: last.total,
     });
     let _ = on_event.send(UpdateDownloadEvent::Finished);
-    Ok(webview.resources_table().add(DownloadedUpdate(bytes)))
+    Ok(webview
+        .resources_table()
+        .add(DownloadedUpdate { path: temp_path }))
 }
 
 /// Installs what `download_update` kept. The same call as the plugin's own
@@ -925,13 +950,13 @@ async fn install_downloaded_update(
         .resources_table()
         .get::<Update>(rid)
         .map_err(|error| error.to_string())?;
-    let bytes = webview
+    let staged = webview
         .resources_table()
         .get::<DownloadedUpdate>(bytes_rid)
         .map_err(|error| error.to_string())?;
-    update
-        .install(&bytes.0)
-        .map_err(|error| error.to_string())?;
+    let bytes = std::fs::read(&staged.path)
+        .map_err(|error| format!("could not read staged update from disk: {error}"))?;
+    update.install(&bytes).map_err(|error| error.to_string())?;
     let _ = webview.resources_table().close(bytes_rid);
     Ok(())
 }
@@ -982,6 +1007,54 @@ fn prepare_for_update_install(app: &tauri::AppHandle) {
 #[cfg(debug_assertions)]
 fn prepare_for_update_install(_app: &tauri::AppHandle) {}
 
+/// Removes obsolete per-version Node compile caches and the retired pre-1.0
+/// `runtime-cache` directory so upgrades never accumulate hundreds of MB on
+/// seller disks. Never follows symlinks and never touches the running version.
+fn prune_stale_local_caches(app_local_data_dir: &Path, current_version: &str) {
+    let compile_cache_root = app_local_data_dir.join("node-compile-cache");
+    if let Ok(entries) = std::fs::read_dir(&compile_cache_root) {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            if name.to_str() == Some(current_version) {
+                continue;
+            }
+            let path = entry.path();
+            if let Ok(meta) = std::fs::symlink_metadata(&path) {
+                if meta.file_type().is_dir() {
+                    let _ = std::fs::remove_dir_all(&path);
+                }
+            }
+        }
+    }
+
+    let legacy_runtime_cache = app_local_data_dir.join("runtime-cache");
+    if let Ok(meta) = std::fs::symlink_metadata(&legacy_runtime_cache) {
+        if meta.file_type().is_dir() {
+            let _ = std::fs::remove_dir_all(&legacy_runtime_cache);
+        }
+    }
+}
+
+fn spawn_stale_local_cache_cleanup(app_local_data_dir: PathBuf, current_version: &'static str) {
+    let _ = std::thread::Builder::new()
+        .name("sahelflow-cache-prune".into())
+        .spawn(move || prune_stale_local_caches(&app_local_data_dir, current_version));
+}
+
+/// Production error telemetry ingest endpoint baked into packaged builds.
+/// Defaults to SahelFlow's self-hosted telemetry Worker; override at compile
+/// time with `SF_TELEMETRY_INGEST_URL` (or `"off"` to disable in lab builds).
+fn compiled_telemetry_ingest_url() -> Option<&'static str> {
+    let configured = option_env!("SF_TELEMETRY_INGEST_URL")
+        .unwrap_or("https://telemetry.sahelflow.com/v1/events")
+        .trim();
+    if configured.is_empty() || configured.eq_ignore_ascii_case("off") {
+        None
+    } else {
+        Some(configured)
+    }
+}
+
 /// Environment passed only to the mandatory application server.
 fn server_env(
     app: &tauri::AppHandle,
@@ -991,11 +1064,11 @@ fn server_env(
 ) -> Result<Vec<(String, String)>, Box<dyn std::error::Error>> {
     use tauri::Manager;
     let app_data_dir = app.path().app_data_dir()?;
-    let compile_cache_dir = app
-        .path()
-        .app_local_data_dir()?
+    let app_local_data_dir = app.path().app_local_data_dir()?;
+    let compile_cache_dir = app_local_data_dir
         .join("node-compile-cache")
         .join(env!("CARGO_PKG_VERSION"));
+    spawn_stale_local_cache_cleanup(app_local_data_dir, env!("CARGO_PKG_VERSION"));
     let token_file = app_data_dir.join("sidecar-token");
     let resource_dir = app.path().resource_dir()?;
     let device_binding = device_binding::current_device_binding().map_err(IoError::other)?;
@@ -1148,6 +1221,18 @@ fn server_env(
         if !value.is_empty() {
             environment.push((name.to_string(), value.to_string()));
         }
+    }
+    if let Some(telemetry_url) = compiled_telemetry_ingest_url() {
+        environment.push((
+            "SF_TELEMETRY_INGEST_URL".to_string(),
+            telemetry_url.to_string(),
+        ));
+    }
+    if let Some(sentry_dsn) = option_env!("SENTRY_DSN")
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        environment.push(("SENTRY_DSN".to_string(), sentry_dsn.to_string()));
     }
     Ok(environment)
 }
@@ -2487,5 +2572,46 @@ mod child_environment_tests {
         });
         assert!(super::wait_for_shutdown(&running, Duration::from_secs(10)));
         worker.join().expect("the closing thread ends cleanly");
+    }
+
+    #[test]
+    fn stale_local_cache_pruning_keeps_current_version_and_cleans_legacy_dirs() {
+        let root = std::env::temp_dir().join(format!(
+            "sf-cache-prune-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let compile_root = root.join("node-compile-cache");
+        let old_ver = compile_root.join("1.0.0-internal.10");
+        let cur_ver = compile_root.join("1.0.0-internal.52");
+        let legacy_runtime_cache = root.join("runtime-cache").join("1.0.0-internal.5");
+        let webview = root.join("EBWebView");
+
+        std::fs::create_dir_all(&old_ver).unwrap();
+        std::fs::write(old_ver.join("a.cache"), b"old").unwrap();
+        std::fs::create_dir_all(&cur_ver).unwrap();
+        std::fs::write(cur_ver.join("b.cache"), b"cur").unwrap();
+        std::fs::create_dir_all(&legacy_runtime_cache).unwrap();
+        std::fs::write(legacy_runtime_cache.join("server.js"), b"legacy").unwrap();
+        std::fs::create_dir_all(&webview).unwrap();
+        std::fs::write(webview.join("state"), b"keep").unwrap();
+
+        super::prune_stale_local_caches(&root, "1.0.0-internal.52");
+
+        assert!(!old_ver.exists(), "old node-compile-cache version removed");
+        assert!(
+            cur_ver.join("b.cache").exists(),
+            "current version preserved"
+        );
+        assert!(
+            !root.join("runtime-cache").exists(),
+            "legacy runtime-cache directory removed"
+        );
+        assert!(webview.join("state").exists(), "EBWebView untouched");
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

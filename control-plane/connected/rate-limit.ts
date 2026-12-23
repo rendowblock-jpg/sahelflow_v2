@@ -10,7 +10,8 @@ export type RateBucket =
   | "command_submit"
   | "projection_get"
   | "command_status"
-  | "token_rotate";
+  | "token_rotate"
+  | "storefront_authority_ip";
 
 export type RateRule = Readonly<{ limit: number; windowMs: number }>;
 
@@ -28,6 +29,8 @@ export const RATE_RULES: Readonly<Record<RateBucket, RateRule>> = {
   command_status: { limit: 60, windowMs: MINUTE_MS },
   // A phone asks twice a day at most; 6 a minute leaves room for retries and still caps signature checks.
   token_rotate: { limit: 6, windowMs: MINUTE_MS },
+  // Public storefront authority check per caller IP: prevents unthrottled workspace existence probing.
+  storefront_authority_ip: { limit: 120, windowMs: MINUTE_MS },
 };
 
 /** Counter rows older than this are deleted, at most RATE_PRUNE_BATCH per request. */

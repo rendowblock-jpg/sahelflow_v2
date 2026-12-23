@@ -30,6 +30,7 @@ export default defineConfig({
       "control-plane/connected/**/*.test.ts",
       "control-plane/storefront/**/*.test.ts",
       "control-plane/pwa/**/*.test.ts",
+      "control-plane/telemetry/**/*.test.ts",
       "tools/license-desk/*.test.ts",
       "scripts/__tests__/classify-pr-risk*.test.ts",
       "scripts/__tests__/desktop-build-context.test.ts",

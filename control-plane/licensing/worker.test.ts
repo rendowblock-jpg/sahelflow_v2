@@ -355,4 +355,35 @@ describe("online trial authority", () => {
     expect(new Set(entitlements.map((item) => item.claims.licenseId)).size).toBe(1);
     expect(new Set(entitlements.map((item) => item.claims.issuedAt)).size).toBe(1);
   });
+
+  it("rate-limits /v1/trials by caller IP before touching D1 to stop random-binding floods", async () => {
+    const database = new MemoryD1();
+    const env = environment(database);
+    const seenKeys: string[] = [];
+    env.TRIAL_RATE_LIMITER = {
+      limit: async ({ key }) => {
+        seenKeys.push(key);
+        return { success: !key.startsWith("trial-ip:") };
+      },
+    };
+
+    const req = new Request("https://licensing.example/v1/trials", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": "198.51.100.42",
+      },
+      body: JSON.stringify({
+        workspaceId: "1".repeat(32),
+        installationId: "2".repeat(32),
+        deviceBinding: `sfdb1_${"c".repeat(64)}`,
+        appVersion: "1.0.0",
+      }),
+    });
+
+    const response = await handleLicensingRequest(req, env);
+    expect(response.status).toBe(429);
+    expect(seenKeys).toEqual(["trial-ip:198.51.100.42"]);
+    expect(database.preparedQueries).toEqual([]);
+  });
 });

@@ -177,10 +177,13 @@ fn founder_offline_checkpoint(authority: &serde_json::Value) -> bool {
                     == Some("sahelflow.com")
                 && matches!(
                     (version, decision),
-                    (Some("1.0.0-internal.52"), Some("FD-088"))
+                    (
+                        Some("1.0.0-internal.52" | "1.0.0-internal.53"),
+                        Some("FD-088")
+                    )
                 );
             if !exact_customer {
-                panic!("customer-online licensing is authorized only for exact FD-088/Internal.52 on the internal channel with owned host sahelflow.com");
+                panic!("customer-online licensing is authorized only for exact FD-088/Internal.52+ on the internal channel with owned host sahelflow.com");
             }
             false
         }
@@ -244,6 +247,8 @@ fn non_release_ci_placeholder(routes: &[&str]) -> bool {
 }
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=SF_TELEMETRY_INGEST_URL");
+    println!("cargo:rerun-if-env-changed=SENTRY_DSN");
     if std::env::var("PROFILE").as_deref() == Ok("release") {
         println!("cargo:rerun-if-env-changed=SF_LICENSE_SERVICE_URL");
         let service_authority = std::env::var("SF_LICENSE_SERVICE_URL").unwrap_or_default();

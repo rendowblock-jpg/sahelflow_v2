@@ -58,7 +58,7 @@ describe("production licensing authority inventory", () => {
     expect(build).toContain("std::net::IpAddr");
     expect(build).toContain("public DNS hostnames, not IP/reserved/private-style destinations");
     expect(build).toContain("provisioned SahelFlow-owned host suffix");
-    expect(versionAuthority).toContain('\"version\": \"1.0.0-internal.52\"');
+    expect(versionAuthority).toContain('\"version\": \"1.0.0-internal.53\"');
     expect(versionAuthority).toContain('\"releaseMode\": \"customer-online\"');
     expect(versionAuthority).toContain('\"authorityDecision\": \"FD-088\"');
     expect(versionAuthority).toContain('\"ownedHostSuffix\": \"sahelflow.com\"');
@@ -125,7 +125,8 @@ describe("production licensing authority inventory", () => {
     expect(worker).toContain("await assertD1WriteReadiness(environment)");
     expect(worker).toContain("D1 licensing readiness write failed");
     expect(worker).toContain('RATE_LIMITER_HEALTH_KEY = \"health:licensing-readiness\"');
-    expect(worker).toContain("await limitForKey(environment, RATE_LIMITER_HEALTH_KEY)");
+    expect(worker).toContain("await limitForKey(environment, healthRateKey)");
+    expect(worker).toContain("await limitForKey(environment, `trial-ip:${clientIp}`)");
     expect(worker).toContain("TRIAL_RATE_LIMITER binding is unavailable");
     expect(worker).toContain("const signingKey = await assertTrialSignerIdentity(environment)");
     expect(worker).toContain("signature: await signTrial(claims, signingKey)");

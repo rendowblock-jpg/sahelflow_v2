@@ -18,9 +18,9 @@ export class ConnectedPlatformHttpError extends Error {
 export type ConnectedTokenProvider = () => Promise<string>;
 
 export type ConnectedPlatformEndpoints = Readonly<{
-  control: string;
-  storefront: string;
-  backup: string;
+  control?: string;
+  storefront?: string;
+  backup?: string;
 }>;
 
 /** One live phone as the relay lists it (the relay's own snake_case names). */
@@ -139,16 +139,30 @@ function retryAfterSeconds(response: Response): number | undefined {
 const MEDIA_BODY_LIMIT: Readonly<Record<number, number>> = { 640: 160 * 1024, 1280: 600 * 1024 };
 
 export class ConnectedPlatformClient {
-  private readonly endpoints: Record<keyof ConnectedPlatformEndpoints, URL>;
+  private readonly endpoints: Partial<Record<keyof ConnectedPlatformEndpoints, URL>>;
   private readonly timeoutMs: number;
 
   constructor(private readonly options: ConnectedPlatformClientOptions) {
     this.endpoints = {
-      control: normalizedBaseUrl(options.endpoints.control, "Control-plane"),
-      storefront: normalizedBaseUrl(options.endpoints.storefront, "Storefront"),
-      backup: normalizedBaseUrl(options.endpoints.backup, "Backup"),
+      ...(options.endpoints.control
+        ? { control: normalizedBaseUrl(options.endpoints.control, "Control-plane") }
+        : {}),
+      ...(options.endpoints.storefront
+        ? { storefront: normalizedBaseUrl(options.endpoints.storefront, "Storefront") }
+        : {}),
+      ...(options.endpoints.backup
+        ? { backup: normalizedBaseUrl(options.endpoints.backup, "Backup") }
+        : {}),
     };
     this.timeoutMs = boundedTimeout(options.timeoutMs);
+  }
+
+  private endpointUrl(service: keyof ConnectedPlatformEndpoints): URL {
+    const base = this.endpoints[service];
+    if (!base) {
+      throw new Error(`Connected platform ${service} endpoint is not configured`);
+    }
+    return base;
   }
 
   private async requestJson<T>(
@@ -180,7 +194,7 @@ export class ConnectedPlatformClient {
     }
     let response: Response;
     try {
-      response = await fetch(pathUrl(this.endpoints[service], path, init.query), {
+      response = await fetch(pathUrl(this.endpointUrl(service), path, init.query), {
         method: init.method ?? "GET",
         headers,
         body,
@@ -332,7 +346,7 @@ export class ConnectedPlatformClient {
     let response: Response;
     try {
       response = await fetch(
-        pathUrl(this.endpoints.storefront, `/v1/desktop/storefronts/${encodeURIComponent(storefrontId)}/media/${hash}/${width}`, { workspaceId }),
+        pathUrl(this.endpointUrl("storefront"), `/v1/desktop/storefronts/${encodeURIComponent(storefrontId)}/media/${hash}/${width}`, { workspaceId }),
         {
           method: "PUT",
           headers: {
@@ -417,7 +431,7 @@ export class ConnectedPlatformClient {
     const sha256 = createHash("sha256").update(body).digest("hex");
     let response: Response;
     try {
-      response = await fetch(pathUrl(this.endpoints.backup, path, {
+      response = await fetch(pathUrl(this.endpointUrl("backup"), path, {
         workspaceId: input.workspaceId,
       }), {
         method: input.method,
@@ -462,7 +476,7 @@ export class ConnectedPlatformClient {
     }
     let response: Response;
     try {
-      response = await fetch(pathUrl(this.endpoints.backup, path, { workspaceId }), {
+      response = await fetch(pathUrl(this.endpointUrl("backup"), path, { workspaceId }), {
         headers: { Authorization: `Bearer ${authorization}`, Accept: "application/octet-stream" },
         cache: "no-store",
         signal: AbortSignal.timeout(this.timeoutMs),

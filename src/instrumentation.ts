@@ -53,6 +53,11 @@ async function startBackgroundWorkers(): Promise<void> {
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
+  const { installServerCrashHooks, flushQueuedTelemetry } = await import(
+    "./lib/monitoring/error-telemetry"
+  );
+  installServerCrashHooks();
+
   const {
     isPackagedDesktopRuntime,
     onBackgroundStartRequested,
@@ -62,6 +67,7 @@ export async function register(): Promise<void> {
     // Next.js awaits register() before answering the first request, so the
     // workers must not load here: see lib/runtime/background-start.ts.
     const startDeferred = () => {
+      void flushQueuedTelemetry().catch(() => undefined);
       void startBackgroundWorkers().catch((error: unknown) => {
         console.error("[sahelflow] background workers failed to start", error);
       });
@@ -73,6 +79,7 @@ export async function register(): Promise<void> {
     onBackgroundStartRequested(startDeferred);
     setTimeout(requestBackgroundStart, PACKAGED_WORKER_START_FALLBACK_MS).unref?.();
   } else {
+    void flushQueuedTelemetry().catch(() => undefined);
     await startBackgroundWorkers();
   }
 

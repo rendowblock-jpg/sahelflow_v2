@@ -60,10 +60,6 @@ jobs:
       - name: Build bundled WhatsApp sidecar
         run: bun run build:sidecar
 
-      - name: Prepare signed local libsodium distribution
-        shell: pwsh
-        run: ./scripts/prepare-libsodium-windows.ps1
-
       - name: Verify canonical Rust formatting
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
 

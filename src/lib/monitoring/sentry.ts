@@ -28,6 +28,7 @@ async function ensureSentry() {
       Sentry.init({
         dsn: SENTRY_DSN,
         environment: process.env.NODE_ENV,
+        ...(process.env.APP_VERSION ? { release: `sahelflow@${process.env.APP_VERSION}` } : {}),
         tracesSampleRate: 0.1,
         beforeSend(event) {
           // Scrub PII from request bodies

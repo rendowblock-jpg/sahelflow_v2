@@ -45,11 +45,14 @@ const ctx = { prisma: db, shop: shopContext };
 const LINK = "/settings?section=license";
 
 // The store remembers what it wrote for the life of the process, so every test lives in its own hours.
+// Anchor relative to the current clock so notification expiry (syncCentre reads Date.now()) never
+// turns this test into a calendar time-bomb.
+const BASE_MS = Math.floor(Date.now() / 3_600_000) * 3_600_000;
 let slot = 0;
 let clock = new Date(0);
 beforeEach(async () => {
   slot += 1;
-  clock = new Date(Date.UTC(2026, 9, 31, 1 + slot * 3, 0, 0));
+  clock = new Date(BASE_MS + slot * 3 * 3_600_000);
   await db.notificationDeliveryAttempt.deleteMany();
   await db.operationalNotification.deleteMany();
   await db.notificationEvent.deleteMany();

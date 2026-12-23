@@ -103,11 +103,9 @@ describe("WhatsApp outbound image source boundary", () => {
 
     expect(sidecar).toContain("MAX_OUTBOUND_IMAGE_FORM_BYTES");
     expect(sidecar).toContain("request.body.getReader()");
-    expect(sidecar).toContain(
-      "offset + next.value.byteLength >\n        MAX_OUTBOUND_IMAGE_FORM_BYTES",
-    );
+    expect(sidecar).toContain("totalBytes + next.value.byteLength > maxBytes");
     expect(sidecar).toContain("await reader.cancel().catch(() => undefined)");
-    expect(sidecar).toContain("bounded.subarray(0, offset)");
+    expect(sidecar).toContain("new Blob(chunks)");
     expect(sidecar).toContain("readBoundedImageForm(context.req.raw)");
     expect(sidecar).not.toContain("context.req.raw.formData()");
   });

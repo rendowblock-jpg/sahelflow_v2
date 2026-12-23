@@ -295,10 +295,6 @@ jobs:
       - name: Install frozen dependencies
         run: bun install --frozen-lockfile --linker=hoisted
 
-      - name: Prepare signed local libsodium distribution
-        shell: pwsh
-        run: ./scripts/prepare-libsodium-windows.ps1
-
       - name: Prepare disposable test sandbox
         shell: pwsh
         run: bun run test:sandbox -- "$env:SF_TEST_ROOT"
@@ -388,12 +384,12 @@ jobs:
             }
             'customer-online' {
               if (
-                $authority.version -cne '1.0.0-internal.52' -or
+                ($authority.version -cne '1.0.0-internal.52' -and $authority.version -cne '1.0.0-internal.53') -or
                 $authority.licensing.authorityDecision -cne 'FD-088' -or
                 $authority.channel -cne 'internal' -or
                 $authority.licensing.ownedHostSuffix -cne 'sahelflow.com'
               ) {
-                throw 'customer-online licensing is authorized only for exact FD-088/Internal.52 on the internal channel with owned host sahelflow.com'
+                throw 'customer-online licensing is authorized only for exact FD-088/Internal.52+ on the internal channel with owned host sahelflow.com'
               }
               if ([string]::IsNullOrWhiteSpace($authority.licensing.ownedHostSuffix)) {
                 throw 'customer-online releases require licensing.ownedHostSuffix'
@@ -646,7 +642,6 @@ jobs:
             .sf-evidence/candidate-manifest.json
             src-tauri/resources/runtime/runtime-manifest.json
             src-tauri/resources/standalone/sahelflow-standalone-manifest.json
-            .sf-build/libsodium-dist/sahelflow-libsodium-build-manifest.json
             .sf-build/tools/bun-compiler-manifest.json
             scripts/install-founder-windows.ps1
             scripts/verify-installed-windows-ui.ps1

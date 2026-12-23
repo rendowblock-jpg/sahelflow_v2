@@ -15,6 +15,7 @@ import "./storefront-system.css";
 import "./automation-system.css";
 import { AppDirectionProvider } from "@/components/i18n/app-direction-provider";
 import { DesktopResumeRecovery } from "@/components/runtime/desktop-resume-recovery";
+import { ErrorTelemetryBridge } from "@/components/runtime/error-telemetry-bridge";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import {
@@ -142,6 +143,7 @@ export default async function RootLayout({
               >
                 <TooltipProvider delayDuration={300}>
                   {children}
+                  <ErrorTelemetryBridge />
                   <DesktopResumeRecovery />
                   <ServiceWorkerRegister />
                   <UpdateChecker />

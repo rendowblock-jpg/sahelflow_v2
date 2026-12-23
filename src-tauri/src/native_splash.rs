@@ -1320,7 +1320,10 @@ mod imp {
     use windows_sys::Win32::Graphics::GdiPlus::*;
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::System::Threading::{OpenMutexW, SYNCHRONIZATION_SYNCHRONIZE};
-    use windows_sys::Win32::UI::HiDpi::GetDpiForSystem;
+    use windows_sys::Win32::UI::HiDpi::{
+        GetDpiForMonitor, GetDpiForSystem, SetProcessDpiAwarenessContext,
+        DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, MDT_EFFECTIVE_DPI,
+    };
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetCursorPos,
@@ -2733,11 +2736,34 @@ mod imp {
         }
     }
 
-    fn placement(width: i32, height: i32) -> POINT {
+    fn target_monitor() -> windows_sys::Win32::Graphics::Gdi::HMONITOR {
         unsafe {
             let mut cursor = POINT { x: 0, y: 0 };
             GetCursorPos(&mut cursor);
-            let monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTOPRIMARY);
+            MonitorFromPoint(cursor, MONITOR_DEFAULTTOPRIMARY)
+        }
+    }
+
+    fn monitor_dpi(monitor: windows_sys::Win32::Graphics::Gdi::HMONITOR) -> u32 {
+        unsafe {
+            let mut dpi_x: u32 = 0;
+            let mut dpi_y: u32 = 0;
+            if GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y) == 0
+                && dpi_x > 0
+            {
+                dpi_x
+            } else {
+                GetDpiForSystem()
+            }
+        }
+    }
+
+    fn placement(
+        monitor: windows_sys::Win32::Graphics::Gdi::HMONITOR,
+        width: i32,
+        height: i32,
+    ) -> POINT {
+        unsafe {
             let mut info: MONITORINFO = std::mem::zeroed();
             info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
             let area: RECT = if GetMonitorInfoW(monitor, &mut info) != 0 {
@@ -2763,6 +2789,13 @@ mod imp {
         if another_instance_running() {
             STATE.store(STATE_FAILED, Ordering::SeqCst);
             return;
+        }
+        // Enable Per-Monitor V2 DPI awareness before querying monitor metrics
+        // or DPI. Without this, the splash runs before Tauri/Tao initializes
+        // DPI awareness, so GetDpiForSystem() returns 96 and the card renders
+        // at 100% physical pixels (appearing tiny on 125%-200% displays).
+        unsafe {
+            let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         }
         let mut token: usize = 0;
         let input = GdiplusStartupInput {
@@ -2821,14 +2854,15 @@ mod imp {
             return false;
         }
 
+        let monitor = target_monitor();
         #[cfg(test)]
         let scale = scale_override(std::env::var("SF_CARD_SCALE").ok().as_deref())
-            .unwrap_or_else(|| scale_from_dpi(GetDpiForSystem()));
+            .unwrap_or_else(|| scale_from_dpi(monitor_dpi(monitor)));
         #[cfg(not(test))]
-        let scale = scale_from_dpi(GetDpiForSystem());
+        let scale = scale_from_dpi(monitor_dpi(monitor));
         let width = ((CARD_WIDTH + SHADOW_MARGIN * 2.0) * scale).round() as i32;
         let height = ((CARD_HEIGHT + SHADOW_MARGIN * 2.0) * scale).round() as i32;
-        let position = placement(width, height);
+        let position = placement(monitor, width, height);
         let title = wide(launch_screen::LAUNCH_WINDOW_TITLE);
         // WS_MINIMIZEBOX lets the taskbar button minimize and restore the card;
         // there is deliberately no system menu.

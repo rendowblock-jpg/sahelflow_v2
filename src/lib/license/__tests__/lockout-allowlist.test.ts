@@ -283,4 +283,5 @@ const EXPECTED_OPEN: readonly string[] = [
   "POST /api/backup/create",
   "POST /api/license/sync",
   "POST /api/license/trial",
+  "POST /api/telemetry/client-error",
 ];
