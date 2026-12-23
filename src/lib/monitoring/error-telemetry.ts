@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { captureError } from "@/lib/monitoring/sentry";
-import { redactError, redactPii } from "@/lib/redact-pii";
+import { redactError } from "@/lib/redact-pii";
 import { replacePhoneNumbers } from "@/lib/phone-patterns";
 import { dataRoot } from "@/lib/storage/data-root";
 import { logger } from "@/lib/logger";
@@ -152,15 +152,17 @@ function isDuplicateRecent(fingerprint: string, nowMs: number): boolean {
   return false;
 }
 
+const SENSITIVE_EXTRA_KEY = /(?:pass|pin|token|secret|key|auth|cookie|phone|mobile|tel|email|address|customer)/i;
+
 function sanitizeExtra(
   extra?: Record<string, unknown>,
 ): Record<string, string | number | boolean | null> | undefined {
   if (!extra) return undefined;
-  const redacted = redactPii(extra) as Record<string, unknown>;
   const clean: Record<string, string | number | boolean | null> = {};
   let count = 0;
-  for (const [key, value] of Object.entries(redacted)) {
+  for (const [key, value] of Object.entries(extra)) {
     if (count >= 16) break;
+    if (SENSITIVE_EXTRA_KEY.test(key)) continue;
     if (
       typeof value === "string" ||
       typeof value === "number" ||
@@ -223,76 +225,81 @@ export async function reportErrorEvent(input: {
 }): Promise<TelemetryErrorEvent | null> {
   if (process.env.SF_TELEMETRY_DISABLED === "1") return null;
 
-  const baseErr =
-    input.error instanceof Error
-      ? input.error
-      : new Error(typeof input.error === "string" ? input.error : "Unexpected error");
-  const redactedRaw = redactError(baseErr);
-  const redactedErr = redactedRaw instanceof Error ? redactedRaw : baseErr;
-  const errorName = scrubTelemetryText(redactedErr.name || "Error", 80);
-  const message = scrubTelemetryText(redactedErr.message || "Unexpected error", MAX_MESSAGE_LEN);
-  const stack = redactedErr.stack
-    ? scrubTelemetryText(redactedErr.stack, MAX_STACK_LEN)
-    : undefined;
-  const route = input.route ? scrubTelemetryText(input.route, 200) : undefined;
-  const fingerprint = computeErrorFingerprint({
-    layer: input.layer,
-    errorName,
-    message,
-    stack,
-    route,
-  });
+  try {
+    const baseErr =
+      input.error instanceof Error
+        ? input.error
+        : new Error(typeof input.error === "string" ? input.error : "Unexpected error");
+    const redactedRaw = redactError(baseErr);
+    const redactedErr = redactedRaw instanceof Error ? redactedRaw : baseErr;
+    const errorName = scrubTelemetryText(redactedErr.name || "Error", 80);
+    const message = scrubTelemetryText(redactedErr.message || "Unexpected error", MAX_MESSAGE_LEN);
+    const stack = redactedErr.stack
+      ? scrubTelemetryText(redactedErr.stack, MAX_STACK_LEN)
+      : undefined;
+    const route = input.route ? scrubTelemetryText(input.route, 200) : undefined;
+    const fingerprint = computeErrorFingerprint({
+      layer: input.layer,
+      errorName,
+      message,
+      stack,
+      route,
+    });
 
-  const nowMs = Date.now();
-  if (isDuplicateRecent(fingerprint, nowMs)) {
+    const nowMs = Date.now();
+    if (isDuplicateRecent(fingerprint, nowMs)) {
+      return null;
+    }
+
+    const sanitizedExtra = sanitizeExtra(input.extra);
+    const event: TelemetryErrorEvent = {
+      fingerprint,
+      layer: input.layer,
+      errorName,
+      message,
+      ...(stack ? { stack } : {}),
+      ...(route ? { route } : {}),
+      ...(input.code ? { code: scrubTelemetryText(input.code, 80) } : {}),
+      ...(input.locale ? { locale: scrubTelemetryText(input.locale, 16) } : {}),
+      appVersion: appVersion(),
+      platform: `${process.platform}-${process.arch}`,
+      ...(installationHash() ? { installationHash: installationHash() } : {}),
+      occurredAt: new Date(nowMs).toISOString(),
+      ...(sanitizedExtra ? { extra: sanitizedExtra } : {}),
+    };
+
+    // Sink 1: Sentry (no-op unless SENTRY_DSN is set).
+    void captureError(redactedErr, {
+      tags: {
+        layer: event.layer,
+        fingerprint: event.fingerprint,
+        ...(event.code ? { code: event.code } : {}),
+      },
+      extra: {
+        route: event.route,
+        appVersion: event.appVersion,
+        platform: event.platform,
+        ...event.extra,
+      },
+    });
+
+    // Sink 2: Self-hosted Cloudflare telemetry worker (with offline queue fallback).
+    const ingestUrl = telemetryIngestUrl();
+    if (ingestUrl) {
+      const queued = readQueue();
+      const batch = [...queued, event].slice(-MAX_QUEUED_EVENTS);
+      const ok = await sendBatch(ingestUrl, batch);
+      if (ok) {
+        if (queued.length > 0) writeQueue([]);
+      } else {
+        writeQueue(batch);
+      }
+    }
+
+    return event;
+  } catch {
     return null;
   }
-
-  const event: TelemetryErrorEvent = {
-    fingerprint,
-    layer: input.layer,
-    errorName,
-    message,
-    ...(stack ? { stack } : {}),
-    ...(route ? { route } : {}),
-    ...(input.code ? { code: scrubTelemetryText(input.code, 80) } : {}),
-    ...(input.locale ? { locale: scrubTelemetryText(input.locale, 16) } : {}),
-    appVersion: appVersion(),
-    platform: `${process.platform}-${process.arch}`,
-    ...(installationHash() ? { installationHash: installationHash() } : {}),
-    occurredAt: new Date(nowMs).toISOString(),
-    ...(sanitizeExtra(input.extra) ? { extra: sanitizeExtra(input.extra) } : {}),
-  };
-
-  // Sink 1: Sentry (no-op unless SENTRY_DSN is set).
-  void captureError(redactedErr, {
-    tags: {
-      layer: event.layer,
-      fingerprint: event.fingerprint,
-      ...(event.code ? { code: event.code } : {}),
-    },
-    extra: {
-      route: event.route,
-      appVersion: event.appVersion,
-      platform: event.platform,
-      ...event.extra,
-    },
-  });
-
-  // Sink 2: Self-hosted Cloudflare telemetry worker (with offline queue fallback).
-  const ingestUrl = telemetryIngestUrl();
-  if (ingestUrl) {
-    const queued = readQueue();
-    const batch = [...queued, event].slice(-MAX_QUEUED_EVENTS);
-    const ok = await sendBatch(ingestUrl, batch);
-    if (ok) {
-      if (queued.length > 0) writeQueue([]);
-    } else {
-      writeQueue(batch);
-    }
-  }
-
-  return event;
 }
 
 /**

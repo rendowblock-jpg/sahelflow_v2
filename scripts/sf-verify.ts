@@ -286,10 +286,10 @@ for (const step of steps) {
   failures += 1;
   console.error(`FAIL ${step.name} (${elapsed} ms)`);
   const combinedOutput = `${result.stdout || ""}\n${result.stderr || ""}`;
-  const printedStructuredFailure =
-    step.name === "Vitest" && printVitestFailures();
+  const isVitestStep = step.name.startsWith("Vitest");
+  const printedStructuredFailure = isVitestStep && printVitestFailures();
   if (!printedStructuredFailure) {
-    if (step.name === "Vitest" && !existsSync(vitestFailurePath)) {
+    if (isVitestStep && !existsSync(vitestFailurePath)) {
       const fallback = combinedOutput.trim().split("\n").slice(-120);
       persistVitestFailure(fallback);
       writeFileSync(vitestFailuresPath, `${fallback.join("\n").trim()}\n`, "utf8");

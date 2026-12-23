@@ -113,6 +113,10 @@ const PRE_AUTH_ROUTES = new Map<string, string>([
     "/api/health",
     "Liveness probe for the Tauri shell. Returns status, per-check flags and the app version; no seller data.",
   ],
+  [
+    "/api/telemetry/client-error",
+    "Bounded (16 KB), Zod-validated, rate-limited (30/min) client error beacon that must capture crashes on pre-auth login/setup/lockout screens; writes no business data and returns only { accepted }.",
+  ],
 ]);
 
 /**

@@ -83,6 +83,7 @@ const ALLOWLIST: Readonly<Record<string, AllowEntry>> = {
   "storefront/otp/verify/route.ts#POST": { door: "public", why: "the one-time code is the credential; IP rate-limited" },
   "storefront/reviews/route.ts#POST": { door: "public", why: "order-verified review (order number + phone), rate-limited, one generic failure answer" },
   "storefront/submit/route.ts#POST": { door: "public", why: "shopper checkout submission; rate-limited, unknown or draft slug is refused" },
+  "telemetry/client-error/route.ts#POST": { door: "public", why: "bounded (16 KB), Zod-validated, rate-limited (30/min) client crash beacon for pre-auth/lockout/runtime screens; no business data read or written" },
   "internal/launch-appearance/route.ts#POST": { door: "runtime-token", why: "launch cookie compared in constant time with SF_RUNTIME_APP_TOKEN" },
   "internal/runtime-bootstrap/route.ts#GET": { door: "runtime-token", why: "bootstrap token compared in constant time with SF_RUNTIME_APP_TOKEN" },
   "internal/runtime-bootstrap/confirm/route.ts#GET": { door: "runtime-token", why: "launch cookie compared in constant time with SF_RUNTIME_APP_TOKEN" },
@@ -413,9 +414,10 @@ function apiPath(key: string): string {
 // ---------------------------------------------------------------------------
 
 describe("route guard matrix: scanner behaviour", () => {
+  const norm = (p: string) => p.replace(/^[A-Za-z]:/, "").replaceAll("\\", "/");
   const virtual = (sources: Record<string, string>): Files => ({
-    read: (p) => sources[p] ?? null,
-    exists: (p) => p in sources,
+    read: (p) => sources[p] ?? sources[norm(p)] ?? null,
+    exists: (p) => p in sources || norm(p) in sources,
   });
   const scan = (sources: Record<string, string>) => {
     const route = "/v/api/x/route.ts";
