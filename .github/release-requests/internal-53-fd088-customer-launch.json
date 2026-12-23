@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "request": "Internal.53 FD-088 customer launch publication",
+  "sourcePolicy": "exact-protected-main",
+  "version": "1.0.0-internal.53",
+  "windowsMsiVersion": "1.0.0.53",
+  "channel": "internal",
+  "releaseMode": "customer-online",
+  "ownedHostSuffix": "sahelflow.com",
+  "authorityDecision": "FD-088",
+  "licenseServiceUrl": "https://license.sahelflow.com|https://activate.sahelflow.com",
+  "certification": {
+    "productSha": "7470db9c21da5e0f7567f2c7ee4671b3182a2698",
+    "phase5RunId": 51451304258,
+    "phase67RunId": 51451304259,
+    "ciRunId": 51451304364
+  },
+  "reason": "Signed customer launch successor 1.0.0-internal.53 / MSI 1.0.0.53 under FD-088 (mode customer-online, owned host sahelflow.com): HiDPI Per-Monitor V2 native splash fix, automatic startup cache pruning, unused stronghold/libsodium removal, disk-spilled updater downloads, MoveFileExW atomic runtime writes, WhatsApp sidecar memory & reconnect fixes, licensing/connected worker hardening, hardware-move license UX fix, full-stack privacy-scrubbed error telemetry wired to https://telemetry.sahelflow.com, UI/UX polish, CI deduplication, and 18 npm audit advisory patches."
+}
