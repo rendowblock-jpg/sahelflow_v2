@@ -137,7 +137,7 @@ function NotificationFeedRow({
             {item.title}
           </Link>
           <time
-            className="shrink-0 text-caption tabular-nums text-muted-foreground transition-opacity duration-150 group-focus-within:opacity-0 group-hover:opacity-0 motion-reduce:transition-none"
+            className="shrink-0 text-caption tabular-nums text-muted-foreground transition-opacity duration-150 sm:group-focus-within:opacity-0 sm:group-hover:opacity-0 motion-reduce:transition-none"
             dateTime={item.createdAt}
           >
             {item.time}
@@ -151,7 +151,7 @@ function NotificationFeedRow({
       </div>
 
       {item.durable ? (
-        <div className="absolute end-3 top-2.5 z-10 flex gap-0.5 rounded-control bg-card/95 p-0.5 opacity-0 shadow-sm ring-1 ring-border transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none">
+        <div className="absolute end-3 top-2.5 z-10 flex gap-0.5 rounded-control bg-card/95 p-0.5 opacity-0 shadow-sm ring-1 ring-border transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 max-sm:opacity-100 [@media(pointer:coarse)]:opacity-100 motion-reduce:transition-none">
           {unread ? (
             <RowAction
               label={t("notifications.markRead")}
@@ -174,7 +174,7 @@ function NotificationFeedRow({
           )}
         </div>
       ) : onDismiss ? (
-        <div className="absolute end-3 top-2.5 z-10 flex gap-0.5 rounded-control bg-card/95 p-0.5 opacity-0 shadow-sm ring-1 ring-border transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none">
+        <div className="absolute end-3 top-2.5 z-10 flex gap-0.5 rounded-control bg-card/95 p-0.5 opacity-0 shadow-sm ring-1 ring-border transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 max-sm:opacity-100 [@media(pointer:coarse)]:opacity-100 motion-reduce:transition-none">
           <RowAction
             label={t("notifications.dismiss")}
             icon={X}

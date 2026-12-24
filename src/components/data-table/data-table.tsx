@@ -76,7 +76,7 @@ export interface BulkControls {
 export interface BulkAction {
   label: string;
   onClick: (selectedIds: string[], controls: BulkControls) => void;
-  variant?: "default" | "destructive";
+  variant?: "default" | "outline" | "destructive";
   icon?: React.ComponentType<{ className?: string }>;
   disabled?: boolean;
 }
@@ -257,9 +257,9 @@ export function DataTable<TData>({
       {bulkActions && selectedIds.length > 0 ? (
         <div
           className={cn(
-            "flex flex-wrap items-center justify-between gap-2 rounded-control border bg-muted/35 px-3 py-2",
+            "flex flex-wrap items-center justify-between gap-2.5 rounded-surface border border-primary/25 bg-card px-4 py-2.5 shadow-xs",
             // On a phone the list is long: keep the bar (and its actions) in reach while the cards scroll.
-            cardLayout && "sticky top-2 z-20 bg-card",
+            cardLayout && "sticky top-2 z-20",
           )}
           data-testid="data-table-bulk-bar"
           role="toolbar"

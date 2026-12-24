@@ -262,6 +262,13 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   }
 
   // Ctrl+K (owned by the shell) opens the field in place and focuses it.
+  const [shortcutLabel, setShortcutLabel] = React.useState("Ctrl K");
+  React.useEffect(() => {
+    if (typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)) {
+      setShortcutLabel("⌘ K");
+    }
+  }, []);
+
   React.useEffect(() => {
     if (open) inputRef.current?.focus();
   }, [open]);
@@ -346,7 +353,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           className={cn(
             "flex h-8 min-h-(--sf-touch-target) items-center gap-2 rounded-control border px-2.5 transition-[background-color,border-color,box-shadow]",
             open
-              ? "border-ring bg-popover shadow-(--elevation-1) ring-3 ring-ring/40"
+              ? "border-ring bg-popover shadow-(--elevation-1) ring-3 ring-ring/50"
               : "border-border/75 bg-card/85 hover:border-border hover:bg-card",
           )}
         >
@@ -392,16 +399,16 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 setQuery("");
                 inputRef.current?.focus();
               }}
-              className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex size-5 max-sm:size-9 [@media(pointer:coarse)]:size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <X className="size-3" aria-hidden="true" />
+              <X className="size-3.5" aria-hidden="true" />
             </button>
           ) : (
             <kbd
               dir="ltr"
               className="pointer-events-none inline-flex h-5 shrink-0 select-none items-center gap-1 rounded-control border border-border/80 bg-background/80 px-1.5 font-sans text-caption font-medium text-muted-foreground"
             >
-              {open ? "Esc" : "Ctrl K"}
+              {open ? "Esc" : shortcutLabel}
             </kbd>
           )}
         </div>

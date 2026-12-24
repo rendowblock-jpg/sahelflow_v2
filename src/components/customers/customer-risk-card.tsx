@@ -6,7 +6,6 @@ import {
   RiskLevelBadgeServer,
 } from "@/components/risk/risk-badges";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import {
   CUSTOMER_SIGNALS_SCALE,
   engineMeterPercent,
@@ -107,11 +106,12 @@ export function CustomerRiskCard({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        <div className={cn("grid gap-5", showEngine && "md:grid-cols-2")}>
         {/* Scale 1 — the governed order risk engine (0-100), latest-order verdict. */}
         {showEngine ? (
           <section
             data-customer-risk-engine="0-100"
-            className="space-y-2"
+            className="space-y-2 rounded-control border border-border/65 bg-surface-2/30 p-3.5"
             aria-label={labels.engineLabel}
           >
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -177,12 +177,10 @@ export function CustomerRiskCard({
           </section>
         ) : null}
 
-        {showEngine ? <Separator /> : null}
-
         {/* Scale 2 — the separate customer signals index (~0-10). */}
         <section
           data-customer-risk-signals="0-10"
-          className="space-y-2"
+          className="space-y-2 rounded-control border border-border/65 bg-surface-2/30 p-3.5"
           aria-label={labels.signalsLabel}
         >
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -229,6 +227,7 @@ export function CustomerRiskCard({
             </>
           )}
         </section>
+        </div>
 
         {disagree ? (
           <p

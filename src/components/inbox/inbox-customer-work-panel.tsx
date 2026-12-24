@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
@@ -329,7 +330,7 @@ export function InboxCustomerWorkPanel({
                 ) : (
                   <div className="mt-2 space-y-1.5">
                     {context.recentOrders.map((order) => (
-                      <a
+                      <Link
                         key={order.id}
                         href={`/orders/${order.id}`}
                         className="group flex items-center justify-between gap-3 rounded-surface border bg-muted/15 px-3 py-2.5 text-sm transition-colors hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -352,7 +353,7 @@ export function InboxCustomerWorkPanel({
                           className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100"
                           aria-hidden="true"
                         />
-                      </a>
+                      </Link>
                     ))}
                   </div>
                 )}

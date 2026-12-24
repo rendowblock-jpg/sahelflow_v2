@@ -8,6 +8,7 @@ import { Ban, ExternalLink, Eye, RefreshCw } from "lucide-react";
 import { useOfflineWrites } from "@/components/orders/offline-write-gate";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/hooks/use-i18n";
+import { mutatePrefix } from "@/lib/swr/mutate";
 import { toast } from "@/lib/toast";
 
 interface DeliveryRowActionsProps {
@@ -60,6 +61,7 @@ export function DeliveryRowActions({
         throw new Error(data?.error ?? `Request failed (${response.status})`);
       }
       toast.success(t("deliveries.syncSuccess"));
+      await mutatePrefix("/api/delivery");
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("deliveries.syncFailed"));

@@ -310,7 +310,7 @@ export function useOrdersColumns(
               ) : null}
               {canEdit ? (
                 <DropdownMenuItem asChild>
-                  <Link href={`/orders/${order.id}`}>
+                  <Link href={`/orders/${order.id}?edit=1`}>
                     <Pencil className="me-2 size-4" aria-hidden="true" />
                     {t("orders.edit")}
                   </Link>

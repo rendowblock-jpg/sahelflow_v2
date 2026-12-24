@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Scale } from "lucide-react";
 
 import { AccountingView } from "@/components/accounting/accounting-view";
 import { resolveAccountingState } from "@/components/accounting/accounting-state";
 import { ExpenseFormDialog } from "@/components/accounting/expense-form-dialog";
 import { ImportExportButtons } from "@/components/shared/import-export-buttons";
+import { Button } from "@/components/ui/button";
 import {
   getProfitabilityProjection,
   getProfitabilitySeries,
@@ -40,6 +43,8 @@ export default async function AccountingPage() {
     trustedActionAllowed(actorContext, action, resource);
   const canReadProfitability =
     can("orders.financials.read") && can("products.cost.read");
+  const canReadCod =
+    can("orders.financials.read") && can("customers.contact.read");
   const canUpdate = can("accounting.update");
   const canExport = can("data.export");
   const dateLocale = intlLocale(locale);
@@ -142,8 +147,16 @@ export default async function AccountingPage() {
       failed={{ expenses: expensesFailed, figures: canReadProfitability && figuresFailed }}
       retryHref="/accounting"
       headerActions={
-        canExport || canUpdate ? (
+        canReadCod || canExport || canUpdate ? (
           <div className="flex flex-wrap items-center gap-2">
+            {canReadCod ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/accounting/cod-reconciliation">
+                  <Scale className="size-4" aria-hidden="true" />
+                  {t("nav.codReconciliation")}
+                </Link>
+              </Button>
+            ) : null}
             {canExport ? <ImportExportButtons exportRoute="/api/export/expenses" /> : null}
             {canUpdate ? <ExpenseFormDialog /> : null}
           </div>

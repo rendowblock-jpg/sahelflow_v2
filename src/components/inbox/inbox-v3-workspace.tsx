@@ -236,9 +236,12 @@ export function InboxV3Workspace({
     desktopPrimedRef.current = fingerprint;
     const timer = window.setTimeout(() => {
       selectChat(first);
-      router.replace(
-        `/inbox?conversation=${encodeURIComponent(first.conversationId)}`,
-      );
+      const extra = new URLSearchParams();
+      if (queueFilter !== "all") extra.set("queue", queueFilter);
+      if (workflowFilter !== "all") extra.set("workflow", workflowFilter);
+      const suffix = extra.toString();
+      const baseUrl = `/inbox?conversation=${encodeURIComponent(first.conversationId)}`;
+      router.replace(suffix ? `${baseUrl}&${suffix}` : baseUrl);
     }, 0);
     return () => window.clearTimeout(timer);
   }, [

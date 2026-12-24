@@ -78,6 +78,8 @@ interface OrderEditPanelProps {
   initialAddress: string;
   initialPhone: string;
   initialNotes: string | null;
+  /** Open directly into edit mode (e.g. from row action `?edit=1`). */
+  initialEditing?: boolean;
   /** Children = the read-only view (rendered when not in edit mode) */
   children: React.ReactNode;
 }
@@ -95,11 +97,12 @@ export function OrderEditPanel({
   initialAddress,
   initialPhone,
   initialNotes,
+  initialEditing = false,
   children,
 }: OrderEditPanelProps) {
   const { t, locale } = useI18n();
   const router = useRouter();
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(initialEditing && !readOnly);
   const [isPending, startTransition] = useTransition();
   const canonical = canonicalVersion !== undefined;
 

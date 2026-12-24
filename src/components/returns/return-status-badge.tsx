@@ -20,13 +20,22 @@ import { cn } from "@/lib/utils";
 
 type ReturnStatus = "requested" | "approved" | "rejected" | "completed";
 
-const STATUS_STYLES: Record<ReturnStatus, { i18nKey: string; dot: string; bg: string; text: string; border: string }> = {
+const STATUS_STYLES: Record<string, { i18nKey: string; dot: string; bg: string; text: string; border: string }> = {
   requested: { i18nKey: "returns.status.requested", dot: "bg-warning", bg: "bg-warning-soft", text: "text-warning-ink", border: "border-warning/25" },
   approved: { i18nKey: "returns.status.approved", dot: "bg-primary", bg: "bg-primary-soft", text: "text-primary-ink", border: "border-primary/25" },
   rejected: { i18nKey: "returns.status.rejected", dot: "bg-destructive", bg: "bg-destructive-soft", text: "text-destructive-ink", border: "border-destructive/25" },
+  refused: { i18nKey: "returns.status.rejected", dot: "bg-destructive", bg: "bg-destructive-soft", text: "text-destructive-ink", border: "border-destructive/25" },
   completed: { i18nKey: "returns.status.completed", dot: "bg-success", bg: "bg-success-soft", text: "text-success-ink", border: "border-success/25" },
+  processed: { i18nKey: "returns.status.completed", dot: "bg-success", bg: "bg-success-soft", text: "text-success-ink", border: "border-success/25" },
 };
-const ALLOWED_TRANSITIONS: Record<ReturnStatus, ReturnStatus[]> = {
+const FALLBACK_STYLE = {
+  i18nKey: "returns.status.requested",
+  dot: "bg-muted-foreground",
+  bg: "bg-muted",
+  text: "text-muted-foreground",
+  border: "border-border/80",
+};
+const ALLOWED_TRANSITIONS: Record<string, ReturnStatus[]> = {
   requested: ["approved", "rejected"],
   approved: ["completed", "rejected"],
   rejected: [],
@@ -35,7 +44,7 @@ const ALLOWED_TRANSITIONS: Record<ReturnStatus, ReturnStatus[]> = {
 
 interface ReturnStatusBadgeProps {
   returnId: string;
-  status: ReturnStatus;
+  status: ReturnStatus | string;
   size?: "default" | "sm";
   disabled?: boolean;
 }
@@ -50,7 +59,7 @@ export function ReturnStatusBadge({
   const router = useRouter();
   const { t } = useI18n();
   const [isPending, startTransition] = useTransition();
-  const style = STATUS_STYLES[status];
+  const style = STATUS_STYLES[status] ?? FALLBACK_STYLE;
   const allowed = ALLOWED_TRANSITIONS[status] ?? [];
   const hasTransitions = allowed.length > 0;
 
@@ -82,20 +91,36 @@ export function ReturnStatusBadge({
     });
   }
 
+  if (disabled || !hasTransitions) {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-xs font-medium cursor-default",
+          style.bg,
+          style.text,
+          style.border,
+          size === "sm" && "px-1.5 py-0 text-xs",
+        )}
+      >
+        <span className={cn("size-1.5 rounded-full", style.dot)} aria-hidden="true" />
+        {t(style.i18nKey)}
+      </span>
+    );
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          disabled={disabled || isPending || !hasTransitions}
+          disabled={isPending}
           className={cn(
             "inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
             style.bg,
             style.text,
             style.border,
             size === "sm" && "px-1.5 py-0 text-xs",
-            (disabled || isPending || !hasTransitions) && "cursor-not-allowed opacity-70",
-            !disabled && !isPending && hasTransitions && "cursor-pointer hover:bg-muted/50",
+            isPending ? "cursor-wait opacity-80" : "cursor-pointer hover:brightness-95 dark:hover:brightness-110",
           )}
         >
           {isPending ? (
@@ -112,7 +137,7 @@ export function ReturnStatusBadge({
           <DropdownMenuLabel>{t("returns.changeStatus")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {allowed.map((candidate) => {
-            const candidateStyle = STATUS_STYLES[candidate];
+            const candidateStyle = STATUS_STYLES[candidate] ?? FALLBACK_STYLE;
             return (
               <DropdownMenuItem
                 key={candidate}

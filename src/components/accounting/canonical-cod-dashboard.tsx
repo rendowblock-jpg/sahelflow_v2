@@ -19,9 +19,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ReasonCodeField } from "@/components/orders/reason-code-field";
 import { useI18n } from "@/hooks/use-i18n";
+import { toast } from "@/lib/toast";
 import { formatDZD, formatDate } from "@/lib/utils";
 import { localizeServerMessage } from "@/lib/i18n/localize-server-message";
 import { deliveryProviderLabel } from "@/lib/shared";
@@ -318,11 +326,15 @@ export function CanonicalCodDashboard({
         throw new Error(message);
       }
       window.localStorage.removeItem(storageKey);
-      setNotice(payload.command?.replayed ? t("codReconciliation.replayed") : t("codReconciliation.commitSuccess"));
+      const successMsg = payload.command?.replayed ? t("codReconciliation.replayed") : t("codReconciliation.commitSuccess");
+      setNotice(successMsg);
+      toast.success(successMsg);
       router.refresh();
       return true;
     } catch (caught) {
-      setError(caught instanceof Error ? localizeServerMessage(caught.message) : t("codReconciliation.failed"));
+      const errorMsg = caught instanceof Error ? localizeServerMessage(caught.message) : t("codReconciliation.failed");
+      setError(errorMsg);
+      toast.error(errorMsg);
       return false;
     } finally {
       setBusy("");
@@ -569,13 +581,38 @@ export function CanonicalCodDashboard({
                 return (
                   <div key={line.lineId} className="rounded-surface border p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div><Badge variant={line.unresolvedUnmatched ? "secondary" : "destructive"}>{line.unresolvedUnmatched ? t("codReconciliation.unmatched") : t("codReconciliation.disputed")}</Badge><p className="mt-2 font-mono text-sm">{line.externalReference}</p><p className="text-xs text-muted-foreground">{line.provider} · {formatDate(line.receivedAt, locale)}</p></div>
-                      <div className="text-end text-sm tabular-nums"><p>{t("codReconciliation.gross")}: {formatDZD(line.effectiveGross, locale)}</p><p>{t("codReconciliation.fees")}: {formatDZD(line.effectiveFee, locale)}</p><p className={line.effectiveDiscrepancy === 0 ? "" : "text-destructive"}>{t("codReconciliation.reviewCount")}: {formatDZD(line.effectiveDiscrepancy, locale)}</p></div>
+                      <div><Badge variant={line.unresolvedUnmatched ? "warning" : "danger"}>{line.unresolvedUnmatched ? t("codReconciliation.unmatched") : t("codReconciliation.disputed")}</Badge><p className="mt-2 font-mono text-sm">{line.externalReference}</p><p className="text-xs text-muted-foreground">{line.provider} · {formatDate(line.receivedAt, locale)}</p></div>
+                      <div className="text-end text-sm tabular-nums"><p>{t("codReconciliation.gross")}: {formatDZD(line.effectiveGross, locale)}</p><p>{t("codReconciliation.fees")}: {formatDZD(line.effectiveFee, locale)}</p><p className={line.effectiveDiscrepancy === 0 ? "" : "text-destructive-ink"}>{t("codReconciliation.discrepancy")}: {formatDZD(line.effectiveDiscrepancy, locale)}</p></div>
                     </div>
 
                     {line.unresolvedUnmatched ? (
                       <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
-                        <div className="space-y-1.5"><Label htmlFor={orderSelectId}>{t("codReconciliation.matchOrder")}</Label><select id={orderSelectId} className="h-9 w-full rounded-control border bg-background px-3 text-sm" value={draft.orderId} onChange={(event) => setReview((current) => ({ ...current, [line.lineId]: { ...draft, orderId: event.target.value } }))}><option value="">—</option>{matchCandidates.filter((item) => item.provider === line.provider).map((item) => <option key={item.orderId} value={item.orderId}>{item.orderNumber} · {item.customerName} · {formatDZD(item.outstandingRemittance, locale)}</option>)}</select></div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor={orderSelectId}>{t("codReconciliation.matchOrder")}</Label>
+                          <Select
+                            value={draft.orderId || "__none__"}
+                            onValueChange={(value) =>
+                              setReview((current) => ({
+                                ...current,
+                                [line.lineId]: { ...draft, orderId: value === "__none__" ? "" : value },
+                              }))
+                            }
+                          >
+                            <SelectTrigger id={orderSelectId} className="w-full">
+                              <SelectValue placeholder="—" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__none__">—</SelectItem>
+                              {matchCandidates
+                                .filter((item) => item.provider === line.provider)
+                                .map((item) => (
+                                  <SelectItem key={item.orderId} value={item.orderId}>
+                                    {item.orderNumber} · {item.customerName} · {formatDZD(item.outstandingRemittance, locale)}
+                                  </SelectItem>
+                                ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
                         <ReasonCodeField id={reasonId} context="codMatch" locale={locale} value={draft.reason} onChange={(reason) => setReview((current) => ({ ...current, [line.lineId]: { ...draft, reason } }))} />
                         <Button disabled={Boolean(busy) || !matchingOrder || !draft.reason.trim()} onClick={() => matchingOrder && void commit(operationKey, `/api/accounting/cod-settlements/lines/${line.lineId}/match`, { orderId: matchingOrder.orderId, expectedVersion: matchingOrder.orderVersion, reasonCode: draft.reason.trim(), occurredAt: new Date(draft.at).toISOString() })}>{busy === operationKey ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : null}{t("codReconciliation.match")}</Button>
                       </div>
@@ -602,7 +639,7 @@ export function CanonicalCodDashboard({
                 const reasonId = `cod-collection-reason-${item.orderId}`;
                 return (
                   <div key={operationKey} className="rounded-surface border border-warning/40 p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3"><div><Badge variant="outline">{t("codReconciliation.collectionCorrection")}</Badge><p className="mt-2 font-mono text-sm font-semibold">{item.orderNumber}</p><p className="text-sm text-muted-foreground">{item.customerName}</p></div><div className="text-end text-sm"><p>{t("codReconciliation.expectedAmount")}: {formatDZD(item.expectedReceivable, locale)}</p><p>{t("codReconciliation.collectedTotal")}: {formatDZD(item.effectiveCollected, locale)}</p><p className="text-destructive">{t("codReconciliation.reviewCount")}: {formatDZD(item.discrepancy, locale)}</p></div></div>
+                    <div className="flex flex-wrap items-start justify-between gap-3"><div><Badge variant="warning">{t("codReconciliation.collectionCorrection")}</Badge><p className="mt-2 font-mono text-sm font-semibold">{item.orderNumber}</p><p className="text-sm text-muted-foreground">{item.customerName}</p></div><div className="text-end text-sm"><p>{t("codReconciliation.expectedAmount")}: {formatDZD(item.expectedReceivable, locale)}</p><p>{t("codReconciliation.collectedTotal")}: {formatDZD(item.effectiveCollected, locale)}</p><p className="text-destructive-ink">{t("codReconciliation.discrepancy")}: {formatDZD(item.discrepancy, locale)}</p></div></div>
                     <div className="mt-4 grid gap-3 md:grid-cols-[1fr_2fr_auto] md:items-end"><div className="space-y-1.5"><Label htmlFor={deltaId}>{t("codReconciliation.collectionDelta")}</Label><Input id={deltaId} inputMode="numeric" value={draft.delta} onChange={(event) => setCollectionCorrections((current) => ({ ...current, [item.orderId]: { ...draft, delta: event.target.value } }))} /></div><ReasonCodeField id={reasonId} context="cod" locale={locale} value={draft.reason} onChange={(reason) => setCollectionCorrections((current) => ({ ...current, [item.orderId]: { ...draft, reason } }))} /><Button disabled={Boolean(busy) || integer(draft.delta) === 0 || !draft.reason.trim()} onClick={() => void commit(operationKey, `/api/orders/${item.orderId}/cod/collection/correction`, { expectedVersion: item.orderVersion, amountDelta: integer(draft.delta), reasonCode: draft.reason.trim(), occurredAt: new Date(draft.at).toISOString() })}>{busy === operationKey ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : null}{t("codReconciliation.correction")}</Button></div>
                   </div>
                 );
@@ -620,8 +657,8 @@ export function CanonicalCodDashboard({
           ) : (
             <div className="overflow-x-auto rounded-surface border">
               <table className="w-full min-w-[760px] text-sm">
-                <thead className="border-b bg-muted/60 text-muted-foreground"><tr><th className="p-3 text-start">{t("codReconciliation.reference")}</th><th className="p-3 text-start">{t("codReconciliation.provider")}</th><th className="p-3 text-start">{t("codReconciliation.state")}</th><th className="p-3 text-end">{t("codReconciliation.gross")}</th><th className="p-3 text-end">{t("codReconciliation.fees")}</th><th className="p-3 text-end">{t("codReconciliation.net")}</th><th className="p-3 text-end">{t("codReconciliation.reviewCount")}</th></tr></thead>
-                <tbody className="divide-y">{summary.recentSettlements.map((item) => <tr key={item.settlementId}><td className="p-3"><p className="font-mono font-medium">{item.externalReference}</p><p className="text-xs text-muted-foreground">{formatDate(item.receivedAt, locale)} · {item.lineCount} {t("codReconciliation.lines")}</p></td><td className="p-3" dir="auto">{deliveryProviderLabel(item.provider, t)}</td><td className="p-3"><Badge variant={item.status === "posted" ? "outline" : "destructive"}>{item.status === "posted" ? t("codReconciliation.posted") : t("codReconciliation.needsReview")}</Badge></td><td className="p-3 text-end tabular-nums">{formatDZD(item.grossAmount, locale)}</td><td className="p-3 text-end tabular-nums">{formatDZD(item.feeAmount, locale)}</td><td className="p-3 text-end tabular-nums">{formatDZD(item.netAmount, locale)}</td><td className="p-3 text-end tabular-nums">{formatDZD(item.discrepancyAmount + item.unmatchedAmount, locale)}</td></tr>)}</tbody>
+                <thead className="border-b bg-muted/60 text-muted-foreground"><tr><th className="p-3 text-start">{t("codReconciliation.reference")}</th><th className="p-3 text-start">{t("codReconciliation.provider")}</th><th className="p-3 text-start">{t("codReconciliation.state")}</th><th className="p-3 text-end">{t("codReconciliation.gross")}</th><th className="p-3 text-end">{t("codReconciliation.fees")}</th><th className="p-3 text-end">{t("codReconciliation.net")}</th><th className="p-3 text-end">{t("codReconciliation.discrepancy")}</th></tr></thead>
+                <tbody className="divide-y">{summary.recentSettlements.map((item) => <tr key={item.settlementId}><td className="p-3"><p className="font-mono font-medium">{item.externalReference}</p><p className="text-xs text-muted-foreground">{formatDate(item.receivedAt, locale)} · {item.lineCount} {t("codReconciliation.lines")}</p></td><td className="p-3" dir="auto">{deliveryProviderLabel(item.provider, t)}</td><td className="p-3"><Badge variant={item.status === "posted" ? "success" : "danger"}>{item.status === "posted" ? t("codReconciliation.posted") : t("codReconciliation.needsReview")}</Badge></td><td className="p-3 text-end tabular-nums">{formatDZD(item.grossAmount, locale)}</td><td className="p-3 text-end tabular-nums">{formatDZD(item.feeAmount, locale)}</td><td className="p-3 text-end tabular-nums">{formatDZD(item.netAmount, locale)}</td><td className="p-3 text-end tabular-nums">{formatDZD(item.discrepancyAmount + item.unmatchedAmount, locale)}</td></tr>)}</tbody>
               </table>
             </div>
           )}

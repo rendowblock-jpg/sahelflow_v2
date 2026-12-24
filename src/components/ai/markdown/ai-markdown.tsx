@@ -1,8 +1,8 @@
 "use client";
 
-import { Fragment, memo, useMemo, type ReactNode } from "react";
+import { Fragment, memo, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Check, Square } from "lucide-react";
+import { Check, Copy, Square } from "lucide-react";
 
 import {
   parseMarkdown,
@@ -112,6 +112,46 @@ function alignClass(align: MarkdownTableAlign): string | undefined {
   return "text-start";
 }
 
+function CodeBlock({ language, code }: { language?: string | null; code: string }) {
+  const [copied, setCopied] = useState(false);
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1_500);
+    } catch {
+      // Clipboard unavailable.
+    }
+  };
+  return (
+    <div dir="ltr" className="overflow-hidden rounded-surface border border-border/80 bg-surface-2/60 dark:bg-surface-1">
+      <div className="flex items-center justify-between border-b border-border/60 bg-muted/40 px-3 py-1">
+        <span
+          data-ai-code-language={language || undefined}
+          className="font-mono text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
+        >
+          {language || "code"}
+        </span>
+        <button
+          type="button"
+          onClick={() => void copyCode()}
+          aria-label="Copy code"
+          className="inline-flex size-6 items-center justify-center rounded-control text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {copied ? (
+            <Check className="size-3.5 text-success" aria-hidden="true" />
+          ) : (
+            <Copy className="size-3.5" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+      <pre className="overflow-x-auto px-3 py-2.5 text-xs leading-5">
+        <code className="font-mono">{code}</code>
+      </pre>
+    </div>
+  );
+}
+
 function blockNode(
   block: MarkdownBlock,
   key: string,
@@ -139,20 +179,11 @@ function blockNode(
       );
     case "code":
       return (
-        <pre
+        <CodeBlock
           key={key}
-          dir="ltr"
-          className="overflow-x-auto rounded-surface border bg-muted/60 px-3 py-2.5 text-xs leading-5"
-        >
-          <code className="font-mono">
-            {block.language ? (
-              <span data-ai-code-language={block.language} className="sr-only">
-                {block.language}
-              </span>
-            ) : null}
-            {block.lines.join("\n")}
-          </code>
-        </pre>
+          language={block.language}
+          code={block.lines.join("\n")}
+        />
       );
     case "list": {
       const ListTag = block.ordered ? "ol" : "ul";

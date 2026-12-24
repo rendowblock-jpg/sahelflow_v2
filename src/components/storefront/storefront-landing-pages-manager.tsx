@@ -26,6 +26,13 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useI18n } from "@/hooks/use-i18n";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
@@ -78,9 +85,9 @@ interface Props {
 type ApiPayload = { error?: string; code?: string; ok?: boolean; url?: string };
 
 const STATUS_STYLES: Record<string, string> = {
-  draft: "bg-muted text-muted-foreground",
-  published: "bg-emerald-600/15 text-emerald-700 dark:text-emerald-400",
-  archived: "bg-amber-600/15 text-amber-700 dark:text-amber-400",
+  draft: "border-border/80 bg-muted text-muted-foreground",
+  published: "border-success/20 bg-success-soft text-success-ink",
+  archived: "border-warning/25 bg-warning-soft text-warning-ink",
 };
 
 /**
@@ -186,37 +193,44 @@ export function StorefrontLandingPagesManager({ pages, storefronts, products, ca
           <form onSubmit={createPage} className="grid gap-3 rounded-control border bg-muted/30 p-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="lp-storefront">{t("storefronts.landing.storefront")}</Label>
-              <select
-                id="lp-storefront"
+              <Select
                 value={form.slug}
-                onChange={(event) => setForm((current) => ({ ...current, slug: event.target.value }))}
-                className="h-9 w-full rounded-control border bg-background px-3 text-sm"
+                onValueChange={(value) => setForm((current) => ({ ...current, slug: value }))}
               >
-                {storefronts.map((storefront) => (
-                  <option key={storefront.slug} value={storefront.slug}>
-                    {storefront.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="lp-storefront" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {storefronts.map((storefront) => (
+                    <SelectItem key={storefront.slug} value={storefront.slug}>
+                      {storefront.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="lp-product">{t("storefronts.landing.product")}</Label>
-              <select
-                id="lp-product"
-                value={form.productId}
-                onChange={(event) => setForm((current) => ({ ...current, productId: event.target.value }))}
-                className="h-9 w-full rounded-control border bg-background px-3 text-sm"
-                required
+              <Select
+                value={form.productId || "__none__"}
+                onValueChange={(value) =>
+                  setForm((current) => ({ ...current, productId: value === "__none__" ? "" : value }))
+                }
               >
-                <option value="" disabled>
-                  {t("storefronts.landing.productPlaceholder")}
-                </option>
-                {products.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="lp-product" className="w-full">
+                  <SelectValue placeholder={t("storefronts.landing.productPlaceholder")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__" disabled>
+                    {t("storefronts.landing.productPlaceholder")}
+                  </SelectItem>
+                  {products.map((product) => (
+                    <SelectItem key={product.id} value={product.id}>
+                      {product.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="lp-page-name">{t("storefronts.landing.name")}</Label>

@@ -136,8 +136,9 @@ export function RiskControlPanel({ config: initialConfig }: Props) {
             <h3 className="text-sm font-semibold">{t("risk.control.thresholds")}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs">{t("risk.control.thresholds.low")}</Label>
+                <Label htmlFor="risk-threshold-low" className="text-xs">{t("risk.control.thresholds.low")}</Label>
                 <Input
+                  id="risk-threshold-low"
                   type="number"
                   min={0}
                   max={100}
@@ -146,8 +147,9 @@ export function RiskControlPanel({ config: initialConfig }: Props) {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs">{t("risk.control.thresholds.medium")}</Label>
+                <Label htmlFor="risk-threshold-medium" className="text-xs">{t("risk.control.thresholds.medium")}</Label>
                 <Input
+                  id="risk-threshold-medium"
                   type="number"
                   min={0}
                   max={100}
@@ -156,8 +158,9 @@ export function RiskControlPanel({ config: initialConfig }: Props) {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs">{t("risk.control.thresholds.high")}</Label>
+                <Label htmlFor="risk-threshold-high" className="text-xs">{t("risk.control.thresholds.high")}</Label>
                 <Input
+                  id="risk-threshold-high"
                   type="number"
                   min={0}
                   max={100}
@@ -166,6 +169,27 @@ export function RiskControlPanel({ config: initialConfig }: Props) {
                 />
               </div>
             </div>
+            {(() => {
+              const low = Math.max(0, Math.min(100, config.thresholds.low));
+              const medium = Math.max(low, Math.min(100, config.thresholds.medium));
+              const high = Math.max(medium, Math.min(100, config.thresholds.high));
+              return (
+                <div className="space-y-1.5">
+                  <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                    <div className="bg-success/80" style={{ width: `${low}%` }} />
+                    <div className="bg-warning/75" style={{ width: `${medium - low}%` }} />
+                    <div className="bg-warning" style={{ width: `${high - medium}%` }} />
+                    <div className="bg-destructive/85" style={{ width: `${100 - high}%` }} />
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-2 text-xs tabular-nums text-muted-foreground">
+                    <span>{t("risk.level.low")}: 0–{low}</span>
+                    <span>{t("risk.level.medium")}: {low + 1}–{medium}</span>
+                    <span>{t("risk.level.high")}: {medium + 1}–{high}</span>
+                    <span>{t("risk.level.critical")}: {high + 1}–100</span>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Auto-actions */}
@@ -179,8 +203,9 @@ export function RiskControlPanel({ config: initialConfig }: Props) {
               ] as const).map(({ key, labelKey }) => (
                 <div key={key} className="space-y-1.5 rounded-surface border p-3">
                   <div className="flex items-center justify-between">
-                    <Label className="text-sm font-normal cursor-pointer">{t(labelKey)}</Label>
+                    <Label htmlFor={`risk-auto-${key}`} className="text-sm font-normal cursor-pointer">{t(labelKey)}</Label>
                     <Switch
+                      id={`risk-auto-${key}`}
                       checked={config.autoActions[key]}
                       onCheckedChange={(v) => updateAutoAction(key, v)}
                       aria-describedby={`risk-control-note-${key}`}
@@ -201,9 +226,10 @@ export function RiskControlPanel({ config: initialConfig }: Props) {
 
           {/* Auto-blacklist threshold */}
           <div className="space-y-2">
-            <Label className="text-sm">{t("risk.control.autoBlacklistReturnRate")}</Label>
+            <Label htmlFor="risk-auto-blacklist-rate" className="text-sm">{t("risk.control.autoBlacklistReturnRate")}</Label>
             <div className="flex items-center gap-3">
               <Input
+                id="risk-auto-blacklist-rate"
                 type="number"
                 min={0}
                 max={1}

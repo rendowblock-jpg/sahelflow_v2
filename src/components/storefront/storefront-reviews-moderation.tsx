@@ -90,7 +90,7 @@ export function StorefrontReviewsModeration({ reviews, canModerate }: Props) {
         <CardDescription>{t("storefronts.reviews.description")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="max-h-96 space-y-3 overflow-y-auto pe-1" role="list">
+        <ul className="space-y-3" role="list">
           {reviews.map((review) => (
             <li
               key={review.id}
@@ -115,10 +115,10 @@ export function StorefrontReviewsModeration({ reviews, canModerate }: Props) {
                 <Badge
                   variant={
                     review.status === "approved"
-                      ? "default"
+                      ? "success"
                       : review.status === "rejected"
-                        ? "destructive"
-                        : "secondary"
+                        ? "danger"
+                        : "warning"
                   }
                 >
                   {t(`storefronts.reviews.status.${review.status}`)}

@@ -15,6 +15,13 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useI18n } from "@/hooks/use-i18n";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
@@ -141,9 +148,8 @@ export function StorefrontOffersManager({
             title={t("storefront.studioStates.manager.offersEmptyTitle")}
             body={t("storefront.studioStates.manager.offersEmptyBody")}
           />
-        ) : null}
-        {offers.length > 0 ? (
-          <ul className="max-h-96 space-y-2 overflow-y-auto pe-1" role="list">
+        ) : (
+          <ul className="space-y-2" role="list">
             {offers.map((offer) => (
               <li
                 key={offer.id}
@@ -174,7 +180,7 @@ export function StorefrontOffersManager({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant={offer.isActive ? "default" : "secondary"}>
+                  <Badge variant={offer.isActive ? "success" : "neutral"}>
                     {offer.isActive
                       ? t("storefronts.offers.active")
                       : t("storefronts.offers.inactive")}
@@ -195,8 +201,6 @@ export function StorefrontOffersManager({
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t("storefronts.offers.empty")}</p>
         )}
 
         {canManage ? (
@@ -205,37 +209,41 @@ export function StorefrontOffersManager({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label htmlFor="offer-slug">{t("storefronts.offers.storefront")}</Label>
-                  <select
-                    id="offer-slug"
+                  <Select
                     value={form.slug}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, slug: event.target.value }))}
-                    className="h-11 w-full rounded-control border bg-background px-3 text-sm"
+                    onValueChange={(value) => setForm((current) => ({ ...current, slug: value }))}
                   >
-                    {storefronts.map((storefront) => (
-                      <option key={storefront.slug} value={storefront.slug}>
-                        {storefront.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger id="offer-slug" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {storefronts.map((storefront) => (
+                        <SelectItem key={storefront.slug} value={storefront.slug}>
+                          {storefront.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="offer-trigger-product">{t("storefronts.offers.triggerProduct")}</Label>
-                  <select
-                    id="offer-trigger-product"
-                    required
-                    value={form.triggerProductId}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, triggerProductId: event.target.value }))}
-                    className="h-11 w-full rounded-control border bg-background px-3 text-sm"
+                  <Select
+                    value={form.triggerProductId || "__none__"}
+                    onValueChange={(value) =>
+                      setForm((current) => ({ ...current, triggerProductId: value === "__none__" ? "" : value }))}
                   >
-                    <option value="">—</option>
-                    {products.map((product) => (
-                      <option key={product.id} value={product.id}>
-                        {product.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger id="offer-trigger-product" className="w-full">
+                      <SelectValue placeholder="—" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">—</SelectItem>
+                      {products.map((product) => (
+                        <SelectItem key={product.id} value={product.id}>
+                          {product.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="offer-trigger-qty">{t("storefronts.offers.triggerQuantity")}</Label>
@@ -253,39 +261,44 @@ export function StorefrontOffersManager({
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="offer-reward-type">{t("storefronts.offers.rewardType")}</Label>
-                  <select
-                    id="offer-reward-type"
+                  <Select
                     value={form.rewardType}
-                    onChange={(event) =>
+                    onValueChange={(value) =>
                       setForm((current) => ({
                         ...current,
-                        rewardType: event.target.value as "free_shipping" | "product",
+                        rewardType: value as "free_shipping" | "product",
                       }))}
-                    className="h-11 w-full rounded-control border bg-background px-3 text-sm"
                   >
-                    <option value="free_shipping">{t("storefronts.offers.rewardFreeShipping")}</option>
-                    <option value="product">{t("storefronts.offers.rewardProduct")}</option>
-                  </select>
+                    <SelectTrigger id="offer-reward-type" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="free_shipping">{t("storefronts.offers.rewardFreeShipping")}</SelectItem>
+                      <SelectItem value="product">{t("storefronts.offers.rewardProduct")}</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 {form.rewardType === "product" ? (
                   <>
                     <div className="space-y-1">
                       <Label htmlFor="offer-reward-product">{t("storefronts.offers.rewardProduct")}</Label>
-                      <select
-                        id="offer-reward-product"
-                        required
-                        value={form.rewardProductId}
-                        onChange={(event) =>
-                          setForm((current) => ({ ...current, rewardProductId: event.target.value }))}
-                        className="h-11 w-full rounded-control border bg-background px-3 text-sm"
+                      <Select
+                        value={form.rewardProductId || "__none__"}
+                        onValueChange={(value) =>
+                          setForm((current) => ({ ...current, rewardProductId: value === "__none__" ? "" : value }))}
                       >
-                        <option value="">—</option>
-                        {products.map((product) => (
-                          <option key={product.id} value={product.id}>
-                            {product.name}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger id="offer-reward-product" className="w-full">
+                          <SelectValue placeholder="—" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none__">—</SelectItem>
+                          {products.map((product) => (
+                            <SelectItem key={product.id} value={product.id}>
+                              {product.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="offer-reward-qty">{t("storefronts.offers.rewardQuantity")}</Label>

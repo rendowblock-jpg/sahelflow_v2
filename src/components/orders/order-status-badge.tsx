@@ -18,7 +18,7 @@
  */
 
 import { useOfflineWrites } from "@/components/orders/offline-write-gate";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   DropdownMenu,
@@ -82,7 +82,7 @@ export function OrderStatusBadge({
   const writesOff = Boolean(orderId) && offline;
   const disabled = disabledProp || writesOff;
   const offlineTitle = writesOff ? reason : undefined;
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
   // The optimistic pick is tied to the status it was made from: once the
   // server-rendered `status` moves on (refresh after this or any other
   // action on the page), the prop wins again instead of a stale first value.
@@ -119,10 +119,7 @@ export function OrderStatusBadge({
       // are NOT caught by the outer try/catch, so failed updates left the
       // badge showing the wrong status with no revert + no error toast.
       if (orderId) {
-        startTransition(() => {
-          // Just mark as pending for the UI
-        });
-
+        setIsPending(true);
         const res = await fetch(`/api/orders/${orderId}/status`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -142,6 +139,8 @@ export function OrderStatusBadge({
       // Revert on error
       setOptimistic(null);
       toast.error(err instanceof Error ? localizeServerMessage(err.message) : t("orders.statusActions.updateFailed"));
+    } finally {
+      setIsPending(false);
     }
   }
 
@@ -186,6 +185,23 @@ export function OrderStatusBadge({
     );
   }
 
+  if (disabledProp && !writesOff && style && currentStatus) {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-xs font-medium cursor-default",
+          style.bg,
+          style.text,
+          style.border,
+          size === "sm" && "px-1.5 py-0 text-xs",
+        )}
+      >
+        <span className={cn("size-1.5 rounded-full", style.dot)} aria-hidden="true" />
+        {t(style.i18nKey)}
+      </span>
+    );
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -194,19 +210,20 @@ export function OrderStatusBadge({
           disabled={disabled || isPending}
           title={offlineTitle}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-xs font-medium transition-colors hover:bg-muted/50",
+            "inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-xs font-medium transition-colors",
             style?.bg,
             style?.text,
             style?.border,
-            size === "sm" && "text-xs px-1.5 py-0",
-            disabled && "opacity-50 cursor-not-allowed",
-            !disabled && "cursor-pointer",
+            size === "sm" && "px-1.5 py-0 text-xs",
+            writesOff && "cursor-not-allowed opacity-70",
+            !disabled && !isPending && "cursor-pointer hover:brightness-95 dark:hover:brightness-110",
+            isPending && "cursor-wait opacity-80",
           )}
         >
-          {isPending && <Loader2 className="h-3 w-3 animate-spin" />}
-          {!isPending && style && <span className={cn("size-1.5 rounded-full", style.dot)} />}
+          {isPending && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+          {!isPending && style && <span className={cn("size-1.5 rounded-full", style.dot)} aria-hidden="true" />}
           {currentStatus && style && t(style.i18nKey)}
-          {showChevron && !disabled && <ChevronDown className="h-3 w-3 opacity-60" />}
+          {showChevron && !disabled && <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">

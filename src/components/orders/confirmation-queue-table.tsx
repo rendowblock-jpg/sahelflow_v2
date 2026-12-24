@@ -32,8 +32,14 @@ import { StateSurface } from "@/components/shared/state-surface";
 import { ListErrorState, ListStatusBanner } from "@/components/orders/list-status-banner";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Popover,
-  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
@@ -499,6 +505,7 @@ export function ConfirmationQueueTable({
     {
       label: t("orders.slip.printSelected"),
       onClick: (ids) => handlePrintSlips(ids),
+      variant: "outline",
       icon: Printer,
       disabled: bulkBusyWithRow || isPreparingSlips || !online,
     },
@@ -513,7 +520,7 @@ export function ConfirmationQueueTable({
         canOpenDetail ? (
           <Link
             href={`/orders/${row.original.id}`}
-            className="text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-sm text-sm font-semibold text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             <TechnicalValue data-order-number>
               {row.original.orderNumber}
@@ -602,9 +609,9 @@ export function ConfirmationQueueTable({
             title={late ? t("confirmationQueue.sla.overdue") : undefined}
             className={
               stale
-                ? "inline-flex items-center gap-1 font-medium text-warning"
+                ? "inline-flex items-center gap-1 font-medium text-warning-ink"
                 : late
-                  ? "text-warning decoration-warning/70 underline decoration-dotted underline-offset-4"
+                  ? "text-warning-ink decoration-warning/70 underline decoration-dotted underline-offset-4"
                   : "text-sm text-muted-foreground"
             }
           >
@@ -692,25 +699,25 @@ export function ConfirmationQueueTable({
 
   return (
     <div className="relative">
-      <Popover
+      <Dialog
         open={bulkRejectIds !== null}
         onOpenChange={(open) => {
-          if (!open) setBulkRejectIds(null);
+          if (!open && !bulkBusy) setBulkRejectIds(null);
         }}
       >
-        {/* Anchored to the bulk bar zone so the one shared rejection form
-            opens right where the seller clicked "Reject Selected". */}
-        <PopoverAnchor asChild>
-          <div
-            className="absolute end-2 top-2 h-0 w-px"
-            aria-hidden="true"
-          />
-        </PopoverAnchor>
-        <PopoverContent align="end" className="w-80">
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {t("confirmationQueue.bulk.rejectTitle", {
+                count: bulkRejectIds?.length ?? 0,
+              })}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              {t("orders.workspace.decision.reasonLabel")}
+            </DialogDescription>
+          </DialogHeader>
           <RejectReasonForm
-            title={t("confirmationQueue.bulk.rejectTitle", {
-              count: bulkRejectIds?.length ?? 0,
-            })}
+            title=""
             submitLabel={t("confirmationQueue.reject.submit")}
             busy={bulkBusy}
             legacyHint={
@@ -724,8 +731,8 @@ export function ConfirmationQueueTable({
             onClose={() => setBulkRejectIds(null)}
             onSubmit={handleBulkRejectSubmit}
           />
-        </PopoverContent>
-      </Popover>
+        </DialogContent>
+      </Dialog>
 
       {slipPrintRoot}
 

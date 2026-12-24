@@ -269,6 +269,11 @@ export function SettingsWorkspace({
     setMobilePane("detail");
     scrollRef.current?.scrollTo({ top: 0 });
     if (mobile) focusIntentRef.current = "detail";
+    if (!inModal && typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("group", page);
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    }
   };
 
   const returnToDirectory = () => {
@@ -372,7 +377,7 @@ export function SettingsWorkspace({
               {query ? (
                 <button
                   type="button"
-                  aria-label={copy("searchSettings")}
+                  aria-label={copy("clearSearch")}
                   onClick={() => setQuery("")}
                   className="absolute end-1.5 top-1/2 inline-flex size-6 [@media(pointer:coarse)]:size-11 max-sm:size-11 -translate-y-1/2 items-center justify-center rounded-control text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >

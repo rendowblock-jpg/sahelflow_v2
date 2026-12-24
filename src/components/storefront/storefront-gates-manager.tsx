@@ -15,6 +15,14 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/hooks/use-i18n";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
@@ -156,18 +164,18 @@ export function StorefrontGatesManager({ storefronts, canManage }: Props) {
           <CardDescription>{t("storefronts.gates.description")}</CardDescription>
         </div>
         {canManage && storefronts.length > 1 ? (
-          <select
-            value={slug}
-            onChange={(event) => setSlug(event.target.value)}
-            aria-label={t("storefronts.gates.storefront")}
-            className="h-9 rounded-control border bg-background px-3 text-sm"
-          >
-            {storefronts.map((storefront) => (
-              <option key={storefront.slug} value={storefront.slug}>
-                {storefront.name}
-              </option>
-            ))}
-          </select>
+          <Select value={slug} onValueChange={setSlug}>
+            <SelectTrigger aria-label={t("storefronts.gates.storefront")} className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {storefronts.map((storefront) => (
+                <SelectItem key={storefront.slug} value={storefront.slug}>
+                  {storefront.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         ) : null}
       </CardHeader>
       <CardContent>
@@ -178,42 +186,44 @@ export function StorefrontGatesManager({ storefronts, canManage }: Props) {
                 <Label htmlFor="gates-otp" className="text-sm font-medium">
                   {t("storefronts.gates.otpTitle")}
                 </Label>
-                <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm [@media(pointer:coarse)]:min-h-11">
-                  <input
+                <div className="flex items-center gap-2">
+                  <Switch
                     id="gates-otp"
-                    type="checkbox"
                     checked={form.otpEnabled}
                     disabled={!canManage}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, otpEnabled: event.target.checked }))
+                    onCheckedChange={(checked) =>
+                      setForm((current) => ({ ...current, otpEnabled: checked }))
                     }
                   />
                   {form.otpEnabled ? (
-                    <Badge variant="outline" className="bg-emerald-600/15 text-emerald-700 dark:text-emerald-400">
+                    <Badge variant="success">
                       {t("storefronts.gates.armed")}
                     </Badge>
                   ) : (
-                    <Badge variant="outline">{t("storefronts.gates.inert")}</Badge>
+                    <Badge variant="neutral">{t("storefronts.gates.inert")}</Badge>
                   )}
-                </label>
+                </div>
               </div>
               <p className="text-xs text-muted-foreground">{t("storefronts.gates.otpDescription")}</p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="gates-otp-lang">{t("storefronts.gates.otpLanguage")}</Label>
-                  <select
-                    id="gates-otp-lang"
+                  <Select
                     value={form.otpLanguage}
                     disabled={!canManage}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, otpLanguage: event.target.value }))
+                    onValueChange={(value) =>
+                      setForm((current) => ({ ...current, otpLanguage: value }))
                     }
-                    className="h-9 w-full rounded-control border bg-background px-2 text-sm"
                   >
-                    <option value="ar">العربية</option>
-                    <option value="fr">Français</option>
-                    <option value="en">English</option>
-                  </select>
+                    <SelectTrigger id="gates-otp-lang" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ar">العربية</SelectItem>
+                      <SelectItem value="fr">Français</SelectItem>
+                      <SelectItem value="en">English</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="gates-dzverify-key">
@@ -244,24 +254,23 @@ export function StorefrontGatesManager({ storefronts, canManage }: Props) {
                 <Label htmlFor="gates-turnstile" className="text-sm font-medium">
                   {t("storefronts.gates.turnstileTitle")}
                 </Label>
-                <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm [@media(pointer:coarse)]:min-h-11">
-                  <input
+                <div className="flex items-center gap-2">
+                  <Switch
                     id="gates-turnstile"
-                    type="checkbox"
                     checked={form.turnstileEnabled}
                     disabled={!canManage}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, turnstileEnabled: event.target.checked }))
+                    onCheckedChange={(checked) =>
+                      setForm((current) => ({ ...current, turnstileEnabled: checked }))
                     }
                   />
                   {form.turnstileEnabled ? (
-                    <Badge variant="outline" className="bg-emerald-600/15 text-emerald-700 dark:text-emerald-400">
+                    <Badge variant="success">
                       {t("storefronts.gates.armed")}
                     </Badge>
                   ) : (
-                    <Badge variant="outline">{t("storefronts.gates.inert")}</Badge>
+                    <Badge variant="neutral">{t("storefronts.gates.inert")}</Badge>
                   )}
-                </label>
+                </div>
               </div>
               <p className="text-xs text-muted-foreground">{t("storefronts.gates.turnstileDescription")}</p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

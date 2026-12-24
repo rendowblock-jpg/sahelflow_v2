@@ -18,20 +18,26 @@ import {
 import useSWR from "swr";
 
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useI18n } from "@/hooks/use-i18n";
 import { ReasonCodeField } from "@/components/orders/reason-code-field";
 import { mutatePrefix } from "@/lib/swr/mutate";
@@ -470,9 +476,9 @@ export function CanonicalCustomerReturnActions({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm font-medium">{copy.heading}</p>
-          <Badge variant="outline" className="mt-1">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {copy.authority}
-          </Badge>
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {position.availableActions.map((action) => {
@@ -587,17 +593,17 @@ export function CanonicalCustomerReturnActions({
       {notice ? <p className="text-sm text-success" role="status">{notice}</p> : null}
       {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
 
-      <AlertDialog
+      <Dialog
         open={dialog !== null}
         onOpenChange={(open) => !open && !busy && setDialog(null)}
       >
-        <AlertDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{dialogTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{copy.authority}</AlertDialogDescription>
-          </AlertDialogHeader>
+        <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <DialogHeader className="shrink-0 border-b border-border/70 px-6 py-4">
+            <DialogTitle>{dialogTitle}</DialogTitle>
+            <DialogDescription>{copy.authority}</DialogDescription>
+          </DialogHeader>
 
-          <div className="space-y-4">
+          <DialogBody className="space-y-4 px-6 py-5">
             <ReasonCodeField
               id="customer-return-reason"
               context="return"
@@ -610,19 +616,22 @@ export function CanonicalCustomerReturnActions({
               <>
                 <div className="space-y-1.5">
                   <Label htmlFor="customer-return-type">{copy.caseType}</Label>
-                  <select
-                    id="customer-return-type"
+                  <Select
                     value={caseType}
-                    onChange={(event) => {
-                      const next = event.target.value as "return" | "exchange";
+                    onValueChange={(value) => {
+                      const next = value as "return" | "exchange";
                       setCaseType(next);
                       setExchangeLines(next === "exchange" ? [newExchangeLine()] : []);
                     }}
-                    className="h-9 w-full rounded-control border bg-background px-3 text-sm"
                   >
-                    <option value="return">{copy.returnCase}</option>
-                    <option value="exchange">{copy.exchangeCase}</option>
-                  </select>
+                    <SelectTrigger id="customer-return-type" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="return">{copy.returnCase}</SelectItem>
+                      <SelectItem value="exchange">{copy.exchangeCase}</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-2">
                   {position.orderItems.map((item) => (
@@ -671,39 +680,57 @@ export function CanonicalCustomerReturnActions({
                       const variants = product?.productVariants.filter((variant) => variant.isActive) ?? [];
                       return (
                         <div key={line.key} className="grid gap-2 rounded-surface border p-3 sm:grid-cols-2">
-                          <select
-                            value={line.productId}
-                            onChange={(event) =>
+                          <Select
+                            value={line.productId || "__none__"}
+                            onValueChange={(value) =>
                               setExchangeLines((current) =>
                                 current.map((entry) =>
                                   entry.key === line.key
-                                    ? { ...entry, productId: event.target.value, productVariantId: "" }
+                                    ? { ...entry, productId: value === "__none__" ? "" : value, productVariantId: "" }
                                     : entry,
                                 ),
                               )
                             }
-                            className="h-9 w-full rounded-control border bg-background px-3 text-sm"
                           >
-                            <option value="">{copy.chooseProduct}</option>
-                            {catalog.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-                          </select>
-                          <select
-                            value={line.productVariantId}
-                            onChange={(event) =>
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder={copy.chooseProduct} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__none__">{copy.chooseProduct}</SelectItem>
+                              {catalog.map((entry) => (
+                                <SelectItem key={entry.id} value={entry.id}>
+                                  {entry.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Select
+                            value={line.productVariantId || "__none__"}
+                            onValueChange={(value) =>
                               setExchangeLines((current) =>
                                 current.map((entry) =>
                                   entry.key === line.key
-                                    ? { ...entry, productVariantId: event.target.value }
+                                    ? { ...entry, productVariantId: value === "__none__" ? "" : value }
                                     : entry,
                                 ),
                               )
                             }
                             disabled={!product || variants.length === 0}
-                            className="h-9 w-full rounded-control border bg-background px-3 text-sm disabled:opacity-60"
                           >
-                            <option value="">{variants.length > 0 ? copy.chooseVariant : copy.noVariant}</option>
-                            {variants.map((variant) => <option key={variant.id} value={variant.id}>{variant.name}</option>)}
-                          </select>
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder={variants.length > 0 ? copy.chooseVariant : copy.noVariant} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__none__">
+                                {variants.length > 0 ? copy.chooseVariant : copy.noVariant}
+                              </SelectItem>
+                              {variants.map((variant) => (
+                                <SelectItem key={variant.id} value={variant.id}>
+                                  {variant.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <Input
                             type="number"
                             min={1}
@@ -757,21 +784,27 @@ export function CanonicalCustomerReturnActions({
                     <span className="text-sm" dir="auto">
                       {item.productName}{item.variantName ? ` · ${item.variantName}` : ""} · {item.requestedQuantity}
                     </span>
-                    <select
-                      value={dispositions[item.orderItemId] ?? ""}
-                      onChange={(event) =>
+                    <Select
+                      value={dispositions[item.orderItemId] || "__none__"}
+                      onValueChange={(value) =>
                         setDispositions((current) => ({
                           ...current,
-                          [item.orderItemId]: event.target.value as ReturnDisposition,
+                          [item.orderItemId]: (value === "__none__" ? "" : value) as ReturnDisposition | "",
                         }))
                       }
-                      className="h-9 w-full rounded-control border bg-background px-3 text-sm"
                     >
-                      <option value="">{copy.chooseDisposition}</option>
-                      {(["available", "damaged", "quarantine", "lost"] as const).map((value) => (
-                        <option key={value} value={value}>{copy[value]}</option>
-                      ))}
-                    </select>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder={copy.chooseDisposition} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none__">{copy.chooseDisposition}</SelectItem>
+                        {(["available", "damaged", "quarantine", "lost"] as const).map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {copy[value]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 ))}
               </div>
@@ -781,16 +814,21 @@ export function CanonicalCustomerReturnActions({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="refund-method">{copy.method}</Label>
-                  <select
-                    id="refund-method"
+                  <Select
                     value={refundMethod}
-                    onChange={(event) => setRefundMethod(event.target.value as RefundMethod)}
-                    className="h-9 w-full rounded-control border bg-background px-3 text-sm"
+                    onValueChange={(value) => setRefundMethod(value as RefundMethod)}
                   >
-                    {(["cash", "bank", "credit", "courier_deduction"] as const).map((value) => (
-                      <option key={value} value={value}>{copy[value]}</option>
-                    ))}
-                  </select>
+                    <SelectTrigger id="refund-method" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(["cash", "bank", "credit", "courier_deduction"] as const).map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {copy[value]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="refund-amount">{copy.amount}</Label>
@@ -815,23 +853,23 @@ export function CanonicalCustomerReturnActions({
                 <p className="text-xs text-muted-foreground">{copy.maximum}: {formatDZD(selectedRefund.effectiveAmount, locale)}</p>
               </div>
             ) : null}
-          </div>
+          </DialogBody>
 
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>{copy.cancelDialog}</AlertDialogCancel>
-            <AlertDialogAction
+          <DialogFooter className="shrink-0 border-t border-border/70 bg-card px-6 py-4">
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setDialog(null)}>
+              {copy.cancelDialog}
+            </Button>
+            <Button
+              type="button"
               disabled={busy}
-              onClick={(event) => {
-                event.preventDefault();
-                void commitDialog();
-              }}
+              onClick={() => void commitDialog()}
             >
               {busy ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : null}
               {copy.commit}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

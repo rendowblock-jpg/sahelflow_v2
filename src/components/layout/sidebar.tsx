@@ -235,7 +235,7 @@ export function Sidebar({
     <aside
       className={cn(
         "flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-e border-sidebar-border bg-sidebar",
-        collapsed ? "w-[64px]" : "w-[244px]",
+        collapsed ? "w-[64px]" : "w-64",
       )}
       aria-label={t("nav.sidebarLabel")}
       dir={isRtl ? "rtl" : "ltr"}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Banknote, PhoneCall, TrendingDown, TrendingUp, Truck } from "lucide-react";
+import { Banknote, ChevronDown, PhoneCall, TrendingDown, TrendingUp, Truck } from "lucide-react";
 import { buildChartTable } from "@/components/charts/chart-table";
 import { AreaTrendChart } from "@/components/charts/area-trend-chart";
 import { ChartCard, ChartEmpty } from "@/components/charts/chart-primitives";
@@ -169,7 +169,7 @@ export function RiskView({
         />
       </div>
 
-      <Tabs defaultValue={activeTab} className="w-full space-y-5">
+      <Tabs value={activeTab} className="w-full space-y-5">
         <div data-risk-workspace-toolbar="true" className="flex flex-wrap items-center gap-3 border-b border-border/70 pb-4">
           <TabsList wrap className="w-full justify-start gap-1 lg:w-auto">
             <TabsTrigger value="overview" asChild>
@@ -262,8 +262,12 @@ export function RiskView({
           <WhereYouLoseMoney report={report} copy={copy} format={format} sourceLabel={sourceLabel} />
 
           <details className="group rounded-surface border bg-card" data-risk-score-details="true">
-            <summary className="cursor-pointer list-none px-4 py-3.5 text-body font-semibold outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-              {riskCopy("scoreDetails")}
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3.5 text-body font-semibold outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <span>{riskCopy("scoreDetails")}</span>
+              <ChevronDown
+                className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                aria-hidden="true"
+              />
             </summary>
             <div className="space-y-5 border-t p-4">
               {topFactor ? (

@@ -15,19 +15,24 @@ import {
 import useSWR from "swr";
 
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useI18n } from "@/hooks/use-i18n";
 import { ReasonCodeField } from "@/components/orders/reason-code-field";
 import { mutatePrefix } from "@/lib/swr/mutate";
@@ -397,9 +402,9 @@ export function CanonicalOrderRecoveryActions({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm font-medium">{copy.heading}</p>
-          <Badge variant="outline" className="mt-1">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {copy.authority}
-          </Badge>
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {position.availableActions.map((action) => {
@@ -465,19 +470,19 @@ export function CanonicalOrderRecoveryActions({
         </p>
       ) : null}
 
-      <AlertDialog
+      <Dialog
         open={selectedAction !== null}
         onOpenChange={(next) => {
           if (!next && !committing) setSelectedAction(null);
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{dialogTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{dialogBody}</AlertDialogDescription>
-          </AlertDialogHeader>
+        <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+          <DialogHeader className="shrink-0 border-b border-border/70 px-6 py-4">
+            <DialogTitle>{dialogTitle}</DialogTitle>
+            <DialogDescription>{dialogBody}</DialogDescription>
+          </DialogHeader>
 
-          <div className="space-y-4 py-2">
+          <DialogBody className="space-y-4 px-6 py-5">
             <ReasonCodeField
               id="recovery-reason"
               context="recovery"
@@ -529,56 +534,58 @@ export function CanonicalOrderRecoveryActions({
                       >
                         {copy.disposition}
                       </Label>
-                      <select
-                        id={`disposition-${item.orderItemId}`}
-                        value={dispositions[item.orderItemId] ?? ""}
-                        onChange={(event) =>
+                      <Select
+                        value={dispositions[item.orderItemId] || "__none__"}
+                        onValueChange={(value) =>
                           setDispositions((current) => ({
                             ...current,
-                            [item.orderItemId]: event.target.value as
+                            [item.orderItemId]: (value === "__none__" ? "" : value) as
                               | CanonicalReturnDisposition
                               | "",
                           }))
                         }
                         disabled={committing}
-                        className="h-9 w-full rounded-control border bg-background px-3 text-sm"
                       >
-                        <option value="">{copy.chooseDisposition}</option>
-                        <option value="available">{copy.available}</option>
-                        <option value="damaged">{copy.damaged}</option>
-                        <option value="quarantine">{copy.quarantine}</option>
-                        <option value="lost">{copy.lost}</option>
-                      </select>
+                        <SelectTrigger id={`disposition-${item.orderItemId}`} className="w-full">
+                          <SelectValue placeholder={copy.chooseDisposition} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none__">{copy.chooseDisposition}</SelectItem>
+                          <SelectItem value="available">{copy.available}</SelectItem>
+                          <SelectItem value="damaged">{copy.damaged}</SelectItem>
+                          <SelectItem value="quarantine">{copy.quarantine}</SelectItem>
+                          <SelectItem value="lost">{copy.lost}</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 ))}
               </div>
             ) : null}
-          </div>
+          </DialogBody>
 
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={committing}>
+          <DialogFooter className="shrink-0 border-t border-border/70 bg-card px-6 py-4">
+            <Button type="button" variant="outline" disabled={committing} onClick={() => setSelectedAction(null)}>
               {copy.cancelDialog}
-            </AlertDialogCancel>
-            <AlertDialogAction
+            </Button>
+            <Button
+              type="button"
+              variant={selectedAction === "cancel" || selectedAction === "delivery_refused" ? "destructive" : "default"}
               disabled={
                 committing ||
                 !reasonCode.trim() ||
                 (selectedAction === "inspect_return" && !inspectionComplete)
               }
-              onClick={(event) => {
-                event.preventDefault();
-                void commit();
-              }}
+              onClick={() => void commit()}
             >
               {committing ? (
                 <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
               ) : null}
               {copy.commit}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

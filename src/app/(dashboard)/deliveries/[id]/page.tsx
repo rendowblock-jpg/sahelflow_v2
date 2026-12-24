@@ -54,12 +54,15 @@ export default async function DeliveryDetailPage({ params }: PageProps) {
   const provider = deliveryProviderConfig[delivery.provider] ?? { label: delivery.provider, icon: Truck };
   const orderStatus = delivery.order.status;
   const orderStyle = orderStatusStyles[orderStatus as keyof typeof orderStatusStyles];
-  const statusOrder = ["created", "pending", "picked_up", "in_transit", "at_hub", "out_for_delivery", "delivered", "returned", "refused", "failed"];
-  const currentIdx = statusOrder.indexOf(delivery.status);
+  const happyPath = ["created", "pending", "picked_up", "in_transit", "at_hub", "out_for_delivery", "delivered"] as const;
   const stuckCreating = isStuckCreatingNow(delivery.status, delivery.updatedAt);
   const needsDecision = delivery.status === RECONCILIATION_STATUS || stuckCreating;
   const terminalFailure = ["returned", "refused", "failed"].includes(delivery.status);
-  const timelineItems = statusOrder.map((status, index) => ({
+  const statusSteps = terminalFailure
+    ? ["created", "picked_up", "in_transit", "out_for_delivery", delivery.status]
+    : [...happyPath];
+  const currentIdx = statusSteps.indexOf(delivery.status);
+  const timelineItems = statusSteps.map((status, index) => ({
     id: status,
     title: t(deliveryStatusI18nKey(status)),
     timestamp: index === 0 ? formatDate(delivery.createdAt, locale) : undefined,
@@ -110,7 +113,7 @@ export default async function DeliveryDetailPage({ params }: PageProps) {
           </span>
         }
         actions={
-          <Badge variant={delivery.status === "delivered" ? "default" : terminalFailure ? "destructive" : "secondary"}>
+          <Badge variant={delivery.status === "delivered" ? "success" : terminalFailure ? "danger" : needsDecision ? "warning" : "primary"}>
             {needsDecision
               ? t("deliveries.reconcile.needsDecision")
               : t(deliveryStatusI18nKey(delivery.status))}
@@ -198,7 +201,13 @@ export default async function DeliveryDetailPage({ params }: PageProps) {
             </div>
             <div className="flex items-center justify-between gap-4">
               <span className="text-sm text-muted-foreground">{t("customers.phone")}</span>
-              <span className="font-mono text-sm" dir="ltr">{delivery.order.customer.phone}</span>
+              <a
+                href={`tel:${delivery.order.customer.phone}`}
+                dir="ltr"
+                className="font-mono text-sm tabular-nums hover:underline"
+              >
+                {delivery.order.customer.phone}
+              </a>
             </div>
             {delivery.order.customer.wilaya ? (
               <div className="flex items-center justify-between gap-4">

@@ -37,12 +37,12 @@ import {
   RiskActionBadgeServer,
   RiskLevelBadgeServer,
 } from "@/components/risk/risk-badges";
+import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { RecentRecordTracker } from "@/components/shared/recent-record-tracker";
 import { getI18n } from "@/lib/i18n-server";
 import {
   ArrowLeft,
   ArrowRight,
-  ChevronRight,
   Clock,
   DollarSign,
   MapPin,
@@ -86,14 +86,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function OrderDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ edit?: string }>;
 }) {
   const actorContext = await requireTrustedAction("orders.read");
   assertTrustedAction(actorContext, "customers.contact.read");
   assertTrustedAction(actorContext, "orders.financials.read");
   const { t, locale } = await getI18n();
   const { id } = await params;
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const initialEditing = resolvedSearchParams?.edit === "1";
 
   let order;
   try {
@@ -263,21 +267,12 @@ export default async function OrderDetailPage({
 
       {/* HEADER (not a card): breadcrumb, number + status, one action group. */}
       <header className="space-y-3">
-        <nav aria-label={t("orders.detail.breadcrumbLabel")}>
-          <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <li>
-              <Link
-                href="/orders"
-                className="inline-flex items-center rounded-control hover:text-foreground hover:underline max-sm:min-h-10"
-              >
-                {t("orders.title")}
-              </Link>
-            </li>
-            <li aria-hidden="true">
-              <ChevronRight className="size-4 rtl:rotate-180" />
-            </li>
-          </ol>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { label: t("orders.title"), href: "/orders" },
+            { label: order.orderNumber },
+          ]}
+        />
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1">
@@ -318,10 +313,7 @@ export default async function OrderDetailPage({
                 </Link>
               </Button>
             ) : null}
-            <DeliverySlipPrintButton
-              slips={[slipData]}
-              className="whitespace-normal h-auto min-h-10 text-center"
-            />
+            <DeliverySlipPrintButton slips={[slipData]} />
             {!canonicalManual && (
               <OfflineWriteGate>
                 <OrderDeleteButton orderId={order.id} orderStatus={order.status} />
@@ -471,6 +463,7 @@ export default async function OrderDetailPage({
               initialAddress={order.address}
               initialPhone={order.phone}
               initialNotes={order.notes}
+              initialEditing={initialEditing}
             >
               <Card>
                 <CardHeader>
@@ -545,7 +538,7 @@ export default async function OrderDetailPage({
                                     {formatDZD(r.amount, locale)}
                                   </span>
                                   <span className="ms-2 text-muted-foreground">
-                                    · {r.method}
+                                    · {t(`refund.method.${r.method === "courier_deduction" ? "courier" : r.method}`) || r.method}
                                   </span>
                                   {r.reason && (
                                     <span className="ms-2 text-muted-foreground">
@@ -660,7 +653,9 @@ export default async function OrderDetailPage({
                       <p className="break-words">{order.address}</p>
                     ) : null}
                     <p className="text-muted-foreground">
-                      {order.commune}, {displayWilaya(order.wilaya, locale)}
+                      {[order.commune, displayWilaya(order.wilaya, locale)]
+                        .filter(Boolean)
+                        .join(", ")}
                     </p>
                   </div>
                 </div>

@@ -83,19 +83,19 @@ interface Props {
 
 function statusVariant(
   status: string,
-): "default" | "secondary" | "destructive" | "outline" {
-  if (status === "succeeded") return "default";
+): "success" | "warning" | "danger" | "neutral" {
+  if (status === "succeeded") return "success";
   if (["failed", "dead_letter", "ambiguous"].includes(status)) {
-    return "destructive";
+    return "danger";
   }
   if (
-    ["queued", "processing", "retrying", "waiting", "waiting_effect"].includes(
+    ["queued", "processing", "retrying", "waiting", "waiting_effect", "partially_completed"].includes(
       status,
     )
   ) {
-    return "secondary";
+    return "warning";
   }
-  return "outline";
+  return "neutral";
 }
 
 function statusIcon(status: string) {
@@ -350,7 +350,7 @@ export function AutomationRunRecoveryPanel({ initialRuns, activeAutomationIds }:
                         <Button
                           type="button"
                           variant="outline"
-                          disabled={retryingRun === run.id}
+                          disabled={retryingRun === run.id || (reasons[run.id]?.trim().length ?? 0) < 3}
                           onClick={() => retryRun(run.id)}
                         >
                           <RotateCcw className="me-1.5 size-4" />

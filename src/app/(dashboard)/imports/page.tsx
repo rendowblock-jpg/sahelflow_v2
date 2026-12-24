@@ -5,6 +5,7 @@ import { ExportButton, ImportPanel } from "@/components/import/import-panel";
 import { PageHeader } from "@/components/shared/page-header";
 import { StateSurface } from "@/components/shared/state-surface";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getI18n } from "@/lib/i18n-server";
 import {
   requireTrustedAction,
@@ -73,34 +74,52 @@ export default async function ImportsPage() {
         />
       ) : null}
 
-      {canImportOrders ? (
-        <div id="import-orders" className="scroll-mt-24">
-          <ImportPanel
-            entity="orders"
-            title={t("nav.orders")}
-            description={t("imports.importOrdersDesc")}
-          />
-        </div>
-      ) : null}
-
-      {canImportProducts ? (
-        <div id="import-products" className="scroll-mt-24">
-          <ImportPanel
-            entity="products"
-            title={t("imports.importProducts")}
-            description={t("imports.importProductsDesc")}
-          />
-        </div>
-      ) : null}
-
-      {canImportCustomers ? (
-        <div id="import-customers" className="scroll-mt-24">
-          <ImportPanel
-            entity="customers"
-            title={t("imports.importCustomers")}
-            description={t("imports.importCustomersDesc")}
-          />
-        </div>
+      {canImportOrders || canImportProducts || canImportCustomers ? (
+        <Tabs
+          defaultValue={
+            canImportOrders ? "orders" : canImportProducts ? "products" : "customers"
+          }
+          className="space-y-4"
+        >
+          <TabsList>
+            {canImportOrders ? (
+              <TabsTrigger value="orders">{t("nav.orders")}</TabsTrigger>
+            ) : null}
+            {canImportProducts ? (
+              <TabsTrigger value="products">{t("nav.products")}</TabsTrigger>
+            ) : null}
+            {canImportCustomers ? (
+              <TabsTrigger value="customers">{t("nav.customers")}</TabsTrigger>
+            ) : null}
+          </TabsList>
+          {canImportOrders ? (
+            <TabsContent value="orders" id="import-orders" className="mt-0 scroll-mt-24">
+              <ImportPanel
+                entity="orders"
+                title={t("nav.orders")}
+                description={t("imports.importOrdersDesc")}
+              />
+            </TabsContent>
+          ) : null}
+          {canImportProducts ? (
+            <TabsContent value="products" id="import-products" className="mt-0 scroll-mt-24">
+              <ImportPanel
+                entity="products"
+                title={t("imports.importProducts")}
+                description={t("imports.importProductsDesc")}
+              />
+            </TabsContent>
+          ) : null}
+          {canImportCustomers ? (
+            <TabsContent value="customers" id="import-customers" className="mt-0 scroll-mt-24">
+              <ImportPanel
+                entity="customers"
+                title={t("imports.importCustomers")}
+                description={t("imports.importCustomersDesc")}
+              />
+            </TabsContent>
+          ) : null}
+        </Tabs>
       ) : null}
 
       {hasExport ? (

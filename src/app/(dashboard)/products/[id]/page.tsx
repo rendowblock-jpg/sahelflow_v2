@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Boxes, DollarSign, History, Package, ShoppingBag, TrendingUp } from "lucide-react";
+import { Boxes, CheckCircle2, History, Package, ShoppingBag, TrendingUp } from "lucide-react";
 
 import { RecordsOfflineBanner } from "@/components/customers/records-status-banner";
 import { ProductDetailActions } from "@/components/products/product-detail-actions";
@@ -26,6 +26,7 @@ import { productService } from "@/lib/data";
 import { getI18n } from "@/lib/i18n-server";
 import { requireTrustedAction } from "@/lib/identity/authorization";
 import { getProductDetailWorkbench } from "@/lib/products/product-detail-workbench";
+import { orderStatusStyles } from "@/lib/shared";
 import { cn, formatDZD, formatDate } from "@/lib/utils";
 import type { OrderStatus } from "@/types/domain";
 
@@ -167,7 +168,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
         <StatCard
           label={t("common.status")}
           value={product.isActive ? t("common.active") : t("common.inactive")}
-          icon={<DollarSign />}
+          icon={<CheckCircle2 />}
         />
       </div>
 
@@ -176,37 +177,44 @@ export default async function ProductDetailPage({ params }: PageProps) {
           <CardHeader>
             <CardTitle className="text-base">{t("products.variantsSection")}</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className="space-y-4">
-                <ProductVariantPicker
-                  variants={productVariants}
-                  defaultPrice={product.price}
-                />
-                <div className="rounded-control border bg-muted/30 p-3">
-                  <div className="mb-2 text-xs text-muted-foreground">
-                    {t("products.allVariants")}
-                  </div>
-                  <div className="space-y-2">
-                    {productVariants.map((variant) => (
-                      <div
-                        key={variant.id}
-                        className="flex items-center justify-between text-sm"
-                      >
-                        <span className="font-medium">{variant.name}</span>
-                        <div className="flex items-center gap-3 text-muted-foreground">
-                          <span className="tabular-nums">
-                            {formatDZD(variant.price ?? product.price, locale)}
-                          </span>
-                          <span className="tabular-nums">
-                            {variant.stock} {t("products.inStock")}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+          <CardContent className="space-y-4">
+            <ProductVariantPicker
+              variants={productVariants}
+              defaultPrice={product.price}
+            />
+            <div className="overflow-x-auto rounded-control border border-border/75">
+              <Table scrollLabel={t("products.allVariants")}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("products.variantName")}</TableHead>
+                    <TableHead>{t("products.sku")}</TableHead>
+                    <TableHead className="text-end">{t("orders.price")}</TableHead>
+                    <TableHead className="text-end">{t("products.stock")}</TableHead>
+                    <TableHead>{t("common.status")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {productVariants.map((variant) => (
+                    <TableRow key={variant.id}>
+                      <TableCell className="font-medium">{variant.name}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {variant.sku ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-end tabular-nums">
+                        {formatDZD(variant.price ?? product.price, locale)}
+                      </TableCell>
+                      <TableCell className="text-end tabular-nums">
+                        {variant.stock}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={variant.isActive ? "success" : "neutral"}>
+                          {variant.isActive ? t("common.active") : t("common.inactive")}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           </CardContent>
         </Card>
@@ -384,20 +392,35 @@ export default async function ProductDetailPage({ params }: PageProps) {
                   <TableBody>
                     {recentItems.map((item) => {
                       const status = item.order.status as OrderStatus;
+                      const style = orderStatusStyles[status];
                       return (
                         <TableRow key={item.id}>
                           <TableCell className="font-mono text-sm">
                             <Link
                               href={`/orders/${item.order.id}`}
-                              className="font-medium text-primary hover:underline"
+                              className="font-semibold text-foreground underline-offset-4 hover:underline"
                             >
                               {item.order.orderNumber}
                             </Link>
                           </TableCell>
                           <TableCell>
-                            <Badge variant={statusBadgeVariant[status]}>
-                              {statusLabels[status]}
-                            </Badge>
+                            {style ? (
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-xs font-medium",
+                                  style.bg,
+                                  style.text,
+                                  style.border,
+                                )}
+                              >
+                                <span className={cn("size-1.5 rounded-full", style.dot)} aria-hidden="true" />
+                                {statusLabels[status]}
+                              </span>
+                            ) : (
+                              <Badge variant={statusBadgeVariant[status]}>
+                                {statusLabels[status]}
+                              </Badge>
+                            )}
                           </TableCell>
                           <TableCell className="text-end tabular-nums">
                             {item.quantity}

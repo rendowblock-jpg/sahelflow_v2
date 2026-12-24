@@ -22,12 +22,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
+  Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
 } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Trash2, ShoppingCart, Loader2, AlertTriangle } from "lucide-react";
+import { Plus, Minus, Trash2, ShoppingCart, Loader2, AlertTriangle } from "lucide-react";
 import { formatDZD } from "@/lib/utils";
 import { WilayaCommuneSelect } from "@/components/shared/wilaya-commune-select";
 import { ProductVariantPicker } from "@/components/products/product-variant-picker";
@@ -420,15 +420,16 @@ export function OrderFormDialog({
             {t("orders.newOrder")}
           </Button>
         </DialogTrigger>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <DialogHeader className="shrink-0 border-b border-border/70 px-6 py-4">
             <DialogTitle className="flex items-center gap-2">
-              <ShoppingCart className="h-5 w-5" />
+              <ShoppingCart className="size-4 text-primary" aria-hidden="true" />
               {t("orders.newOrder")}
             </DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-6 py-4">
+          <DialogBody className="px-6 py-5">
+            <form id="order-create-form" onSubmit={handleSubmit} className="space-y-6">
             {/* Customer selection */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -542,16 +543,37 @@ export function OrderFormDialog({
                               {formatDZD(item.unitPrice, locale)} × {item.quantity} = {formatDZD(item.unitPrice * item.quantity, locale)}
                             </p>
                           </div>
-                          <Input
-                            type="number"
-                            min="1"
-                            aria-label={`${item.productName} — ${t("orders.quantity")}`}
-                            value={item.quantity}
-                            onChange={(e) => updateQuantity(i, parseInt(e.target.value) || 1)}
-                            className="w-16 text-center"
-                          />
-                          <Button type="button" variant="ghost" size="icon" onClick={() => removeItem(i)} className="text-destructive" aria-label={t("orders.removeItem")}>
-                            <Trash2 className="h-4 w-4" />
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon-xs"
+                              onClick={() => updateQuantity(i, Math.max(1, item.quantity - 1))}
+                              disabled={item.quantity <= 1}
+                              aria-label={`${item.productName} −`}
+                            >
+                              <Minus className="size-3" aria-hidden="true" />
+                            </Button>
+                            <Input
+                              type="number"
+                              min="1"
+                              aria-label={`${item.productName} — ${t("orders.quantity")}`}
+                              value={item.quantity}
+                              onChange={(e) => updateQuantity(i, parseInt(e.target.value) || 1)}
+                              className="h-7 w-14 px-1.5 text-center tabular-nums"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon-xs"
+                              onClick={() => updateQuantity(i, item.quantity + 1)}
+                              aria-label={`${item.productName} +`}
+                            >
+                              <Plus className="size-3" aria-hidden="true" />
+                            </Button>
+                          </div>
+                          <Button type="button" variant="ghost" size="icon-sm" onClick={() => removeItem(i)} className="text-destructive hover:text-destructive" aria-label={t("orders.removeItem")}>
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         </div>
                         {variants.length > 0 && (
@@ -660,13 +682,20 @@ export function OrderFormDialog({
                   <Label className="text-xs" htmlFor="order-form-delivery-cost">
                     {t("orders.form.deliveryCostLabel")}
                   </Label>
-                  <Input
-                    id="order-form-delivery-cost"
-                    type="number"
-                    value={watchValues.deliveryCost}
-                    onChange={(e) => form.setValue("deliveryCost", parseInt(e.target.value) || 0, { shouldDirty: true })}
-                    placeholder="600"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="order-form-delivery-cost"
+                      type="number"
+                      min="0"
+                      value={watchValues.deliveryCost}
+                      onChange={(e) => form.setValue("deliveryCost", parseInt(e.target.value) || 0, { shouldDirty: true })}
+                      placeholder="600"
+                      className="pe-12 tabular-nums"
+                    />
+                    <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs font-medium text-muted-foreground">
+                      DA
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -682,13 +711,14 @@ export function OrderFormDialog({
             {error && (
               <p className="text-sm text-destructive" role="alert">{error}</p>
             )}
-          </form>
+            </form>
+          </DialogBody>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
+          <DialogFooter className="shrink-0 border-t border-border/70 bg-card px-6 py-4">
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               {t("common.cancel")}
             </Button>
-            <Button onClick={handleSubmit} disabled={loading}>
+            <Button type="button" onClick={handleSubmit} disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 me-1.5 animate-spin" />
@@ -715,7 +745,7 @@ export function OrderFormDialog({
         <AlertDialogContent className="max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-500" aria-hidden="true" />
+              <AlertTriangle className="h-5 w-5 text-warning" aria-hidden="true" />
               {t("orders.form.riskWarningTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -748,7 +778,7 @@ export function OrderFormDialog({
                         const presentation = getOrderRiskFactorPresentation(f);
                         return (
                           <li key={f.id} className="flex items-start gap-2">
-                            <span className="font-mono text-amber-600 dark:text-amber-400">
+                            <span className="font-mono font-medium text-warning-ink">
                               +{f.points}
                             </span>
                             <span>

@@ -579,7 +579,13 @@ export function InboxV3Queue({
   }, [copy, normalizedQuery, query, searchAttempt]);
 
   const rows = useMemo(() => {
-    if (!normalizedQuery) return sampleRowsLast(localMatches);
+    const matchesPriorityAndLabel = (chat: InboxChat) =>
+      (!priorityFilter || chat.workflow.priority === priorityFilter) &&
+      (!labelFilter || (chat.workflow.labels ?? []).includes(labelFilter));
+
+    if (!normalizedQuery) {
+      return sampleRowsLast(localMatches.filter(matchesPriorityAndLabel));
+    }
     const byConversation = new Map<string, InboxChat>();
     const serverResults =
       searchState.query === normalizedQuery
@@ -598,13 +604,7 @@ export function InboxV3Queue({
       }
     }
     const merged = [...byConversation.values()];
-    return sampleRowsLast(
-      merged.filter(
-        (chat) =>
-          (!priorityFilter || chat.workflow.priority === priorityFilter) &&
-          (!labelFilter || (chat.workflow.labels ?? []).includes(labelFilter)),
-      ),
-    );
+    return sampleRowsLast(merged.filter(matchesPriorityAndLabel));
   }, [
     currentMemberId,
     labelFilter,
@@ -622,11 +622,14 @@ export function InboxV3Queue({
         (entry) => entry.conversationId === chat.conversationId,
       );
       selectChat(canonical ?? chat);
-      router.replace(
-        `/inbox?conversation=${encodeURIComponent(chat.conversationId)}`,
-      );
+      const extra = new URLSearchParams();
+      if (queueFilter !== "all") extra.set("queue", queueFilter);
+      if (workflowFilter !== "all") extra.set("workflow", workflowFilter);
+      const suffix = extra.toString();
+      const baseUrl = `/inbox?conversation=${encodeURIComponent(chat.conversationId)}`;
+      router.replace(suffix ? `${baseUrl}&${suffix}` : baseUrl);
     },
-    [chats, router, selectChat],
+    [chats, queueFilter, router, selectChat, workflowFilter],
   );
 
   const selectableIds = useMemo(
@@ -850,7 +853,7 @@ export function InboxV3Queue({
               onChange={(event) => setQuery(event.target.value)}
               aria-label={copy("searchConversations")}
               placeholder={copy("searchPlaceholder")}
-              className="h-9 max-sm:h-10 rounded-surface bg-muted/20 ps-8 pe-8 text-[13px]"
+              className="h-9 max-sm:h-10 rounded-surface bg-card ps-8 pe-8 text-[13px]"
             />
             {searchState.query === normalizedQuery && searchState.loading ? (
               <Loader2

@@ -15,6 +15,7 @@ import {
 
 import { SellerConditionBuilder, type SellerConditionGroupDraft } from "@/components/automations/seller-condition-builder";
 import { UserText } from "@/components/i18n/user-text";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -105,6 +106,7 @@ export function AutomationBuilder({
     automation || preset ? "step-0" : "trigger",
   );
   const [saving, setSaving] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
   // One key per new draft: a retry or a second Ctrl+S of the same content replays the first create instead of making a copy.
   const draftKeyRef = useRef<AutomationDraftKey | null>(null);
   const [inspectorView, setInspectorView] = useState<"edit" | "runs">("edit");
@@ -254,7 +256,10 @@ export function AutomationBuilder({
           aria-label={c("flow.back")}
           title={c("flow.back")}
           onClick={(event) => {
-            if (dirty && !window.confirm(c("flow.discardConfirm"))) event.preventDefault();
+            if (dirty) {
+              event.preventDefault();
+              setDiscardOpen(true);
+            }
           }}
           className="flex size-9 max-sm:size-11 max-sm:me-auto shrink-0 items-center justify-center rounded-control text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
@@ -505,6 +510,16 @@ export function AutomationBuilder({
           </details>
         </aside>
       </div>
+        <ConfirmDialog
+          open={discardOpen}
+          onOpenChange={setDiscardOpen}
+          title={c("flow.back")}
+          description={c("flow.discardConfirm")}
+          destructive
+          onConfirm={() => {
+            router.push("/automations?tab=my");
+          }}
+        />
     </div>
   );
 

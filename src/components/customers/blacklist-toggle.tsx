@@ -208,7 +208,7 @@ export function BlacklistToggle({
             <Button variant="outline" onClick={() => setAddOpen(false)} disabled={saving}>
               {t("common.cancel")}
             </Button>
-            <Button onClick={() => void confirmAdd()} disabled={saving}>
+            <Button variant="destructive" onClick={() => void confirmAdd()} disabled={saving}>
               {saving && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
               {t("risk.blacklist.add")}
             </Button>

@@ -339,18 +339,6 @@ textarea {
   unicode-bidi: isolate;
   color: var(--sf-chart-axis);
 }
-[data-slot="chart"] :where(.recharts-text, .recharts-cartesian-axis-tick-value) {
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-  fill: var(--sf-chart-axis);
-}
-[data-slot="chart"] .recharts-cartesian-grid line {
-  stroke: var(--sf-chart-grid);
-  stroke-dasharray: 2 5;
-}
-[data-slot="chart"] :where(.recharts-line-curve, .recharts-area-curve) {
-  vector-effect: non-scaling-stroke;
-}
 [data-slot="chart-tooltip"] {
   min-width: 9rem;
   border-color: color-mix(in oklch, var(--border) 90%, transparent);

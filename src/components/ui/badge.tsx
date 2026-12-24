@@ -16,6 +16,18 @@ const badgeVariants = cva(
           "bg-destructive text-white focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40 [a&]:hover:bg-destructive/90",
         outline:
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+        neutral:
+          "rounded-control border-border/80 bg-muted text-muted-foreground",
+        primary:
+          "rounded-control border-primary/20 bg-primary-soft text-primary-ink",
+        success:
+          "rounded-control border-success/20 bg-success-soft text-success-ink",
+        warning:
+          "rounded-control border-warning/25 bg-warning-soft text-warning-ink",
+        danger:
+          "rounded-control border-destructive/20 bg-destructive-soft text-destructive-ink",
+        info:
+          "rounded-control border-info/20 bg-info-soft text-info-ink",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
       },

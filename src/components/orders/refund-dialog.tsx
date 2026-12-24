@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
@@ -26,6 +27,7 @@ interface RefundDialogProps {
 
 export function RefundDialog({ orderId, orderNumber, maxAmount, alreadyRefunded = 0 }: RefundDialogProps) {
   const { t, locale } = useI18n();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String(maxAmount - alreadyRefunded));
   const [method, setMethod] = useState("cash");
@@ -36,6 +38,7 @@ export function RefundDialog({ orderId, orderNumber, maxAmount, alreadyRefunded 
     successMessage: t("refund.success"),
     onSuccess: async () => {
       await mutatePrefix("/api/orders");
+      router.refresh();
       setOpen(false);
       setAmount(String(maxAmount - alreadyRefunded));
       setReason("");
@@ -87,23 +90,30 @@ export function RefundDialog({ orderId, orderNumber, maxAmount, alreadyRefunded 
           </div>
 
           <div className="space-y-1.5">
-            <Label>{t("refund.amount")}</Label>
-            <Input
-              type="number"
-              min="1"
-              max={remaining}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
+            <Label htmlFor={`refund-amount-${orderId}`}>{t("refund.amount")}</Label>
+            <div className="relative">
+              <Input
+                id={`refund-amount-${orderId}`}
+                type="number"
+                min="1"
+                max={remaining}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="pe-12 tabular-nums"
+              />
+              <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs font-medium text-muted-foreground">
+                DA
+              </span>
+            </div>
             {!isValid && refundAmount > 0 && (
               <p className="text-xs text-destructive">{t("refund.exceedsRemaining")}</p>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <Label>{t("refund.method")}</Label>
+            <Label htmlFor={`refund-method-${orderId}`}>{t("refund.method")}</Label>
             <Select value={method} onValueChange={setMethod}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`refund-method-${orderId}`} className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="cash">{t("refund.method.cash")}</SelectItem>
                 <SelectItem value="credit">{t("refund.method.credit")}</SelectItem>
@@ -114,8 +124,9 @@ export function RefundDialog({ orderId, orderNumber, maxAmount, alreadyRefunded 
           </div>
 
           <div className="space-y-1.5">
-            <Label>{t("refund.reason")}</Label>
+            <Label htmlFor={`refund-reason-${orderId}`}>{t("refund.reason")}</Label>
             <Input
+              id={`refund-reason-${orderId}`}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={t("refund.reason")}

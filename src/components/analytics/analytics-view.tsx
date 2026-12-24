@@ -688,11 +688,11 @@ export function AnalyticsView({
                     variant="outline"
                     className={cn(
                       "gap-1",
-                      isPositive
-                        ? "border-emerald-500/20 text-success"
-                        : "border-red-500/20 text-destructive",
-                      (change === null || change === 0) &&
-                        "text-muted-foreground",
+                      change === null || change === 0
+                        ? "border-border/80 bg-muted text-muted-foreground"
+                        : isPositive
+                          ? "border-success/20 bg-success-soft text-success-ink"
+                          : "border-destructive/20 bg-destructive-soft text-destructive-ink",
                     )}
                   >
                     <Icon className="size-3" aria-hidden="true" />

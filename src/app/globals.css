@@ -981,11 +981,14 @@ html[dir="rtl"] body {
    UI/UX consistency — unified component styling
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* Consistent focus ring across all interactive elements */
-*:focus-visible {
-  outline: var(--focus-ring-width) solid var(--ring);
-  outline-offset: var(--focus-ring-offset);
-  /* border-radius intentionally NOT set here — let each component keep its own radius */
+/* Consistent focus ring across all interactive elements (layered so component
+   focus-visible:outline-none + ring utilities do not draw a double halo). */
+@layer base {
+  *:focus-visible {
+    outline: var(--focus-ring-width) solid var(--ring);
+    outline-offset: var(--focus-ring-offset);
+    /* border-radius intentionally NOT set here — let each component keep its own radius */
+  }
 }
 
 /* A text field inside a rounded frame (the AI composer) hands its focus

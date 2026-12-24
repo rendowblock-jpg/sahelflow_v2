@@ -72,9 +72,9 @@ export default async function CustomerDetailPage({ params }: PageProps) {
   const riskLevel = riskScore === null ? null : getCustomerSignalsLevel(riskScore);
   const riskBadge = riskLevel
     ? {
-        low: { variant: "secondary" as const, label: t("risk.lowRisk") },
-        medium: { variant: "outline" as const, label: t("risk.mediumRisk") },
-        high: { variant: "destructive" as const, label: t("risk.highRisk") },
+        low: { variant: "success" as const, label: t("risk.lowRisk") },
+        medium: { variant: "warning" as const, label: t("risk.mediumRisk") },
+        high: { variant: "danger" as const, label: t("risk.highRisk") },
       }[riskLevel]
     : null;
   const spendingSeries = canReadOrderFinancials
@@ -273,13 +273,28 @@ export default async function CustomerDetailPage({ params }: PageProps) {
             <Card className={stats ? "lg:col-span-2" : "lg:col-span-3"}>
               <CardHeader>
                 <CardTitle className="text-base">
-                  {customer.notes ? t("publicForm.notes") : t("customers.address")}
+                  {t("customers.address")} &amp; {t("publicForm.notes")}
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <p className="whitespace-pre-wrap text-sm">
-                  {customer.notes ?? customer.address ?? "—"}
-                </p>
+              <CardContent className="space-y-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t("customers.address")}
+                  </p>
+                  <p className="whitespace-pre-wrap text-sm">
+                    {customer.address || "—"}
+                  </p>
+                </div>
+                {customer.notes ? (
+                  <div className="space-y-1 border-t border-border/60 pt-3">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {t("publicForm.notes")}
+                    </p>
+                    <p className="whitespace-pre-wrap text-sm">
+                      {customer.notes}
+                    </p>
+                  </div>
+                ) : null}
               </CardContent>
             </Card>
           ) : null}

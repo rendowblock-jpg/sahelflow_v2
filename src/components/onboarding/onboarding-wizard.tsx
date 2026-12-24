@@ -199,12 +199,13 @@ export function OnboardingWizard({ access }: OnboardingWizardProps) {
    * "next" clicks.
    */
   const refreshStatus = useCallback(async () => {
-    const [settingsResult, whatsappResult, deliveryResult, geminiResult] =
+    const [settingsResult, whatsappResult, deliveryResult, geminiResult, groqResult] =
       await Promise.allSettled([
         fetch("/api/settings", { cache: "no-store" }),
         fetch("/api/whatsapp/status", { cache: "no-store" }),
         fetch("/api/delivery/credentials", { cache: "no-store" }),
         fetch("/api/secrets/gemini-key", { cache: "no-store" }),
+        fetch("/api/secrets/groq-key", { cache: "no-store" }),
       ]);
 
     let shopConfigured = false;
@@ -244,7 +245,7 @@ export function OnboardingWizard({ access }: OnboardingWizardProps) {
       const data: unknown = await whatsappResult.value.json().catch(() => null);
       whatsappConnected = isWhatsAppReportedConnected(data);
     }
-    const [deliveryRead, geminiRead] = await Promise.all([
+    const [deliveryRead, geminiRead, groqRead] = await Promise.all([
       readSetupFlag(deliveryResult, (data) => {
         const providers = (data as { providers?: Record<string, Record<string, boolean>> }).providers;
         return Object.values(providers ?? {}).some((fields) => Object.values(fields ?? {}).some(Boolean));
@@ -253,16 +254,29 @@ export function OnboardingWizard({ access }: OnboardingWizardProps) {
         const data = body as { configured?: unknown };
         return data.configured === true;
       }),
+      readSetupFlag(groqResult, (body) => {
+        const data = body as { configured?: unknown };
+        return data.configured === true;
+      }),
     ]);
+
+    const aiKnown = geminiRead.kind === "known" || groqRead.kind === "known";
+    const aiConfigured =
+      (geminiRead.kind === "known" && geminiRead.value) ||
+      (groqRead.kind === "known" && groqRead.value);
 
     // A read that needs the PIN says nothing about the truth: keep what the checklist knew and ask for the PIN.
     setStatus((current) => ({
       shop: shopConfigured,
       whatsapp: whatsappConnected,
       couriers: deliveryRead.kind === "known" ? deliveryRead.value : current.couriers,
-      ai: geminiRead.kind === "known" ? geminiRead.value : current.ai,
+      ai: aiKnown ? aiConfigured : current.ai,
     }));
-    setNeedsPin(deliveryRead.kind === "needs-pin" || geminiRead.kind === "needs-pin");
+    setNeedsPin(
+      deliveryRead.kind === "needs-pin" ||
+        geminiRead.kind === "needs-pin" ||
+        groqRead.kind === "needs-pin",
+    );
 
     if (resume) {
       setFinishedAt(resume.finishedAt);

@@ -22,6 +22,7 @@ import { VoiceNotePlayer } from "@/components/inbox/voice-note-player";
 import { useI18n } from "@/hooks/use-i18n";
 import { getInboxMediaCopy } from "@/lib/i18n/inbox-media";
 import { getInboxWorkspaceCopy } from "@/lib/i18n/inbox-workspace";
+import { toast } from "@/lib/toast";
 import type { InboxLocalMediaProjection } from "@/lib/whatsapp/types";
 import { cn, intlLocale, numberFormatter } from "@/lib/utils";
 
@@ -335,7 +336,7 @@ function InboxMediaLightbox({
           href={downloadHref}
           fallbackName={fallbackName}
           locale={locale}
-          onFailure={() => undefined}
+          onFailure={() => toast.error(getInboxMediaCopy(locale, "downloadFailed"))}
           label={getInboxMediaCopy(locale, "download")}
           compact
         />
@@ -365,7 +366,7 @@ function InboxMediaLightbox({
           className={cn(
             "max-h-full max-w-full object-contain transition-transform duration-200",
             zoomed
-              ? "max-w-none cursor-zoom-out scale-[1.75]"
+              ? "max-w-none origin-top-left cursor-zoom-out scale-[1.75]"
               : "cursor-zoom-in",
           )}
         />

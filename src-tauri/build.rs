@@ -178,7 +178,7 @@ fn founder_offline_checkpoint(authority: &serde_json::Value) -> bool {
                 && matches!(
                     (version, decision),
                     (
-                        Some("1.0.0-internal.52" | "1.0.0-internal.53"),
+                        Some("1.0.0-internal.52" | "1.0.0-internal.53" | "1.0.0-internal.54"),
                         Some("FD-088")
                     )
                 );

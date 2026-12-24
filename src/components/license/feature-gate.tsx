@@ -1,8 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Lock } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useI18n } from "@/hooks/use-i18n";
 import { useLicense } from "@/hooks/use-license";
@@ -38,6 +40,9 @@ export function FeatureGate({ feature, children, fallback }: FeatureGateProps) {
                 {t("license.premiumFeatureDescription")}
               </p>
             </div>
+            <Button asChild size="sm" variant="outline">
+              <Link href="/settings?group=license">{t("license.activate")}</Link>
+            </Button>
           </CardContent>
         </Card>
       )}

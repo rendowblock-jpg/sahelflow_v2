@@ -137,8 +137,7 @@ const MessageBubble = memo(function MessageBubble({
               aria-pressed={message.feedback === "up"}
               aria-label={copy("feedbackUp")}
               title={copy("feedbackUp")}
-              disabled={message.feedback === "up"}
-              onClick={() => onFeedback(message.id, "up")}
+              onClick={() => onFeedback(message.id, message.feedback === "up" ? "none" : "up")}
               className={cn(actionButton, message.feedback === "up" && "bg-primary-soft text-primary-ink")}
             >
               <ThumbsUp className="size-3.5" aria-hidden="true" />
@@ -149,8 +148,7 @@ const MessageBubble = memo(function MessageBubble({
               aria-pressed={message.feedback === "down"}
               aria-label={copy("feedbackDown")}
               title={copy("feedbackDown")}
-              disabled={message.feedback === "down"}
-              onClick={() => onFeedback(message.id, "down")}
+              onClick={() => onFeedback(message.id, message.feedback === "down" ? "none" : "down")}
               className={cn(
                 actionButton,
                 message.feedback === "down" && "bg-destructive-soft text-destructive-ink",

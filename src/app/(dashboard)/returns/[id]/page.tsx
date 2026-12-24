@@ -28,13 +28,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = "force-dynamic";
 type PageProps = { params: Promise<{ id: string }> };
 
-const RETURN_STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  requested: "secondary",
-  approved: "default",
-  processed: "default",
-  completed: "default",
-  refused: "destructive",
-  rejected: "destructive",
+const RETURN_STATUS_VARIANT: Record<string, "warning" | "primary" | "success" | "danger" | "neutral"> = {
+  requested: "warning",
+  approved: "primary",
+  processed: "success",
+  completed: "success",
+  refused: "danger",
+  rejected: "danger",
 };
 
 export default async function ReturnDetailPage({ params }: PageProps) {
@@ -86,16 +86,15 @@ export default async function ReturnDetailPage({ params }: PageProps) {
           </span>
         }
         actions={
-          <Badge variant={RETURN_STATUS_VARIANT[ret.status] ?? "outline"}>
+          <Badge variant={RETURN_STATUS_VARIANT[ret.status] ?? "neutral"}>
             {t(`returns.status.${ret.status}`)}
           </Badge>
         }
       />
 
-      <div className="card-grid-3">
-        <StatCard label={t("returns.type")} value={t(`returns.type.${ret.type}`)} icon={<Tag />} />
+      <div className="card-grid-2">
         <StatCard label={t("orders.total")} value={formatDZD(ret.order.totalPrice, locale)} icon={<Package />} />
-        <StatCard label={t("returns.status")} value={t(`returns.status.${ret.status}`)} icon={<RotateCcw />} />
+        <StatCard label={t("returns.type")} value={t(`returns.type.${ret.type}`)} icon={<RotateCcw />} />
       </div>
 
       <div className="card-grid-2">
@@ -133,7 +132,13 @@ export default async function ReturnDetailPage({ params }: PageProps) {
             </div>
             <div className="flex items-center justify-between gap-4">
               <span className="text-sm text-muted-foreground">{t("customers.phone")}</span>
-              <span className="font-mono text-sm" dir="ltr">{ret.order.customer.phone}</span>
+              <a
+                href={`tel:${ret.order.customer.phone}`}
+                dir="ltr"
+                className="font-mono text-sm tabular-nums hover:underline"
+              >
+                {ret.order.customer.phone}
+              </a>
             </div>
             <div className="flex items-center justify-between gap-4">
               <span className="text-sm text-muted-foreground">{t("orders.orderNumber")}</span>

@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -41,6 +42,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { WilayaCommuneSelect } from "@/components/shared/wilaya-commune-select";
 import { localizeServerMessage } from "@/lib/i18n/localize-server-message";
 import { translateValidationMessage } from "@/lib/i18n/validation-messages";
@@ -214,7 +216,7 @@ export function CustomerFormDialog({
   // the parent opens the dialog via `open`. In uncontrolled mode, fall back
   // to the default "Add Customer" button when no trigger is supplied.
   const triggerNode = trigger ?? (isControlled ? null : (
-    <Button>
+    <Button size="sm">
       <Plus className="h-4 w-4" />
       {t("common.create")}
     </Button>
@@ -225,8 +227,8 @@ export function CustomerFormDialog({
       {triggerNode && (
         <DialogTrigger asChild>{triggerNode}</DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+        <DialogHeader className="shrink-0 border-b border-border/70 px-6 py-4">
           <DialogTitle>
             {isEdit ? t("customers.editCustomer") : t("customers.newCustomer")}
           </DialogTitle>
@@ -235,12 +237,13 @@ export function CustomerFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Form {...form}>
-          <form
-            id={formId}
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-3"
-          >
+        <DialogBody className="px-6 py-5">
+          <Form {...form}>
+            <form
+              id={formId}
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="space-y-4"
+            >
             <FormField
               control={form.control}
               name="name"
@@ -310,6 +313,7 @@ export function CustomerFormDialog({
             />
 
             <WilayaCommuneSelect
+              search
               wilaya={watchedWilaya ?? ""}
               commune={watchedCommune ?? ""}
               onWilayaChange={(v) => form.setValue("wilaya", v, { shouldValidate: true })}
@@ -343,7 +347,7 @@ export function CustomerFormDialog({
                 <FormItem>
                   <FormLabel>{t("publicForm.notes")}</FormLabel>
                   <FormControl>
-                    <Input placeholder={t("publicForm.notesPlaceholder")} {...field} />
+                    <Textarea rows={3} placeholder={t("publicForm.notesPlaceholder")} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -355,10 +359,11 @@ export function CustomerFormDialog({
                 {serverError}
               </p>
             )}
-          </form>
-        </Form>
+            </form>
+          </Form>
+        </DialogBody>
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0 border-t border-border/70 bg-card px-6 py-4">
           <Button
             type="button"
             variant="outline"

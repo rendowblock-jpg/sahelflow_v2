@@ -78,7 +78,7 @@ export default async function ReturnsPage({
                 POST /api/returns refuses every create, so this page no longer
                 offers a form that can only fail. */}
             {access.create ? (
-              <Button variant="outline" asChild>
+              <Button variant="outline" size="sm" asChild>
                 <Link href="/orders?status=delivered">
                   <PackageCheck className="h-4 w-4" aria-hidden="true" />
                   {t("returns.empty.action")}
