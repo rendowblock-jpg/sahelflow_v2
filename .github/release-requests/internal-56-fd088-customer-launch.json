@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "request": "Internal.56 FD-088 customer launch publication",
+  "sourcePolicy": "exact-protected-main",
+  "version": "1.0.0-internal.56",
+  "windowsMsiVersion": "1.0.0.56",
+  "channel": "internal",
+  "releaseMode": "customer-online",
+  "ownedHostSuffix": "sahelflow.com",
+  "authorityDecision": "FD-088",
+  "licenseServiceUrl": "https://license.sahelflow.com|https://activate.sahelflow.com",
+  "certification": {
+    "productSha": "17b13fe5f78409bd52750f6096e48bff82a77dab",
+    "phase5RunId": 51640715515,
+    "phase67RunId": 51640715528,
+    "ciRunId": 51640715512
+  },
+  "reason": "Signed customer launch successor 1.0.0-internal.56 / MSI 1.0.0.56 under FD-088 (mode customer-online, owned host sahelflow.com): rebuilt 4 atmospheric Light & Dark studio theme worlds (Sahel, Atlas, Oasis, Dune) synced across Desktop, Native Splash, WebView fallback, and Companion PWA; KPI-first Executive Dashboard with quick-launch actions and Real Delivered Net Profit waterfall; single-bar WhatsApp Commerce Inbox redesign with 6-tone tinted contact avatars, 352px queue, and Radix collaboration controls; Orders, Order Detail, Analytics, Automations, and Products visual craft overhaul; and upgraded 365-day seasonal Algerian COD demo dataset with live today/yesterday/7d/365d activity."
+}
