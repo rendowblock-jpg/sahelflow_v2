@@ -19,3 +19,46 @@
   direction: inherit;
   text-align: start;
 }
+
+/*
+ * Native <select> dark surface normalization across desktop workbenches and
+ * portalled overlays (Dialog / Sheet / Popover). Sets dark color-scheme,
+ * popover option plates, and crisp hover borders without injecting a duplicate
+ * chevron alongside Chromium's native indicator.
+ */
+.dark
+  :is(
+    [data-sahelflow-shell="desktop"],
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"],
+    [data-slot="popover-content"]
+  ) select {
+  color-scheme: dark;
+}
+
+:is(
+  [data-sahelflow-shell="desktop"],
+  [data-slot="dialog-content"],
+  [data-slot="sheet-content"],
+  [data-slot="popover-content"]
+) select:not([multiple]):not([size]):hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--foreground) 24%, var(--border));
+}
+
+.dark
+  :is(
+    [data-sahelflow-shell="desktop"],
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"],
+    [data-slot="popover-content"]
+  ) select option,
+.dark
+  :is(
+    [data-sahelflow-shell="desktop"],
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"],
+    [data-slot="popover-content"]
+  ) select optgroup {
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+}

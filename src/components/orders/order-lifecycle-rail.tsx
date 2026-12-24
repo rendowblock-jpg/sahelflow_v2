@@ -431,16 +431,6 @@ export function OrderLifecycleRail({
       data-testid="order-lifecycle-rail"
       data-authority={mutationAuthority}
     >
-      {/* Authority + last-change line */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {authorityBadge}
-        {updatedLabel ? (
-          <p className="ms-auto text-xs text-muted-foreground">
-            {t("orderLifecycle.substate.updated", { time: updatedLabel })}
-          </p>
-        ) : null}
-      </div>
-
       {/* The rail — terminal statuses render as a badge, not steps */}
       {!showProgress ? null : railPosition ? (
         <ol
@@ -556,181 +546,194 @@ export function OrderLifecycleRail({
         </p>
       ) : null}
 
-      {/* Available next actions — max 3 visible, the rest in the overflow.
-          The reason popover anchors to this row so reject/cancel always open
-          beside the actions that triggered them. */}
-      {actions.length > 0 ? (
-        <Popover
-          open={reasonAction !== null}
-          onOpenChange={(open) => {
-            if (!open && !reasonBusy) setReasonAction(null);
-          }}
-        >
-          <PopoverAnchor asChild>
-            <div
-              className="flex flex-wrap items-center gap-2"
-              data-testid="lifecycle-actions"
+      {/* Unified horizontal action & metadata dock — eliminates stacked lone
+          lines and anchors primary actions opposite authority + timeline meta. */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-surface border border-border/70 bg-surface-2/35 px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Available next actions — max 3 visible, the rest in the overflow.
+              The reason popover anchors to this row so reject/cancel always open
+              beside the actions that triggered them. */}
+          {actions.length > 0 ? (
+            <Popover
+              open={reasonAction !== null}
+              onOpenChange={(open) => {
+                if (!open && !reasonBusy) setReasonAction(null);
+              }}
             >
-              <span className="text-sm font-medium text-muted-foreground">
-                {t("orderLifecycle.nextActions")}:
-              </span>
-              {visibleActions.map(renderActionButton)}
-              {overflowActions.length > 0 ? (
-                <Popover
-                  open={overflowOpen}
-                  onOpenChange={setOverflowOpen}
+              <PopoverAnchor asChild>
+                <div
+                  className="flex flex-wrap items-center gap-2"
+                  data-testid="lifecycle-actions"
                 >
-                  <PopoverTrigger asChild>
-                    <Button
-                      size="icon-sm"
-                      variant="outline"
-                      aria-label={t("orderLifecycle.moreActions")}
-                      data-testid="lifecycle-more-actions"
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {t("orderLifecycle.nextActions")}:
+                  </span>
+                  {visibleActions.map(renderActionButton)}
+                  {overflowActions.length > 0 ? (
+                    <Popover
+                      open={overflowOpen}
+                      onOpenChange={setOverflowOpen}
                     >
-                      <Ellipsis className="size-4" aria-hidden="true" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent align="start" className="w-56">
-                    <p className="text-sm font-medium">
-                      {t("orderLifecycle.moreActions")}
-                    </p>
-                    <div className="mt-2 space-y-1.5">
-                      {overflowActions.map((action) => {
-                        const meta = actionMeta(action);
-                        const Icon = meta.icon;
-                        return (
-                          <Button
-                            key={actionId(action)}
-                            variant="ghost"
-                            size="sm"
-                            className="w-full justify-start"
-                            onClick={() => handleActionClick(action)}
-                          >
-                            <Icon className="me-1.5 size-4" aria-hidden="true" />
-                            {t(meta.labelKey)}
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              ) : null}
-            </div>
-          </PopoverAnchor>
-          <PopoverContent
-            className="w-80"
-            data-testid="lifecycle-reason-popover"
-          >
-            <div className="space-y-3">
-              <p className="text-sm font-medium text-foreground">
-                {reasonAction?.kind === "reject"
-                  ? t("confirmationQueue.reject.popoverTitle", {
-                      number: orderNumber,
-                    })
-                  : t("orderLifecycle.cancel.popoverTitle", {
-                      number: orderNumber,
-                    })}
-              </p>
-              <div
-                className="flex flex-wrap gap-1.5"
-                role="group"
-                aria-label={t("confirmationQueue.reject.quickPicksLabel")}
+                      <PopoverTrigger asChild>
+                        <Button
+                          size="icon-sm"
+                          variant="outline"
+                          aria-label={t("orderLifecycle.moreActions")}
+                          data-testid="lifecycle-more-actions"
+                        >
+                          <Ellipsis className="size-4" aria-hidden="true" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent align="start" className="w-56">
+                        <p className="text-sm font-medium">
+                          {t("orderLifecycle.moreActions")}
+                        </p>
+                        <div className="mt-2 space-y-1.5">
+                          {overflowActions.map((action) => {
+                            const meta = actionMeta(action);
+                            const Icon = meta.icon;
+                            return (
+                              <Button
+                                key={actionId(action)}
+                                variant="ghost"
+                                size="sm"
+                                className="w-full justify-start"
+                                onClick={() => handleActionClick(action)}
+                              >
+                                <Icon className="me-1.5 size-4" aria-hidden="true" />
+                                {t(meta.labelKey)}
+                              </Button>
+                            );
+                          })}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  ) : null}
+                </div>
+              </PopoverAnchor>
+              <PopoverContent
+                className="w-80"
+                data-testid="lifecycle-reason-popover"
               >
-                {REJECTION_REASONS.map(({ key, i18nKey }) => {
-                  const label = t(i18nKey);
-                  const selected = pickedReasonKey === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      data-testid="lifecycle-reason-quickpick"
-                      data-reason-key={key}
-                      data-selected={selected}
-                      onClick={() => {
-                        setPickedReasonKey(key);
-                        setReason(label);
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-foreground">
+                    {reasonAction?.kind === "reject"
+                      ? t("confirmationQueue.reject.popoverTitle", {
+                          number: orderNumber,
+                        })
+                      : t("orderLifecycle.cancel.popoverTitle", {
+                          number: orderNumber,
+                        })}
+                  </p>
+                  <div
+                    className="flex flex-wrap gap-1.5"
+                    role="group"
+                    aria-label={t("confirmationQueue.reject.quickPicksLabel")}
+                  >
+                    {REJECTION_REASONS.map(({ key, i18nKey }) => {
+                      const label = t(i18nKey);
+                      const selected = pickedReasonKey === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          data-testid="lifecycle-reason-quickpick"
+                          data-reason-key={key}
+                          data-selected={selected}
+                          onClick={() => {
+                            setPickedReasonKey(key);
+                            setReason(label);
+                          }}
+                          className={cn(
+                            "rounded-control border px-2 py-1 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                            selected
+                              ? "border-destructive/40 bg-destructive-soft text-destructive-ink"
+                              : "border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                          )}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <label className="block space-y-1.5">
+                    <span className="text-sm font-medium">
+                      {t("orders.workspace.decision.reasonLabel")}
+                    </span>
+                    <Textarea
+                      value={reason}
+                      onChange={(event) => {
+                        setReason(event.target.value);
+                        setPickedReasonKey(null);
                       }}
-                      className={cn(
-                        "rounded-control border px-2 py-1 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                        selected
-                          ? "border-destructive/40 bg-destructive-soft text-destructive-ink"
-                          : "border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-                      )}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-              <label className="block space-y-1.5">
-                <span className="text-sm font-medium">
-                  {t("orders.workspace.decision.reasonLabel")}
-                </span>
-                <Textarea
-                  value={reason}
-                  onChange={(event) => {
-                    setReason(event.target.value);
-                    setPickedReasonKey(null);
-                  }}
-                  placeholder={t("orders.workspace.decision.reasonPlaceholder")}
-                  maxLength={500}
-                  rows={2}
-                  className="text-sm"
-                />
-              </label>
-              {mutationAuthority === "legacy_compatibility" ? (
-                <p className="text-xs leading-5 text-muted-foreground">
-                  {t("confirmationQueue.reject.legacyHint")}
-                </p>
-              ) : null}
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={reasonBusy}
-                  onClick={() => setReasonAction(null)}
-                >
-                  {t("common.cancel")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={
-                    reasonBusy ||
-                    (reasonAction?.kind === "reject" && !reason.trim())
-                  }
-                  onClick={submitReason}
-                >
-                  {reasonBusy ? (
-                    <Loader2
-                      className="me-1.5 size-4 animate-spin"
-                      aria-hidden="true"
+                      placeholder={t("orders.workspace.decision.reasonPlaceholder")}
+                      maxLength={500}
+                      rows={2}
+                      className="text-sm"
                     />
-                  ) : (
-                    <X className="me-1.5 size-4" aria-hidden="true" />
-                  )}
-                  {reasonAction?.kind === "reject"
-                    ? t("confirmationQueue.reject.submit")
-                    : t("orderLifecycle.cancel.submit")}
-                </Button>
-              </div>
-            </div>
-          </PopoverContent>
-        </Popover>
-      ) : mutationAuthority !== "confirmation_blocked" ? (
-        <p className="text-sm text-muted-foreground">
-          {t("orders.statusActions.noActions")}
-        </p>
-      ) : null}
+                  </label>
+                  {mutationAuthority === "legacy_compatibility" ? (
+                    <p className="text-xs leading-5 text-muted-foreground">
+                      {t("confirmationQueue.reject.legacyHint")}
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={reasonBusy}
+                      onClick={() => setReasonAction(null)}
+                    >
+                      {t("common.cancel")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      disabled={
+                        reasonBusy ||
+                        (reasonAction?.kind === "reject" && !reason.trim())
+                      }
+                      onClick={submitReason}
+                    >
+                      {reasonBusy ? (
+                        <Loader2
+                          className="me-1.5 size-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <X className="me-1.5 size-4" aria-hidden="true" />
+                      )}
+                      {reasonAction?.kind === "reject"
+                        ? t("confirmationQueue.reject.submit")
+                        : t("orderLifecycle.cancel.submit")}
+                    </Button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+          ) : mutationAuthority !== "confirmation_blocked" ? (
+            <p className="text-sm text-muted-foreground">
+              {t("orders.statusActions.noActions")}
+            </p>
+          ) : null}
+        </div>
 
-      {/* Timeline deep link (the page's tracking section) */}
-      <a
-        href="#order-tracking"
-        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-      >
-        <Clock className="size-3" aria-hidden="true" />
-        {t("orderLifecycle.viewTimeline")}
-      </a>
+        <div className="ms-auto flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
+          {authorityBadge}
+          {updatedLabel ? (
+            <span>
+              {t("orderLifecycle.substate.updated", { time: updatedLabel })}
+            </span>
+          ) : null}
+          <a
+            href="#order-tracking"
+            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+          >
+            <Clock className="size-3" aria-hidden="true" />
+            {t("orderLifecycle.viewTimeline")}
+          </a>
+        </div>
+      </div>
 
     </div>
   );

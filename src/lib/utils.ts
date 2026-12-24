@@ -140,12 +140,12 @@ export function formatExportDateTime(value: Date, locale: string = "fr"): string
 /** Canonical integer-DZD formatter for every seller-facing surface. */
 export function formatDZD(amount: number, locale: string = "fr"): string {
   const resolved = supportedLocale(locale);
-  return (
-    numberFormatter(LOCALE_MAP[resolved], {
-      style: "decimal",
-      maximumFractionDigits: 0,
-    }).format(amount) + DZD_SUFFIX[resolved]
-  );
+  const formatted = numberFormatter(LOCALE_MAP[resolved], {
+    style: "decimal",
+    maximumFractionDigits: 0,
+  }).format(amount);
+  const numeric = amount < 0 && resolved === "ar" ? isolateLtr(formatted) : formatted;
+  return numeric + DZD_SUFFIX[resolved];
 }
 
 /** Bare locale-aware integer number for contexts that provide their own unit. */

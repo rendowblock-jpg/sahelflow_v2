@@ -102,16 +102,16 @@ function SidebarLink({
             : "gap-2.5 px-2.5 py-1.5",
         selected
           ? nested
-            ? "bg-sidebar-accent/80 font-semibold text-sidebar-accent-foreground"
-            : "bg-sidebar-accent/90 font-semibold text-sidebar-accent-foreground"
-          : "text-muted-foreground hover:bg-sidebar-accent/45 hover:text-sidebar-foreground",
+            ? "bg-sidebar-accent/85 font-semibold text-sidebar-accent-foreground shadow-xs"
+            : "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-xs"
+          : "text-muted-foreground hover:bg-surface-1/80 hover:text-sidebar-foreground",
       )}
     >
       {selected && (
         // The selection mark is never colour alone: this 5px bar on the inline-start edge, weight 600 and aria-current.
         <span
           data-active-bar="true"
-          className="absolute inset-y-1 start-0 w-[5px] rounded-e-full bg-primary"
+          className="absolute inset-y-1.5 start-0 w-[5px] rounded-e-full bg-primary"
           aria-hidden="true"
         />
       )}
@@ -243,7 +243,7 @@ export function Sidebar({
     >
       <div
         className={cn(
-          "flex h-14 shrink-0 items-center gap-2.5 border-b border-sidebar-border px-3.5 lg:h-12",
+          "flex h-14 shrink-0 items-center gap-2.5 border-b border-sidebar-border bg-[linear-gradient(180deg,color-mix(in_oklab,var(--primary)_8%,transparent)_0%,transparent_100%)] px-3.5 lg:h-12",
           collapsed && "justify-center px-0",
         )}
       >

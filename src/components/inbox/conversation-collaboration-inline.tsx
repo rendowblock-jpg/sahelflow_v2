@@ -12,6 +12,13 @@ import { Loader2, RefreshCw, Send, UsersRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/hooks/use-i18n";
 import { getInboxWorkspaceCopy } from "@/lib/i18n/inbox-workspace";
@@ -369,37 +376,49 @@ export function ConversationCollaborationInline({
             <UsersRound className="size-4 text-muted-foreground" aria-hidden="true" />
           </div>
 
-          <div className="grid gap-2 sm:grid-cols-2 min-[1500px]:grid-cols-1">
-            <label className="space-y-1 text-xs font-medium text-muted-foreground">
-              <span>{copy("queue")}</span>
-              <select
+          <div className="grid gap-2.5 sm:grid-cols-2 min-[1500px]:grid-cols-1">
+            <div className="space-y-1">
+              <span className="block text-xs font-medium text-muted-foreground">
+                {copy("queue")}
+              </span>
+              <Select
                 value={queueId}
-                onChange={(event) => setQueueId(event.target.value)}
+                onValueChange={setQueueId}
                 disabled={!routing.permissions.canRoute || savingRoute}
-                className="h-9 w-full rounded-control border bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <option value="none">{copy("noQueue")}</option>
-                {routing.queues.map((queue) => (
-                  <option key={queue.id} value={queue.id}>
-                    {queue.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="space-y-1 text-xs font-medium text-muted-foreground">
-              <span>{copy("workState")}</span>
-              <select
+                <SelectTrigger className="h-9 w-full bg-background text-sm" aria-label={copy("queue")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{copy("noQueue")}</SelectItem>
+                  {routing.queues.map((queue) => (
+                    <SelectItem key={queue.id} value={queue.id}>
+                      {queue.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <span className="block text-xs font-medium text-muted-foreground">
+                {copy("workState")}
+              </span>
+              <Select
                 value={workState}
-                onChange={(event) =>
-                  setWorkState(event.target.value === "closed" ? "closed" : "open")
+                onValueChange={(value) =>
+                  setWorkState(value === "closed" ? "closed" : "open")
                 }
                 disabled={!routing.permissions.canRoute || savingRoute}
-                className="h-9 w-full rounded-control border bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <option value="open">{copy("openWork")}</option>
-                <option value="closed">{copy("closedWork")}</option>
-              </select>
-            </label>
+                <SelectTrigger className="h-9 w-full bg-background text-sm" aria-label={copy("workState")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="open">{copy("openWork")}</SelectItem>
+                  <SelectItem value="closed">{copy("closedWork")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {routing.permissions.canRoute ? (
@@ -415,6 +434,7 @@ export function ConversationCollaborationInline({
               <Button
                 type="button"
                 size="sm"
+                variant={routingChanged ? "default" : "secondary"}
                 disabled={!routingChanged || savingRoute}
                 onClick={() => void saveRouting()}
               >
@@ -512,6 +532,7 @@ export function ConversationCollaborationInline({
               <Button
                 type="button"
                 size="sm"
+                variant={comment.trim() ? "default" : "secondary"}
                 disabled={!comment.trim() || savingComment}
                 onClick={() => void addComment()}
               >

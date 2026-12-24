@@ -396,6 +396,23 @@
     border-color: oklch(1 0 0 / 6%);
   }
 
+  /* Studio ambient canvas bloom — subtle theme-world atmosphere behind workspace content */
+  .sf-canvas-atmosphere {
+    background-image: radial-gradient(
+      ellipse 78% 36% at 50% -12%,
+      color-mix(in oklch, var(--primary) 5%, transparent),
+      transparent 72%
+    );
+    background-attachment: local;
+  }
+  .dark .sf-canvas-atmosphere {
+    background-image: radial-gradient(
+      ellipse 78% 38% at 50% -14%,
+      color-mix(in oklch, var(--primary) 8.5%, transparent),
+      transparent 70%
+    );
+  }
+
   /* Glass effect */
   .glass {
     backdrop-filter: blur(24px) saturate(1.2);
@@ -412,9 +429,9 @@
   .dark .shadow-layer {
     box-shadow:
       inset 0 1px 0 var(--sf-card-edge),
-      0 0 0 1px oklch(1 0 0 / 6%),
-      0 1px 3px oklch(0 0 0 / 45%),
-      0 10px 24px -14px oklch(0 0 0 / 55%);
+      0 0 0 1px oklch(1 0 0 / 5%),
+      0 2px 6px oklch(0 0 0 / 48%),
+      0 14px 32px -16px oklch(0 0 0 / 68%);
   }
 
   .shadow-elevated {
@@ -425,9 +442,10 @@
   }
   .dark .shadow-elevated {
     box-shadow:
-      0 0 0 1px oklch(1 0 0 / 8%),
-      0 4px 8px oklch(0 0 0 / 25%),
-      0 16px 48px oklch(0 0 0 / 35%);
+      inset 0 1px 0 oklch(1 0 0 / 10%),
+      0 0 0 1px oklch(1 0 0 / 7%),
+      0 6px 14px oklch(0 0 0 / 40%),
+      0 20px 52px oklch(0 0 0 / 58%);
   }
 
   /* Glow shadow for primary elements — preset-aware */
@@ -723,7 +741,7 @@
     /* Inbox queue pane widths across breakpoints */
     --pane-queue-sm: 19rem;      /* ≥768px fixed queue */
     --pane-queue-md: 20rem;      /* ≥1280px legacy fixed queue */
-    --pane-queue-base: 20.25rem; /* V3 resizable default (324px, JS-persisted) */
+    --pane-queue-base: 22rem; /* V3 resizable default (352px, JS-persisted) */
     --pane-queue-lg: 20.5rem;    /* narrow-container fallback */
     --pane-queue-xl: 22.5rem;    /* ≥1280px non-resizable queue */
 

@@ -74,7 +74,7 @@ describe("automation list: a long name cannot make the cards wider than the phon
   const source = read("components/automations/automations-list-client.tsx");
 
   it("the card grid has an explicit shrinkable single column below the lg breakpoint", () => {
-    expect(source).toMatch(/className="grid grid-cols-1 gap-3 lg:grid-cols-2"/);
+    expect(source).toMatch(/className="grid grid-cols-1 gap-3 lg:grid-cols-2(?:\s+xl:grid-cols-3)?"/);
   });
 });
 

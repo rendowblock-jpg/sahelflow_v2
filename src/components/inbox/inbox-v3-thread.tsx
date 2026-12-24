@@ -648,7 +648,7 @@ export function InboxV3Thread({
       {/* The scroll region owns the jump-to-latest control, so it stays
           anchored above the last message whatever the composer's height (a
           disconnected notice used to push the composer up under it). */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-col bg-surface-0/75 bg-[radial-gradient(ellipse_75%_40%_at_50%_0%,color-mix(in_oklab,var(--primary)_6%,transparent),transparent_72%)]">
       <ScrollArea
         className="min-h-0 flex-1"
         // Short conversations anchor to the composer like WhatsApp — the dead
@@ -841,7 +841,7 @@ export function InboxV3Thread({
       ) : null}
       </div>
 
-      <footer className="border-t border-border/60 bg-background/98 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <footer className="border-t border-border/75 bg-surface-1/80 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-md">
         <div className="sf-thread-column empty:hidden">
           <OrderDraftDock draft={pending} onReview={scrollToDraft} />
         </div>
@@ -852,11 +852,11 @@ export function InboxV3Thread({
             <div
               className={cn(
                 // The reply field carries its own visible boundary
-                // (COMPOSER_FIELD_CLASS); this wrapper is only a tray for the
-                // reply chip, the voice UI and the drag highlight.
-                "rounded-surface p-1 transition-colors data-[drag-active=true]:bg-primary-subtle data-[drag-active=true]:ring-2 data-[drag-active=true]:ring-primary",
+                // (COMPOSER_FIELD_CLASS); this wrapper frames the floating
+                // composer dock, reply chip, voice UI and drag highlight.
+                "rounded-xl border border-border/60 bg-surface-0/65 p-1.5 transition-colors data-[drag-active=true]:bg-primary-subtle data-[drag-active=true]:ring-2 data-[drag-active=true]:ring-primary",
                 voiceRecorder.state !== "idle" &&
-                  "border border-border/75 bg-muted/15 p-2",
+                  "border-border/80 bg-surface-2/40 p-2",
                 // Drafts can still be written while WhatsApp is offline, but
                 // the composer must not read as ready to send.
                 !canSend &&
@@ -1311,7 +1311,7 @@ export function InboxV3Thread({
                   <Button
                     type="button"
                     size="icon"
-                    className="size-11 max-sm:size-11"
+                    className="size-11 rounded-lg shadow-xs max-sm:size-11"
                     onClick={dispatchReply}
                     disabled={sending || !canSend || !replyText.trim()}
                     aria-label={t("inbox.send")}

@@ -95,8 +95,8 @@ export function ProductsDataTable({
         const categoryId = row.original.categoryId;
         const category = categoryId ? categoryNames.get(categoryId) : undefined;
         return category ? (
-          <span className="block max-w-44 truncate text-sm" dir="auto">
-            {category}
+          <span className="block max-w-44 truncate text-sm">
+            <bdi dir="auto">{category}</bdi>
           </span>
         ) : (
           <span className="text-muted-foreground" aria-hidden="true">

@@ -16,6 +16,8 @@ import styles from "@/components/inbox/inbox-v3-workspace.module.css";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/hooks/use-i18n";
 import { cn, formatDZD } from "@/lib/utils";
+import { formatDZPhone } from "@/lib/validation/phone";
+import { displayWilaya } from "@/lib/wilaya-display";
 
 /**
  * The AI order as a pencilled slip: dashed while it is only a suggestion, solid and stamped once the
@@ -71,6 +73,7 @@ export function OrderDraftCard({
   const gate = approvalGate(draft.order, draft.catalog, draft.knownPhone);
   const missing = gate.ok ? [] : gate.missing;
   const phone = draft.order.phone || draft.knownPhone || "";
+  const formattedPhone = phone ? formatDZPhone(phone) || phone : "";
   const phoneWarning = phoneState(phone);
   const money = (value: number) => formatDZD(value, locale);
 
@@ -81,15 +84,17 @@ export function OrderDraftCard({
       data-draft-state={draft.status}
       aria-label={t("inbox.thread.draft.title")}
       className={cn(
-        "mx-auto my-3 flex w-full max-w-xl scroll-mt-16 flex-col gap-3 rounded-surface bg-card p-4",
-        approved ? "border-2 border-solid border-foreground" : "border-2 border-dashed border-foreground/60",
+        "mx-auto my-3 flex w-full max-w-xl scroll-mt-16 flex-col gap-3 rounded-surface bg-card p-4 shadow-layer",
+        approved
+          ? "border border-solid border-success/50"
+          : "border border-dashed border-primary/45",
         styles.draftSlip,
       )}
     >
-      <header className="flex items-center gap-2">
+      <header className="flex items-center gap-2 border-b border-border/60 pb-2.5">
         <h3 className="text-body font-semibold">{t("inbox.thread.draft.title")}</h3>
         {approved ? null : (
-          <span className="ms-auto inline-flex items-center gap-1.5 rounded-control border border-border px-2 py-0.5 text-caption">
+          <span className="ms-auto inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary-subtle px-2.5 py-0.5 text-caption font-medium text-primary-ink">
             <SignalShape shape="diamond" />
             {t("inbox.thread.draft.chip")}
           </span>
@@ -98,22 +103,22 @@ export function OrderDraftCard({
 
       <table className="w-full border-collapse text-body-sm">
         <thead>
-          <tr className="border-b border-border text-caption text-muted-foreground">
-            <th scope="col" className="py-1 text-start font-normal">{t("inbox.thread.draft.col.item")}</th>
-            <th scope="col" className="py-1 text-end font-normal">{t("inbox.thread.draft.col.qty")}</th>
-            <th scope="col" className="ps-3 py-1 text-end font-normal">{t("inbox.thread.draft.col.price")}</th>
-            <th scope="col" className="ps-3 py-1 text-end font-normal">{t("inbox.thread.draft.col.amount")}</th>
+          <tr className="border-b border-border/70 text-caption text-muted-foreground">
+            <th scope="col" className="pb-1.5 text-start font-medium">{t("inbox.thread.draft.col.item")}</th>
+            <th scope="col" className="pb-1.5 text-end font-medium">{t("inbox.thread.draft.col.qty")}</th>
+            <th scope="col" className="ps-3 pb-1.5 text-end font-medium">{t("inbox.thread.draft.col.price")}</th>
+            <th scope="col" className="ps-3 pb-1.5 text-end font-medium">{t("inbox.thread.draft.col.amount")}</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-border/50">
           {ledger.rows.map((row, index) => (
             <tr key={`${row.name}-${index}`}>
-              <td className="py-1" dir="auto">{row.name}</td>
-              <td className="numeric-value py-1 text-end">{row.quantity}</td>
-              <td className="numeric-value ps-3 py-1 text-end">
-                {row.unitPrice === null ? "-" : money(row.unitPrice)}
+              <td className="py-1.5 font-medium" dir="auto">{row.name}</td>
+              <td className="numeric-value py-1.5 text-end tabular-nums">{row.quantity}</td>
+              <td className="numeric-value ps-3 py-1.5 text-end tabular-nums">
+                {row.unitPrice === null ? "—" : money(row.unitPrice)}
               </td>
-              <td className="numeric-value ps-3 py-1 text-end">
+              <td className="numeric-value ps-3 py-1.5 text-end tabular-nums">
                 {row.amount === null ? (
                   <span className="font-sans text-caption text-muted-foreground">{t("inbox.thread.draft.unpriced")}</span>
                 ) : (
@@ -125,36 +130,40 @@ export function OrderDraftCard({
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row" colSpan={3} className="py-1 text-start font-normal text-muted-foreground">
+            <th scope="row" colSpan={3} className="pt-2 pb-1 text-start font-normal text-muted-foreground">
               {t("inbox.thread.draft.subtotal")}
             </th>
-            <td className="numeric-value py-1 text-end">{money(ledger.subtotal)}</td>
+            <td className="numeric-value pt-2 pb-1 text-end tabular-nums">{money(ledger.subtotal)}</td>
           </tr>
           <tr data-order-draft-delivery="">
             <th scope="row" colSpan={3} className="py-1 text-start font-normal text-muted-foreground">
               {t("inbox.thread.draft.delivery")}
               <span className="ms-2 text-caption">({t("inbox.thread.draft.deliveryDefault")})</span>
             </th>
-            <td className="numeric-value py-1 text-end">{money(ledger.delivery)}</td>
+            <td className="numeric-value py-1 text-end tabular-nums">{money(ledger.delivery)}</td>
           </tr>
           <tr>
-            <th scope="row" colSpan={3} className="border-t border-foreground pt-1.5 text-start font-semibold">
+            <th scope="row" colSpan={3} className="border-t border-border pt-2 text-start font-semibold text-foreground">
               {t("inbox.thread.draft.total")}
             </th>
-            <td className="numeric-value border-t border-foreground pt-1.5 text-end font-semibold">
+            <td className="numeric-value border-t border-border pt-2 text-end font-semibold tabular-nums text-foreground">
               {money(ledger.total)}
             </td>
           </tr>
         </tfoot>
       </table>
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-body-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-control border border-border/60 bg-muted/25 px-3 py-2.5 text-body-sm">
         <dt className="text-muted-foreground">{t("inbox.thread.draft.wilaya")}</dt>
-        <dd dir="auto">{draft.order.wilaya || t("inbox.thread.draft.notFound")}</dd>
+        <dd dir="auto" className="font-medium">
+          {draft.order.wilaya ? displayWilaya(draft.order.wilaya, locale) : t("inbox.thread.draft.notFound")}
+        </dd>
         <dt className="text-muted-foreground">{t("inbox.thread.draft.commune")}</dt>
         <dd dir="auto">{draft.order.commune || t("inbox.thread.draft.notFound")}</dd>
         <dt className="text-muted-foreground">{t("inbox.thread.draft.phone")}</dt>
-        <dd dir="ltr" className="numeric-value text-start">{phone || t("inbox.thread.draft.notFound")}</dd>
+        <dd className="numeric-value tabular-nums">
+          <bdi dir="ltr">{formattedPhone || t("inbox.thread.draft.notFound")}</bdi>
+        </dd>
       </dl>
 
       {approved ? (
@@ -191,7 +200,7 @@ export function OrderDraftCard({
       ) : (
         <>
           {phoneWarning !== "ok" ? (
-            <div data-order-draft-warning="phone" className="flex items-start gap-2 rounded-control border border-destructive/50 bg-destructive/10 px-3 py-2 text-body-sm">
+            <div data-order-draft-warning="phone" className="flex items-start gap-2 rounded-control border border-destructive/30 bg-destructive-subtle px-3 py-2 text-body-sm text-destructive-ink">
               <SignalShape shape="triangle" className="mt-1" />
               <p>
                 <span className="block font-semibold">

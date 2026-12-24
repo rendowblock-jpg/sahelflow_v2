@@ -155,17 +155,16 @@ export function ProfileEditor({ canManage }: { canManage: boolean }) {
         {t("profile.basicInfo")}
       </h3>
 
-      <div className="flex items-center gap-4 rounded-surface border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center gap-4 rounded-surface border border-border bg-card p-4">
         <PhotoUpload
           value={profile.photo ?? null}
           onChange={(url) => setField("photo", url ?? undefined)}
           fallback={initials}
           size={64}
           disabled={!canManage}
-          className="flex-1"
         />
         {canManage ? (
-          <p className="hidden shrink-0 text-caption text-muted-foreground sm:block">
+          <p className="text-caption text-muted-foreground">
             {t("profile.photoHint")}
           </p>
         ) : null}

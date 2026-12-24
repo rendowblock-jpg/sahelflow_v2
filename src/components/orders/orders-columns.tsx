@@ -113,9 +113,11 @@ export function useOrdersColumns(
                     "—"
                   )}
                 </div>
-                <TechnicalValue className="block truncate text-xs text-muted-foreground">
-                  {row.original.customer?.phone ?? row.original.phone ?? "—"}
-                </TechnicalValue>
+                <div className="truncate text-xs text-muted-foreground">
+                  <TechnicalValue>
+                    {row.original.customer?.phone ?? row.original.phone ?? "—"}
+                  </TechnicalValue>
+                </div>
               </div>
             ),
             meta: { mobile: { slot: "subtitle" as const } },

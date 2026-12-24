@@ -58,6 +58,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ArabicRuns } from "@/components/inbox/arabic-runs";
+import { inboxAvatarToneClass } from "@/components/inbox/inbox-avatar-tone";
 import { inboxChatInitial, inboxChatTitleParts } from "@/components/inbox/inbox-chat-title";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -283,7 +284,13 @@ const ConversationRow = memo(function ConversationRow({
           <Check className="size-4" />
         </span>
       ) : (
-        <span className={styles.rowAvatar} aria-hidden="true">
+        <span
+          className={cn(
+            styles.rowAvatar,
+            inboxAvatarToneClass(chat.conversationId || title.text),
+          )}
+          aria-hidden="true"
+        >
           {inboxChatInitial(chat, locale) ?? (
             <User className="size-4" />
           )}
@@ -1129,9 +1136,9 @@ export function InboxV3Queue({
             </button>
           </div>
         ) : (
-        <div className="mt-2 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="mt-2 min-w-0">
           <div
-            className="flex w-max min-w-full gap-1 rounded-full bg-muted/25 p-0.5"
+            className="flex w-full items-center gap-0.5 rounded-control border border-border/60 bg-background/70 p-0.5"
             role="tablist"
             aria-label={copy("workQueue")}
             onKeyDown={handleTabKeyDown}
@@ -1151,13 +1158,13 @@ export function InboxV3Queue({
                   onClick={() => onQueueFilterChange(filter)}
                   className={cn(
                     styles.tab,
-                    "inline-flex h-8 max-sm:h-10 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-caption font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                    "inline-flex h-8 max-sm:h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-[5px] px-1.5 text-caption font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                     selected
-                      ? "bg-background text-foreground shadow-sm"
+                      ? "bg-card text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <span>{queueLabel(filter, copy)}</span>
+                  <span className="truncate">{queueLabel(filter, copy)}</span>
                   <span
                     className={cn(
                       "shrink-0 tabular-nums",

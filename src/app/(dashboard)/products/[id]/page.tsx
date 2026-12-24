@@ -150,7 +150,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
           icon={<TrendingUp />}
           subtitle={
             product.cost !== null
-              ? `${t("products.cost")}: ${formatDZD(product.cost, locale)}${margin !== null ? ` · ${t("analytics.skuColMargin")}: ${formatDZD(margin, locale)}${marginPct !== null ? ` (${marginPct}%)` : ""}` : ""}`
+              ? `${t("products.cost")}: ${formatDZD(product.cost, locale)}${margin !== null ? ` · ${t("analytics.skuColMargin")}: ${formatDZD(margin, locale)}${marginPct !== null ? ` (\u2066${marginPct}%\u2069)` : ""}` : ""}`
               : undefined
           }
         />

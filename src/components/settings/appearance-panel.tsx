@@ -23,31 +23,35 @@ import { Check, Monitor, Moon, Sun } from "lucide-react";
  */
 const PRESET_PREVIEW: Record<
   ThemePreset,
-  { accent: string; secondary: string; canvas: string; rail: string }
+  { accent: string; secondary: string; canvas: string; rail: string; ground: string }
 > = {
   sahel: {
-    accent: "oklch(0.74 0.16 150)",
+    accent: "oklch(0.75 0.165 155)",
     secondary: "oklch(0.78 0.15 55)",
-    canvas: "oklch(0.272 0.008 260)",
-    rail: "oklch(0.205 0.006 260)",
+    canvas: "oklch(0.240 0.010 172)",
+    rail: "oklch(0.172 0.009 172)",
+    ground: "oklch(0.145 0.008 172)",
   },
   atlas: {
-    accent: "oklch(0.77 0.122 285)",
-    secondary: "oklch(0.70 0.13 245)",
-    canvas: "oklch(0.272 0.008 260)",
-    rail: "oklch(0.205 0.006 260)",
+    accent: "oklch(0.77 0.130 280)",
+    secondary: "oklch(0.71 0.14 242)",
+    canvas: "oklch(0.240 0.016 268)",
+    rail: "oklch(0.172 0.015 268)",
+    ground: "oklch(0.145 0.014 268)",
   },
   oasis: {
-    accent: "oklch(0.74 0.125 190)",
-    secondary: "oklch(0.71 0.13 178)",
-    canvas: "oklch(0.272 0.008 260)",
-    rail: "oklch(0.205 0.006 260)",
+    accent: "oklch(0.76 0.130 192)",
+    secondary: "oklch(0.72 0.135 174)",
+    canvas: "oklch(0.240 0.015 208)",
+    rail: "oklch(0.172 0.014 208)",
+    ground: "oklch(0.145 0.013 208)",
   },
   dune: {
-    accent: "oklch(0.76 0.125 70)",
-    secondary: "oklch(0.70 0.15 350)",
-    canvas: "oklch(0.272 0.008 260)",
-    rail: "oklch(0.205 0.006 260)",
+    accent: "oklch(0.77 0.130 70)",
+    secondary: "oklch(0.71 0.15 350)",
+    canvas: "oklch(0.240 0.012 58)",
+    rail: "oklch(0.172 0.011 58)",
+    ground: "oklch(0.145 0.010 58)",
   },
 };
 
@@ -56,29 +60,41 @@ function PresetPreview({ candidate }: { candidate: ThemePreset }) {
   return (
     <span
       aria-hidden="true"
-      className="relative block h-14 w-full overflow-hidden rounded-surface border border-white/10 shadow-inner"
-      style={{ background: swatch.canvas }}
+      className="relative block h-16 w-full overflow-hidden rounded-surface border border-white/10 shadow-inner"
+      style={{
+        background: `radial-gradient(ellipse 90% 60% at 60% 0%, color-mix(in oklch, ${swatch.accent} 22%, transparent), transparent 72%), ${swatch.ground}`,
+      }}
     >
       <span
-        className="absolute inset-y-0 start-0 w-3"
+        className="absolute inset-y-0 start-0 w-3.5 border-e border-white/10"
         style={{ background: swatch.rail }}
-      />
-      <span className="absolute inset-x-5 top-3 flex items-center gap-1.5">
+      >
         <span
-          className="h-1.5 w-10 rounded-full"
+          className="mx-auto mt-2.5 block h-1 w-2 rounded-full"
           style={{ background: swatch.accent }}
         />
-        <span className="h-1.5 w-5 rounded-full bg-white/16" />
+        <span className="mx-auto mt-1.5 block h-1 w-1.5 rounded-full bg-white/20" />
+        <span className="mx-auto mt-1 block h-1 w-1.5 rounded-full bg-white/12" />
       </span>
-      <span className="absolute inset-x-5 bottom-3 grid grid-cols-3 gap-1.5">
-        <span className="h-4 rounded-control bg-white/7" />
+      <span className="absolute inset-x-5 top-2.5 flex items-center gap-1.5">
         <span
-          className="h-4 rounded-control"
-          style={{ background: `color-mix(in oklch, ${swatch.secondary} 28%, transparent)` }}
+          className="h-1.5 w-9 rounded-full"
+          style={{ background: swatch.accent }}
+        />
+        <span className="h-1.5 w-5 rounded-full bg-white/18" />
+      </span>
+      <span className="absolute inset-x-5 bottom-2.5 grid grid-cols-3 gap-1.5">
+        <span
+          className="h-5 rounded-control border border-white/10"
+          style={{ background: swatch.canvas }}
         />
         <span
-          className="h-4 rounded-control"
-          style={{ background: `color-mix(in oklch, ${swatch.accent} 24%, transparent)` }}
+          className="h-5 rounded-control border border-white/10"
+          style={{ background: `color-mix(in oklch, ${swatch.secondary} 26%, ${swatch.canvas})` }}
+        />
+        <span
+          className="h-5 rounded-control border border-white/10"
+          style={{ background: `color-mix(in oklch, ${swatch.accent} 24%, ${swatch.canvas})` }}
         />
       </span>
     </span>
@@ -115,7 +131,7 @@ export function AppearancePanel() {
                   aria-pressed={selected}
                   data-theme-mode={id}
                   className={cn(
-                    "flex min-h-12 items-center gap-3 rounded-surface border px-3.5 py-2.5 text-start text-sm font-medium",
+                    "flex min-h-11 items-center gap-2 rounded-surface border px-2.5 py-2 text-start text-sm font-medium",
                     "transition-[background-color,border-color,color,box-shadow,transform] duration-150",
                     selected
                       ? "border-primary/50 bg-primary-soft text-foreground shadow-sm"
@@ -124,15 +140,15 @@ export function AppearancePanel() {
                 >
                   <span
                     className={cn(
-                      "flex size-8 shrink-0 items-center justify-center rounded-surface border bg-card",
+                      "flex size-7 shrink-0 items-center justify-center rounded-control border bg-card",
                       selected && "border-primary/30 text-primary",
                     )}
                   >
-                    <Icon className="size-4" aria-hidden="true" />
+                    <Icon className="size-3.5" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1 truncate">{label}</span>
                   {selected ? (
-                    <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                    <Check className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                   ) : null}
                 </button>
               );
@@ -158,26 +174,33 @@ export function AppearancePanel() {
                   aria-pressed={selected}
                   data-theme-preset-option={candidate}
                   className={cn(
-                    "group overflow-hidden rounded-surface border p-2 text-start text-sm font-medium",
+                    "group relative overflow-hidden rounded-surface border p-2 text-start text-sm font-medium",
                     "transition-[background-color,border-color,color,box-shadow,transform] duration-150",
                     selected
                       ? "border-primary/55 bg-primary-soft text-foreground shadow-sm"
                       : "bg-background text-muted-foreground hover:-translate-y-px hover:border-border hover:bg-muted/35 hover:text-foreground",
                   )}
                 >
-                  <PresetPreview candidate={candidate} />
-                  <span className="mt-2 flex min-w-0 items-center gap-2 px-1 pb-0.5">
+                  <span className="relative block">
+                    <PresetPreview candidate={candidate} />
+                    {selected ? (
+                      <span
+                        className="absolute end-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs"
+                        aria-hidden="true"
+                      >
+                        <Check className="size-2.5 stroke-[3]" />
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="mt-2 flex min-w-0 items-center gap-1.5 px-0.5 pb-0.5">
                     <span
-                      className="size-2.5 shrink-0 rounded-full"
+                      className="size-2 shrink-0 rounded-full"
                       style={{ background: PRESET_PREVIEW[candidate].accent }}
                       aria-hidden="true"
                     />
-                    <span className="min-w-0 flex-1 truncate">
+                    <span className="min-w-0 flex-1 truncate text-[13px]">
                       {t(`settings.appearance.preset.${candidate}`)}
                     </span>
-                    {selected ? (
-                      <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    ) : null}
                   </span>
                 </button>
               );

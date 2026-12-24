@@ -247,8 +247,10 @@ export default async function OrderDetailPage({
         <span
           className={`font-medium tabular-nums ${factor.points > 0 ? "text-destructive" : "text-success"}`}
         >
-          {factor.points > 0 ? "+" : ""}
-          {factor.points}
+          <bdi dir="ltr">
+            {factor.points > 0 ? "+" : ""}
+            {factor.points}
+          </bdi>
         </span>
       </div>
     );
@@ -786,14 +788,32 @@ export default async function OrderDetailPage({
                 className="max-h-72 overflow-y-auto rounded-control pe-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <OrderTimeline
-                  entries={timelineEntries.map((e) => ({
-                    id: e.id,
-                    actionType: e.actionType,
-                    actor: e.actor ?? "system",
-                    payload: e.payload,
-                    status: e.status,
-                    createdAt: e.createdAt.toISOString(),
-                  }))}
+                  entries={
+                    timelineEntries.length > 0
+                      ? timelineEntries.map((e) => ({
+                          id: e.id,
+                          actionType: e.actionType,
+                          actor: e.actor ?? "system",
+                          payload: e.payload,
+                          status: e.status,
+                          createdAt: e.createdAt.toISOString(),
+                        }))
+                      : [
+                          {
+                            id: `created-${order.id}`,
+                            actionType: "create",
+                            actor:
+                              order.source === "storefront"
+                                ? "customer"
+                                : order.source === "ai_chat"
+                                  ? "ai"
+                                  : "user",
+                            payload: null,
+                            status: "applied",
+                            createdAt: order.createdAt.toISOString(),
+                          },
+                        ]
+                  }
                 />
               </div>
             </CardContent>

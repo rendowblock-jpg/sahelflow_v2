@@ -120,16 +120,12 @@ export function InboxV3Header({
   });
 
   return (
-    <div className="shrink-0 border-b bg-background/95 backdrop-blur-sm">
-      <header className="flex min-h-14 flex-wrap items-center gap-x-3 px-3.5 py-2 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          {/* The unread count lives on the queue's Unread tab (and the
-              sidebar badge, which counts the same chats); repeating it beside
-              the title made three different surfaces show a number. */}
-          <h2 className="truncate text-title-3 leading-8 tracking-tight rtl:tracking-normal">
-            {t("nav.inbox")}
-          </h2>
-        </div>
+    <div className="shrink-0 border-b border-border/75 bg-surface-1/75 backdrop-blur-md">
+      <header className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-1.5 sm:px-4 lg:flex-nowrap">
+        {/* The Topbar already displays the visible route title ("Inbox"); keep
+            the semantic section heading for screen readers so desktop avoids a
+            stacked duplicate title row above the conversation pane. */}
+        <h2 className="sr-only">{t("nav.inbox")}</h2>
 
         <InboxLinkSurface
           workspace={workspace}

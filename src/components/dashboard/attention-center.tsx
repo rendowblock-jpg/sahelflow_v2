@@ -70,7 +70,7 @@ function AttentionRow({ item, quiet }: { item: AttentionItem; quiet?: boolean })
     <Link
       href={item.href}
       data-attention-row
-      className="group flex min-h-12 items-center gap-3 px-4 py-3 outline-none transition-colors hover:bg-surface-2/40 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
+      className="group flex min-h-14 flex-1 items-center gap-3 px-4 py-3 outline-none transition-colors hover:bg-surface-2/50 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
     >
       <span
         className={cn(
@@ -117,46 +117,57 @@ export function AttentionCenter({
         aria-label={title}
         className="overflow-hidden rounded-surface border border-border bg-card text-card-foreground shadow-layer"
       >
-        <div className={cn("grid", rest.length > 0 && "md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]")}>
+        <div className={cn("grid", rest.length > 0 && "md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]")}>
           <div
             data-attention-lead
             className={cn(
-              "flex min-w-0 flex-col p-5 md:p-6",
-              rest.length > 0 && "border-b border-border/70 md:border-b-0 md:border-e",
+              "flex min-w-0 flex-col justify-between gap-3.5 bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--destructive)_8%,transparent),transparent_72%)] p-4 md:p-5",
+              rest.length > 0 && "border-b border-border/65 md:border-b-0 md:border-e",
             )}
           >
-            {eyebrow ? (
-              <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <span className="size-2 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
-                {eyebrow}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {eyebrow ? (
+                <p className="inline-flex w-fit items-center gap-2 rounded-full border border-destructive/25 bg-destructive-subtle px-2.5 py-0.5 text-xs font-medium text-destructive-ink">
+                  <span className="size-1.5 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
+                  {eyebrow}
+                </p>
+              ) : <span />}
+              <Button size="sm" asChild>
+                <Link href={lead.href}>
+                  {leadActionLabel ?? lead.label}
+                  <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <p
+                data-attention-lead-figure
+                className="text-4xl font-semibold leading-none tracking-tight text-foreground tabular-nums"
+              >
+                {lead.value}
               </p>
-            ) : null}
-            <p
-              data-attention-lead-figure
-              className="mt-2 text-4xl font-semibold leading-none tracking-tight text-foreground tabular-nums md:text-5xl"
-            >
-              {lead.value}
-            </p>
-            <p className="mt-2 text-base font-medium text-foreground">{lead.label}</p>
+              <p className="text-sm font-medium text-foreground sm:text-base">{lead.label}</p>
+            </div>
             {(() => {
               const parts = (leadBreakdown ?? []).filter((part) => part.value > 0);
               if (parts.length === 0) return null;
               return (
-                <div data-attention-breakdown className="mt-4">
-                  <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+                <div data-attention-breakdown>
+                  <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-surface-2/60" aria-hidden="true">
                     {parts.map((part) => (
                       <span
                         key={part.id}
                         data-attention-segment={part.id}
-                        className={cn("h-full min-w-1", SEGMENT[part.tone])}
+                        className={cn("h-full min-w-1 first:rounded-s-full last:rounded-e-full", SEGMENT[part.tone])}
                         style={{ flexGrow: part.value, flexBasis: 0 }}
                       />
                     ))}
                   </div>
                   <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     {parts.map((part) => (
-                      <li key={part.id}>
-                        {part.label}{" "}
+                      <li key={part.id} className="inline-flex items-center gap-1.5">
+                        <span className={cn("size-2 shrink-0 rounded-full", SEGMENT[part.tone])} aria-hidden="true" />
+                        <span>{part.label}</span>
                         <b className="font-semibold tabular-nums text-foreground">{part.value}</b>
                       </li>
                     ))}
@@ -164,17 +175,9 @@ export function AttentionCenter({
                 </div>
               );
             })()}
-            <div className="mt-5 flex">
-              <Button asChild>
-                <Link href={lead.href}>
-                  {leadActionLabel ?? lead.label}
-                  <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
           </div>
           {rest.length > 0 ? (
-            <div className="min-w-0 divide-y divide-border/70">
+            <div className="flex min-w-0 flex-col divide-y divide-border/60">
               {rest.map((item) => (
                 <AttentionRow key={item.id} item={item} quiet />
               ))}

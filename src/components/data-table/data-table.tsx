@@ -315,13 +315,13 @@ export function DataTable<TData>({
       ) : (
         <div
           className={cn(
-            "overflow-hidden rounded-surface border border-border/80 bg-card transition-opacity duration-150",
+            "overflow-hidden rounded-surface border border-border/80 bg-card shadow-layer transition-opacity duration-150",
             refreshing && "opacity-60",
           )}
         >
           <div className="relative overflow-x-auto">
             <table className="w-full" aria-busy={isLoading}>
-              <thead className="sticky top-0 z-10 border-b border-border/75 bg-surface-2/60 dark:bg-surface-2/50">
+              <thead className="sticky top-0 z-10 border-b border-border/75 bg-surface-2/70 dark:bg-surface-2/60">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id} className="text-start">
                     {headerGroup.headers.map((header) => {
@@ -395,7 +395,7 @@ export function DataTable<TData>({
                   </tr>
                 ))}
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody className="divide-y divide-border/50">
                 {isLoading ? (
                   Array.from({ length: skeletonRows }).map((_, rowIndex) => (
                     <tr key={`skeleton-${rowIndex}`}>

@@ -50,7 +50,13 @@ export function CustomerDetailHeader({
     <PageHeader
       title={label}
       description={
-        <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          {risk ? (
+            <Badge variant={risk.variant}>
+              <AlertTriangle className="size-3.5" aria-hidden="true" />
+              {risk.label} · {risk.score}
+            </Badge>
+          ) : null}
           {phone ? (
             <a
               href={`tel:${phone}`}
@@ -101,12 +107,6 @@ export function CustomerDetailHeader({
             <OfflineWriteGate>
               <CustomerEditButton customer={edit} />
             </OfflineWriteGate>
-          ) : null}
-          {risk ? (
-            <Badge variant={risk.variant}>
-              <AlertTriangle className="size-3.5" aria-hidden="true" />
-              {risk.label} · {risk.score}
-            </Badge>
           ) : null}
           {blacklist ? (
             <OfflineWriteGate>

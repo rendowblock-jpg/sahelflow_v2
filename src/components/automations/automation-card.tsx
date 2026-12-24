@@ -50,7 +50,7 @@ export function AutomationCard({ data, canManage, order = 0 }: { data: Automatio
       data-automation-card={data.id}
       style={{ ["--sf-i" as string]: Math.min(order, 8) }}
       className={cn(
-        "sf-node-in group relative flex flex-col rounded-surface border bg-card transition-[border-color,box-shadow] hover:border-primary/30 hover:shadow-(--elevation-2)",
+        "sf-node-in group relative flex flex-col overflow-hidden rounded-surface border border-border/80 bg-card shadow-layer transition-[border-color,box-shadow] hover:border-primary/35 hover:shadow-(--elevation-2)",
         data.repairRequired && "border-destructive/40",
       )}
     >
@@ -64,15 +64,15 @@ export function AutomationCard({ data, canManage, order = 0 }: { data: Automatio
           <TriggerGlyph trigger={data.trigger} className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-body font-semibold leading-6 max-sm:[&_a]:min-h-10 max-sm:[&_a]:leading-10">
+          <h2 className="line-clamp-2 text-body font-semibold leading-snug max-sm:[&_a]:min-h-10 max-sm:[&_a]:leading-10">
             {canManage ? (
               // A block with a 24px floor: an inline link is only as tall as its
               // font box, which is under the WCAG 2.5.8 minimum target.
-              <Link href={href} data-automation-edit={data.id} className="block min-h-6 truncate outline-none after:absolute after:inset-0 after:rounded-surface focus-visible:underline">
-                <span dir="auto"><UserText text={data.name} /></span>
+              <Link href={href} data-automation-edit={data.id} className="block min-h-6 outline-none after:absolute after:inset-0 after:rounded-surface focus-visible:underline">
+                <bdi dir="auto"><UserText text={data.name} /></bdi>
               </Link>
             ) : (
-              <span dir="auto"><UserText text={data.name} /></span>
+              <bdi dir="auto"><UserText text={data.name} /></bdi>
             )}
           </h2>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
@@ -118,7 +118,8 @@ export function AutomationCard({ data, canManage, order = 0 }: { data: Automatio
       ) : null}
 
       {data.repairRequired ? (
-        <p className="mx-4 mb-3 rounded-control bg-destructive-subtle px-3 py-2 text-caption leading-5 text-muted-foreground">
+        <p className="mx-4 mb-3 flex items-start gap-2 rounded-control border border-border/70 bg-muted/30 px-3 py-2 text-caption leading-5 text-muted-foreground">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive" aria-hidden="true" />
           {c("workspace.repairHint")}
         </p>
       ) : null}
@@ -144,7 +145,14 @@ export function AutomationCard({ data, canManage, order = 0 }: { data: Automatio
         ) : null}
       </div>
 
-      <dl className="mt-auto grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-end gap-x-5 border-t px-4 py-3">
+      <dl
+        className={cn(
+          "mt-auto grid items-end gap-x-4 border-t border-border/65 bg-surface-2/25 px-4 py-3",
+          hasTrend
+            ? "grid-cols-[auto_auto_minmax(0,1fr)_auto]"
+            : "grid-cols-[auto_auto_minmax(0,1fr)]",
+        )}
+      >
         <div>
           <dt className="text-caption text-muted-foreground">{c("workspace.runs30d")}</dt>
           <dd className="text-body font-semibold tabular-nums">{data.stats.runs}</dd>
@@ -169,9 +177,11 @@ export function AutomationCard({ data, canManage, order = 0 }: { data: Automatio
             </span>
           </dd>
         </div>
-        <div className="w-20" aria-hidden="true">
-          {hasTrend ? <Sparkline data={data.stats.trend} height={24} zeroBaseline /> : null}
-        </div>
+        {hasTrend ? (
+          <div className="w-20" aria-hidden="true">
+            <Sparkline data={data.stats.trend} height={24} zeroBaseline />
+          </div>
+        ) : null}
       </dl>
     </article>
   );

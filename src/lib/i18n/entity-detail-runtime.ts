@@ -108,20 +108,20 @@ const translations: Record<Locale, Record<string, string>> = {
     "productStock.by.system": "SahelFlow",
   },
   ar: {
-    "customerRisk.engine.label": "محرك مخاطر الطلبيات (0-100)",
+    "customerRisk.engine.label": "محرك مخاطر الطلبيات (⁦0-100⁩)",
     "customerRisk.engine.scaleHint":
-      "0-100 · العتبات {{low}} / {{medium}} / {{high}}",
+      "⁦0-100⁩ · العتبات {{low}} / {{medium}} / {{high}}",
     "customerRisk.engine.latestOrder": "تم التقييم على آخر طلبية",
     "customerRisk.engine.noOrders": "لا توجد طلبيات لتقييمها بعد",
     "customerRisk.engine.unavailable": "تعذّر تقييم آخر طلبية",
     "customerRisk.engine.meterAria": "درجة مخاطر الطلبية {{score}} من 100",
     "customerRisk.signals.label": "درجة إشارات العميل",
     "customerRisk.signals.scaleHint":
-      "مؤشر 0-10 · متوسط ≥ {{medium}} · مرتفع ≥ {{high}}",
+      "مؤشر ⁦0-10⁩ · متوسط ≥ {{medium}} · مرتفع ≥ {{high}}",
     "customerRisk.signals.noScore": "لا توجد درجة إشارات مسجلة",
     "customerRisk.signals.meterAria": "درجة إشارات العميل {{score}} من 10",
     "customerRisk.disagreeNote":
-      "تستخدم هاتان الدرستان مقياسين مختلفين وقد تختلفان — يقيّم المحرك آخر طلبية، بينما درجة الإشارات مؤشر منفصل للعميل. اعتبر تحذير أيٍّ منهما سببًا للتحقق.",
+      "تستخدم هاتان الدرجتان مقياسين مختلفين وقد تختلفان — يقيّم المحرك آخر طلبية، بينما درجة الإشارات مؤشر منفصل للعميل. اعتبر تحذير أيٍّ منهما سببًا للتحقق.",
     "productStock.historyTitle": "سجل المخزون",
     "productStock.noHistory": "لا توجد تعديلات يدوية أو بالذكاء الاصطناعي بعد",
     "productStock.coverageNote":

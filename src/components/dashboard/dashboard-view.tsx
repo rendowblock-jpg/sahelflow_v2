@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, AlertTriangle, ArrowRight, Banknote, LockKeyhole, MessageSquare, Package, ShieldCheck, ShoppingCart, TrendingDown, Truck, Users } from "lucide-react";
+import { Activity, AlertTriangle, ArrowRight, Banknote, LockKeyhole, MessageSquare, Package, Plus, ShieldCheck, ShoppingCart, TrendingDown, Truck, Users } from "lucide-react";
 import { AttentionCenter, type AttentionItem } from "@/components/dashboard/attention-center";
 import { FirstRunPanel } from "@/components/dashboard/first-run-panel";
 import { resolveFirstRun } from "@/components/dashboard/first-run-state";
@@ -187,36 +187,32 @@ export function DashboardView({
       <PageHeader
         title={<span suppressHydrationWarning>{greeting}</span>}
         description={t("dashboard.activityOverview")}
+        actions={
+          fieldAccess.orders || fieldAccess.conversations ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {fieldAccess.conversations ? (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/inbox">
+                    <MessageSquare className="size-3.5" aria-hidden="true" />
+                    {t("nav.inbox")}
+                  </Link>
+                </Button>
+              ) : null}
+              {fieldAccess.orders ? (
+                <Button size="sm" asChild>
+                  <Link href="/orders?create=1">
+                    <Plus className="size-3.5" aria-hidden="true" />
+                    {t("orders.newOrder")}
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
+          ) : undefined
+        }
       />
 
-      {/* The work ranks above the analytics: what waits for the seller comes first (item 1, 5 Nov 2026). */}
-      {hasAttentionAuthority ? (
-        <AttentionCenter
-          title={t("dashboard.filterAlerts")}
-          items={attentionItems}
-          allClearLabel={t("confirmationQueue.allCaughtUp")}
-          leadId="confirmation-stale"
-          leadActionLabel={t("nav.confirmationQueue")}
-          eyebrow={t("dashboard.attention.eyebrow")}
-          {...(fieldAccess.orders && staleAges
-            ? {
-                leadBreakdown: [
-                  { id: "mid", label: t("dashboard.attention.age.mid"), value: staleAges.from2to6h, tone: "muted" as const },
-                  { id: "late", label: t("dashboard.attention.age.late"), value: staleAges.from6to24h, tone: "warning" as const },
-                  { id: "oldest", label: t("dashboard.attention.age.oldest"), value: staleAges.over24h, tone: "danger" as const },
-                ],
-              }
-            : {})}
-        />
-      ) : (
-        <StateSurface
-          icon={LockKeyhole}
-          title={t("error.forbidden")}
-          tone="info"
-          size="inline"
-        />
-      )}
-
+      {/* Executive pulse first: today's four headline KPIs sit right at the top
+          so the seller reads business velocity in half a second. */}
       <div className="card-grid-4">
         <StatCard
           label={t("dashboard.todaysOrders")}
@@ -245,6 +241,7 @@ export function DashboardView({
               : formatDZD(stats.revenueToday, locale)
           }
           icon={<Banknote />}
+          tone="accent"
           trend={stats.revenueTrend ?? undefined}
           trendDirectionOnly={false}
           trendLabel={t("dashboard.vsYesterday")}
@@ -290,6 +287,7 @@ export function DashboardView({
               : "—"
           }
           icon={<Truck />}
+          tone={delivery && delivery.deliveryRate >= 70 ? "success" : "neutral"}
           href="/deliveries"
           hrefLabel={t("nav.delivery")}
           subtitle={
@@ -302,12 +300,40 @@ export function DashboardView({
         />
       </div>
 
+      {/* Urgent work & operational exception queue directly below the daily KPIs. */}
+      {hasAttentionAuthority ? (
+        <AttentionCenter
+          title={t("dashboard.filterAlerts")}
+          items={attentionItems}
+          allClearLabel={t("confirmationQueue.allCaughtUp")}
+          leadId="confirmation-stale"
+          leadActionLabel={t("nav.confirmationQueue")}
+          eyebrow={t("dashboard.attention.eyebrow")}
+          {...(fieldAccess.orders && staleAges
+            ? {
+                leadBreakdown: [
+                  { id: "mid", label: t("dashboard.attention.age.mid"), value: staleAges.from2to6h, tone: "muted" as const },
+                  { id: "late", label: t("dashboard.attention.age.late"), value: staleAges.from6to24h, tone: "warning" as const },
+                  { id: "oldest", label: t("dashboard.attention.age.oldest"), value: staleAges.over24h, tone: "danger" as const },
+                ],
+              }
+            : {})}
+        />
+      ) : (
+        <StateSurface
+          icon={LockKeyhole}
+          title={t("error.forbidden")}
+          tone="info"
+          size="inline"
+        />
+      )}
+
       {profitability &&
       (profitability.recognizedOrderCount > 0 ||
         profitability.operatingExpenses > 0) ? (
         <section
           data-dashboard-profit-clarity="true"
-          className="overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground"
+          className="overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground shadow-layer"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -333,53 +359,59 @@ export function DashboardView({
             </Button>
           </div>
           <div className="grid grid-cols-2 gap-px bg-border/60 sm:grid-cols-5">
-            <div className="bg-card px-4 py-3">
-              <p className="text-xs text-muted-foreground">
+            <div className="bg-card px-4 py-3.5">
+              <p className="text-xs font-medium text-muted-foreground">
                 {t("dashboard.profitClarity.netRevenue")}
               </p>
-              <p className="mt-1 text-base font-semibold tabular-nums text-foreground" data-money>
+              <p className="mt-1 text-lg font-semibold tabular-nums text-foreground" data-money>
                 {formatDZD(profitability.netRevenue, locale)}
               </p>
             </div>
-            <div className="bg-card px-4 py-3">
+            <div className="bg-card px-4 py-3.5">
               <p className="text-xs text-muted-foreground">
                 {t("dashboard.profitClarity.cogs")}
               </p>
-              <p className="mt-1 text-base font-semibold tabular-nums text-foreground" data-money>
-                −{formatDZD(profitability.cogs, locale)}
+              <p className="mt-1 text-base font-medium tabular-nums text-muted-foreground" data-money>
+                {profitability.cogs > 0
+                  ? formatDZD(-profitability.cogs, locale)
+                  : formatDZD(0, locale)}
               </p>
             </div>
-            <div className="bg-card px-4 py-3">
+            <div className="bg-card px-4 py-3.5">
               <p className="text-xs text-muted-foreground">
                 {t("dashboard.profitClarity.courierFees")}
               </p>
-              <p className="mt-1 text-base font-semibold tabular-nums text-foreground" data-money>
-                −{formatDZD(profitability.courierFees, locale)}
+              <p className="mt-1 text-base font-medium tabular-nums text-muted-foreground" data-money>
+                {profitability.courierFees > 0
+                  ? formatDZD(-profitability.courierFees, locale)
+                  : formatDZD(0, locale)}
               </p>
             </div>
-            <div className="bg-card px-4 py-3">
+            <div className="bg-card px-4 py-3.5">
               <p className="text-xs text-muted-foreground">
                 {t("dashboard.profitClarity.operatingExpenses")}
               </p>
-              <p className="mt-1 text-base font-semibold tabular-nums text-foreground" data-money>
-                −{formatDZD(profitability.operatingExpenses, locale)}
+              <p className="mt-1 text-base font-medium tabular-nums text-muted-foreground" data-money>
+                {profitability.operatingExpenses > 0
+                  ? formatDZD(-profitability.operatingExpenses, locale)
+                  : formatDZD(0, locale)}
               </p>
             </div>
             <div
               className={
                 profitability.netProfit >= 0
-                  ? "col-span-2 bg-success-subtle/60 px-4 py-3 sm:col-span-1"
-                  : "col-span-2 bg-destructive-subtle/60 px-4 py-3 sm:col-span-1"
+                  ? "col-span-2 bg-success-soft/60 px-4 py-3.5 sm:col-span-1"
+                  : "col-span-2 bg-destructive-soft/60 px-4 py-3.5 sm:col-span-1"
               }
             >
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs font-medium text-muted-foreground">
                 {t("dashboard.profitClarity.netProfit")}
               </p>
               <p
                 className={
                   profitability.netProfit >= 0
-                    ? "mt-1 text-base font-bold tabular-nums text-success-ink"
-                    : "mt-1 text-base font-bold tabular-nums text-destructive-ink"
+                    ? "mt-1 text-lg font-bold tabular-nums text-success-ink"
+                    : "mt-1 text-lg font-bold tabular-nums text-destructive-ink"
                 }
                 data-money
               >
@@ -413,7 +445,7 @@ export function DashboardView({
         data-dashboard-operational-grid="true"
         className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"
       >
-        <section className="min-w-0 overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground">
+        <section className="min-w-0 overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground shadow-layer">
           <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
             <h2 className="text-sm font-semibold">
               {t("dashboard.recentOrders")}
@@ -464,14 +496,14 @@ export function DashboardView({
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span
-                        className="shrink-0 font-mono text-sm font-medium"
+                        className="shrink-0 rounded-control border border-border/60 bg-surface-2/55 px-2 py-0.5 font-mono text-xs font-semibold text-foreground"
                         data-order-number
                       >
                         {order.orderNumber}
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">
-                          {order.customerName ?? "—"}
+                          <bdi dir="auto">{order.customerName ?? "—"}</bdi>
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {itemLabel}
@@ -512,7 +544,7 @@ export function DashboardView({
         </section>
 
         <div className="grid min-w-0 gap-3">
-          <section className="overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground">
+          <section className="overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground shadow-layer">
             <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
               <h2 className="text-sm font-semibold">{t("nav.delivery")}</h2>
               {fieldAccess.deliveries ? (
@@ -573,7 +605,7 @@ export function DashboardView({
           {fieldAccess.risk && riskReport ? (
             <section
               data-dashboard-risk-watch="true"
-              className="overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground"
+              className="overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground shadow-layer"
             >
               <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-3">
                 <div className="min-w-0">

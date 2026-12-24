@@ -4,6 +4,7 @@ import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction
 import { ArrowLeft, Mail, PanelRight, Search, Sparkles, User } from "lucide-react";
 
 import { ArabicRuns } from "@/components/inbox/arabic-runs";
+import { inboxAvatarToneClass } from "@/components/inbox/inbox-avatar-tone";
 import {
   inboxChatInitial,
   inboxChatPhone,
@@ -40,6 +41,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useInboxWorkspace } from "@/hooks/use-inbox-workspace";
 import { formatInboxAge } from "@/lib/inbox-age";
+import { cn } from "@/lib/utils";
 
 /** "Active …" hint appears only after the thread has been idle this long. */
 const LAST_ACTIVE_MIN_IDLE_MS = 5 * 60_000;
@@ -150,7 +152,7 @@ export function InboxThreadHeader({
   const title = inboxChatTitleParts(activeChat, locale);
   const phoneLine = inboxChatPhone(activeChat, locale);
   return (
-    <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border/60 bg-background/95 px-3 py-2 sm:px-4">
+    <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border/75 bg-surface-1/80 px-3 py-2 backdrop-blur-md sm:px-4">
       <div className="flex min-w-0 items-center gap-2.5">
         {isMobile ? (
           <Button
@@ -168,8 +170,13 @@ export function InboxThreadHeader({
           </Button>
         ) : null}
 
-        <Avatar className="size-9 border border-border/70 bg-background max-[480px]:hidden">
-          <AvatarFallback className="bg-primary-soft text-[13px] font-semibold text-primary-ink">
+        <Avatar className="size-9 max-[480px]:hidden">
+          <AvatarFallback
+            className={cn(
+              "border text-[13px] font-semibold",
+              inboxAvatarToneClass(activeChat.conversationId || title.text),
+            )}
+          >
             {inboxChatInitial(activeChat, locale) ?? (
               <User className="size-4" aria-hidden="true" />
             )}
@@ -304,7 +311,7 @@ export function InboxThreadHeader({
           role="toolbar"
           aria-label={copy("threadActions")}
           data-inbox-thread-actions="true"
-          className="flex items-center gap-0.5 rounded-control bg-muted/50 p-0.5"
+          className="flex items-center gap-0.5 rounded-control border border-border/60 bg-surface-2/60 p-0.5"
         >
         <Tooltip>
           <TooltipTrigger asChild>
