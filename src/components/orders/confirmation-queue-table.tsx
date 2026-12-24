@@ -397,18 +397,20 @@ export function ConfirmationQueueTable({
   const rowsById = new Map(queue.map((row) => [row.id, row]));
   const bulkBusyWithRow = bulkBusy || actingOrderId !== null;
 
-  shortcutContextRef.current = {
-    queue,
-    activeOrder,
-    online,
-    bulkBusyWithRow,
-    rejectOrderId,
-    bulkRejectIds,
-    canOpenDetail,
-    locale,
-    t,
-    handleDecision: (order, decision) => handleDecision(order, decision),
-  };
+  useEffect(() => {
+    shortcutContextRef.current = {
+      queue,
+      activeOrder,
+      online,
+      bulkBusyWithRow,
+      rejectOrderId,
+      bulkRejectIds,
+      canOpenDetail,
+      locale,
+      t,
+      handleDecision: (order, decision) => handleDecision(order, decision),
+    };
+  });
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

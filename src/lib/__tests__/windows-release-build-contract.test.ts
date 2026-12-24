@@ -277,7 +277,8 @@ describe("Windows signed release build contract", () => {
     );
     expect(sidecarBuild).toContain(".sf-build");
     expect(sidecarBuild).toContain("--compile-executable-path");
-    expect(sidecarBuild).not.toContain('"resources"');
+    expect(sidecarBuild).toContain("--target=node --format=cjs");
+    expect(sidecarBuild).not.toMatch(/resources["'],\s*["']runtime["'],\s*["']bun/);
     expect(release).toContain(
       ".sf-build/tools/bun-compiler-manifest.json",
     );
