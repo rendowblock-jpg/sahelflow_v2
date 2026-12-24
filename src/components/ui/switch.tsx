@@ -17,7 +17,7 @@ function Switch({
       data-slot="switch"
       data-size={size}
       className={cn(
-        "peer group/switch inline-flex shrink-0 items-center rounded-full border border-transparent transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-5 data-[size=default]:w-9 data-[size=sm]:h-4 data-[size=sm]:w-7 max-sm:data-[size=default]:h-10 max-sm:data-[size=default]:w-12 max-sm:data-[size=default]:border-y-[10px] max-sm:data-[size=sm]:h-10 max-sm:data-[size=sm]:w-11 max-sm:data-[size=sm]:border-y-[12px] max-sm:border-x-[6px] max-sm:border-transparent max-sm:bg-clip-padding max-sm:shadow-none data-[state=checked]:bg-primary data-[state=unchecked]:bg-input dark:data-[state=unchecked]:bg-input/80",
+        "peer group/switch inline-flex shrink-0 items-center rounded-full border border-transparent bg-clip-padding transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 min-h-6 data-[size=default]:h-6 data-[size=default]:w-9 data-[size=default]:border-y-[2px] data-[size=sm]:h-6 data-[size=sm]:w-7 data-[size=sm]:border-y-[4px] max-sm:data-[size=default]:h-10 max-sm:data-[size=default]:w-12 max-sm:data-[size=default]:border-y-[10px] max-sm:data-[size=sm]:h-10 max-sm:data-[size=sm]:w-11 max-sm:data-[size=sm]:border-y-[12px] max-sm:border-x-[6px] max-sm:border-transparent max-sm:bg-clip-padding max-sm:shadow-none data-[state=checked]:bg-primary data-[state=unchecked]:bg-input dark:data-[state=unchecked]:bg-input/80",
         className
       )}
       {...props}

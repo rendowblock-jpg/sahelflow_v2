@@ -113,6 +113,7 @@ function alignClass(align: MarkdownTableAlign): string | undefined {
 }
 
 function CodeBlock({ language, code }: { language?: string | null; code: string }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const copyCode = async () => {
     try {
@@ -130,12 +131,12 @@ function CodeBlock({ language, code }: { language?: string | null; code: string 
           data-ai-code-language={language || undefined}
           className="font-mono text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
         >
-          {language || "code"}
+          {language || ""}
         </span>
         <button
           type="button"
           onClick={() => void copyCode()}
-          aria-label="Copy code"
+          aria-label={copied ? t("common.copied") : t("common.copy")}
           className="inline-flex size-6 items-center justify-center rounded-control text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           {copied ? (

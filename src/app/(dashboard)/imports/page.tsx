@@ -93,30 +93,36 @@ export default async function ImportsPage() {
             ) : null}
           </TabsList>
           {canImportOrders ? (
-            <TabsContent value="orders" id="import-orders" className="mt-0 scroll-mt-24">
-              <ImportPanel
-                entity="orders"
-                title={t("nav.orders")}
-                description={t("imports.importOrdersDesc")}
-              />
+            <TabsContent value="orders" className="mt-0">
+              <div id="import-orders" className="scroll-mt-24">
+                <ImportPanel
+                  entity="orders"
+                  title={t("nav.orders")}
+                  description={t("imports.importOrdersDesc")}
+                />
+              </div>
             </TabsContent>
           ) : null}
           {canImportProducts ? (
-            <TabsContent value="products" id="import-products" className="mt-0 scroll-mt-24">
-              <ImportPanel
-                entity="products"
-                title={t("imports.importProducts")}
-                description={t("imports.importProductsDesc")}
-              />
+            <TabsContent value="products" className="mt-0">
+              <div id="import-products" className="scroll-mt-24">
+                <ImportPanel
+                  entity="products"
+                  title={t("imports.importProducts")}
+                  description={t("imports.importProductsDesc")}
+                />
+              </div>
             </TabsContent>
           ) : null}
           {canImportCustomers ? (
-            <TabsContent value="customers" id="import-customers" className="mt-0 scroll-mt-24">
-              <ImportPanel
-                entity="customers"
-                title={t("imports.importCustomers")}
-                description={t("imports.importCustomersDesc")}
-              />
+            <TabsContent value="customers" className="mt-0">
+              <div id="import-customers" className="scroll-mt-24">
+                <ImportPanel
+                  entity="customers"
+                  title={t("imports.importCustomers")}
+                  description={t("imports.importCustomersDesc")}
+                />
+              </div>
             </TabsContent>
           ) : null}
         </Tabs>

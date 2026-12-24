@@ -273,7 +273,7 @@ export default async function CustomerDetailPage({ params }: PageProps) {
             <Card className={stats ? "lg:col-span-2" : "lg:col-span-3"}>
               <CardHeader>
                 <CardTitle className="text-base">
-                  {t("customers.address")} &amp; {t("publicForm.notes")}
+                  {`${t("customers.address")} · ${t("publicForm.notes")}`}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
