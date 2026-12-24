@@ -258,8 +258,8 @@ test.describe.serial("Inbox operational workspace evidence", () => {
     ]);
     expect(queueBox).not.toBeNull();
     expect(threadBox).not.toBeNull();
-    expect(queueBox!.width).toBeGreaterThanOrEqual(310);
-    expect(queueBox!.width).toBeLessThanOrEqual(330);
+    expect(queueBox!.width).toBeGreaterThanOrEqual(340);
+    expect(queueBox!.width).toBeLessThanOrEqual(365);
     expect(threadBox!.width).toBeGreaterThan(queueBox!.width * 2);
 
     const transport = await page.evaluate(async () => {

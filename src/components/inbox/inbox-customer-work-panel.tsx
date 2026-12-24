@@ -30,6 +30,7 @@ import { useI18n } from "@/hooks/use-i18n";
 import { getInboxWorkspaceCopy } from "@/lib/i18n/inbox-workspace";
 import { cn, formatDZD } from "@/lib/utils";
 import { displayContactName } from "@/lib/validation/phone";
+import { displayWilaya } from "@/lib/wilaya-display";
 
 type ContextResponse = {
   customer: {
@@ -157,27 +158,24 @@ export function InboxCustomerWorkPanel({
   const location = useMemo(() => {
     const customer = context?.customer;
     if (!customer) return null;
-    return [customer.commune, customer.wilaya].filter(Boolean).join(", ") || null;
-  }, [context?.customer]);
+    const wilaya = customer.wilaya ? displayWilaya(customer.wilaya, locale) : null;
+    return [customer.commune, wilaya].filter(Boolean).join(" · ") || null;
+  }, [context?.customer, locale]);
 
   return (
     <div data-inbox-context="true" className="flex h-full min-h-0 flex-col bg-background">
-      <div className="border-b px-4 py-3.5">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+      <div className="shrink-0 border-b border-border/70 bg-background px-4 py-3.5 pe-12">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground rtl:tracking-normal">
           {copy("conversationContext")}
         </p>
-        <p
-          dir={title.kind === "name" ? "auto" : locale === "ar" ? "rtl" : "ltr"}
-          className="mt-1 truncate text-sm font-semibold"
-        >
-          {title.text}
+        <p className="mt-1 truncate text-sm font-semibold">
+          <bdi dir={title.kind === "name" ? "auto" : locale === "ar" ? "rtl" : "ltr"}>
+            {title.text}
+          </bdi>
         </p>
         {phoneLine && title.kind !== "phone" ? (
-          <p
-            dir="ltr"
-            className="mt-0.5 truncate text-xs tabular-nums text-muted-foreground"
-          >
-            {phoneLine}
+          <p className="mt-0.5 truncate text-xs tabular-nums text-muted-foreground">
+            <bdi dir="ltr">{phoneLine}</bdi>
           </p>
         ) : null}
       </div>

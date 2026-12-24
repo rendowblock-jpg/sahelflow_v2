@@ -601,9 +601,71 @@ async function main() {
 
   // ─── Automations (3) ──────────────────────────────────────────────────────
   const AUTOMATIONS = [
-    { name: "Confirmation automatique", trigger: "order_created", action: "auto_confirm", isActive: true, runCount: 45, lastRunAt: daysAgo(0) },
-    { name: "Notification stock faible", trigger: "low_stock", action: "notify_seller", isActive: true, runCount: 8, lastRunAt: daysAgo(1) },
-    { name: "Relance client absent", trigger: "delivery_failed", action: "call_customer", isActive: false, runCount: 3, lastRunAt: daysAgo(5) },
+    {
+      name: "Marquer les commandes à forte valeur",
+      trigger: "order.created",
+      action: "tag_customer",
+      conditions: JSON.stringify({
+        all: [{ field: "totalPrice", operator: "greater_than", value: 7000 }],
+      }),
+      config: JSON.stringify({
+        noteText: "Commande COD à forte valeur {{orderNumber}} — {{totalPrice}} DZD",
+      }),
+      steps: JSON.stringify([
+        {
+          action: "tag_customer",
+          onFailure: "stop",
+          config: {
+            noteText: "Commande COD à forte valeur {{orderNumber}} — {{totalPrice}} DZD",
+          },
+        },
+      ]),
+      isActive: true,
+      runCount: 45,
+      lastRunAt: daysAgo(0),
+    },
+    {
+      name: "Suivi d’expédition WhatsApp",
+      trigger: "order.shipped",
+      action: "send_whatsapp",
+      conditions: null,
+      config: JSON.stringify({
+        messageTemplate: "Votre commande {{orderNumber}} a été expédiée et est en route.",
+      }),
+      steps: JSON.stringify([
+        {
+          action: "send_whatsapp",
+          onFailure: "stop",
+          config: {
+            messageTemplate: "Votre commande {{orderNumber}} a été expédiée et est en route.",
+          },
+        },
+      ]),
+      isActive: true,
+      runCount: 18,
+      lastRunAt: daysAgo(1),
+    },
+    {
+      name: "Remerciement après livraison",
+      trigger: "order.delivered",
+      action: "send_whatsapp",
+      conditions: null,
+      config: JSON.stringify({
+        messageTemplate: "Merci pour votre confiance ! Nous espérons que votre commande {{orderNumber}} vous satisfait.",
+      }),
+      steps: JSON.stringify([
+        {
+          action: "send_whatsapp",
+          onFailure: "stop",
+          config: {
+            messageTemplate: "Merci pour votre confiance ! Nous espérons que votre commande {{orderNumber}} vous satisfait.",
+          },
+        },
+      ]),
+      isActive: false,
+      runCount: 9,
+      lastRunAt: daysAgo(5),
+    },
   ];
   for (const a of AUTOMATIONS) {
     await prisma.automation.create({ data: a });

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Banknote, CreditCard, Truck, User } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { cn, formatDZD, type SupportedLocale } from "@/lib/utils";
@@ -56,8 +57,13 @@ function providerLabel(provider: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-function CellLabel({ children }: { children: ReactNode }) {
-  return <p className="text-xs font-medium text-muted-foreground">{children}</p>;
+function CellLabel({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
+  return (
+    <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+      {icon}
+      <span>{children}</span>
+    </p>
+  );
 }
 
 export function OrderSummaryStrip({
@@ -83,19 +89,21 @@ export function OrderSummaryStrip({
   const collect = !NO_COLLECTION_STATUSES.has(status) && !(codState && NOTHING_TO_COLLECT.has(codState));
   const paymentLabel = stateLabel(t, codState) ?? t("orders.detail.summary.codPlain");
   const deliveryLabel = stateLabel(t, deliveryState) ?? stateLabel(t, delivery?.status);
-  const cell = "min-w-0 bg-card p-4";
+  const cell = "min-w-0 bg-card p-4 sm:px-5";
 
   return (
     <Card
-      className={cn("gap-0 overflow-hidden border-foreground/20 py-0", className)}
+      className={cn("gap-0 overflow-hidden border-border/80 py-0", className)}
       data-testid="order-summary-strip"
     >
       <div
         data-testid="order-summary-grid"
-        className="grid grid-cols-2 gap-px bg-border xl:grid-cols-4"
+        className="grid grid-cols-2 gap-px bg-border/65 xl:grid-cols-4"
       >
         <div data-testid="order-summary-total" className={cell}>
-          <CellLabel>{t("orders.detail.summary.total")}</CellLabel>
+          <CellLabel icon={<Banknote className="size-3.5 shrink-0" aria-hidden="true" />}>
+            {t("orders.detail.summary.total")}
+          </CellLabel>
           <p className="mt-1 break-words text-2xl font-semibold leading-tight tabular-nums max-sm:text-xl">
             {formatDZD(totalPrice, locale)}
           </p>
@@ -112,7 +120,9 @@ export function OrderSummaryStrip({
         </div>
 
         <div data-testid="order-summary-customer" className={cell}>
-          <CellLabel>{t("orders.detail.summary.customer")}</CellLabel>
+          <CellLabel icon={<User className="size-3.5 shrink-0" aria-hidden="true" />}>
+            {t("orders.detail.summary.customer")}
+          </CellLabel>
           {customerName ? (
             <p
               className="mt-1 line-clamp-2 break-words text-base font-semibold leading-snug"
@@ -140,7 +150,9 @@ export function OrderSummaryStrip({
         </div>
 
         <div data-testid="order-summary-payment" className={cell}>
-          <CellLabel>{t("orders.detail.summary.payment")}</CellLabel>
+          <CellLabel icon={<CreditCard className="size-3.5 shrink-0" aria-hidden="true" />}>
+            {t("orders.detail.summary.payment")}
+          </CellLabel>
           <p className="mt-1 text-base font-semibold leading-snug">{paymentLabel}</p>
           {collect ? (
             <p className="mt-1 text-sm text-muted-foreground">
@@ -153,7 +165,9 @@ export function OrderSummaryStrip({
         </div>
 
         <div data-testid="order-summary-delivery" className={cell}>
-          <CellLabel>{t("orders.detail.summary.delivery")}</CellLabel>
+          <CellLabel icon={<Truck className="size-3.5 shrink-0" aria-hidden="true" />}>
+            {t("orders.detail.summary.delivery")}
+          </CellLabel>
           {delivery ? (
             <>
               <p className="mt-1 break-words text-base font-semibold leading-snug">
@@ -179,7 +193,7 @@ export function OrderSummaryStrip({
         </div>
       </div>
       {children ? (
-        <div data-testid="order-summary-lifecycle" className="space-y-4 border-t bg-card p-4">
+        <div data-testid="order-summary-lifecycle" className="space-y-4 border-t border-border/70 bg-card p-4 sm:px-5">
           {children}
         </div>
       ) : null}

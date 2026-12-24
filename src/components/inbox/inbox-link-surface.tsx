@@ -115,12 +115,14 @@ export function InboxLinkSurface({
           className={styles.banner}
         >
           <SignalShape shape={link.shape} />
-          <p className="min-w-0 flex-1 font-medium">{t(reasonKey)}</p>
-          {link.savedOnDevice ? (
-            <p className="basis-full text-muted-foreground">
-              {t("inbox.list.link.saved")}
-            </p>
-          ) : null}
+          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 lg:flex-nowrap">
+            <p className="truncate font-medium text-foreground">{t(reasonKey)}</p>
+            {link.savedOnDevice ? (
+              <p className="truncate text-caption text-muted-foreground">
+                {t("inbox.list.link.saved")}
+              </p>
+            ) : null}
+          </div>
           {link.action === "pair" ? (
             canManageWhatsApp ? <WhatsAppPairingDialog workspace={workspace} /> : null
           ) : link.action ? (

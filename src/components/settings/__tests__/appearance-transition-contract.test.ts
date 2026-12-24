@@ -49,17 +49,13 @@ describe("appearance transition authority", () => {
     expect(motion).toBeGreaterThan(preset);
   });
 
-  it("keeps dark structural surfaces neutral while presets remain accent and chart families", () => {
-    const css = source("../../../app/theme-preset-system.css");
+  it("defines distinct atmospheric dark worlds with cohesive surface, sidebar, accent and chart tokens", () => {
+    const css = source("../../../app/theme-preset-system.css").replace(/\r\n/g, "\n");
 
     expect(css).toContain("html.dark,\nhtml.dark[data-theme-preset] {");
-    // 3 Nov 2026 (F-0026): the literals below were re-pinned to the lifted stack (see surface-layering-contract.test.ts).
-    expect(css).toContain("--surface-0: oklch(0.190 0.006 260);");
+    expect(css).toContain("--surface-0: oklch(0.145 0.008 172);");
     expect(css).toContain("--card: var(--surface-1);");
-    expect(css).toContain("--border: oklch(0.94 0.006 90 / 0.16);");
-    expect(css).toContain("--input: oklch(0.94 0.006 90 / 0.16);");
-    expect(css).toContain("--sidebar: oklch(0.205 0.006 260);");
-    expect(css).toContain("--sidebar-border: oklch(0.94 0.006 90 / 0.12);");
+    expect(css).toContain("--popover: var(--surface-2);");
 
     for (const preset of ["sahel", "atlas", "oasis", "dune"] as const) {
       const selector = `html.dark[data-theme-preset=\"${preset}\"]`;
@@ -68,14 +64,12 @@ describe("appearance transition authority", () => {
       const next = css.indexOf('html.dark[data-theme-preset="', start + selector.length);
       const block = css.slice(start, next === -1 ? css.length : next);
 
+      expect(block).toContain("--surface-0:");
+      expect(block).toContain("--surface-1:");
+      expect(block).toContain("--sidebar:");
       expect(block).toContain("--primary:");
       expect(block).toContain("--accent:");
       expect(block).toContain("--sidebar-primary:");
-      expect(block).not.toContain("--surface-0:");
-      expect(block).not.toContain("--background:");
-      expect(block).not.toContain("--card:");
-      expect(block).not.toContain("--popover:");
-      expect(block).not.toContain("--sidebar:");
     }
 
     for (const preset of ["atlas", "oasis", "dune"] as const) {

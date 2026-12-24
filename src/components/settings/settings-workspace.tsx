@@ -94,8 +94,8 @@ function SettingsDirectory({
                       "focus-visible:ring-2 focus-visible:ring-ring",
                       mobile ? "min-h-12 py-2" : "h-8",
                       selected
-                        ? "bg-accent font-medium text-foreground"
-                        : "text-foreground/80 hover:bg-muted/70 hover:text-foreground",
+                        ? "bg-accent font-medium text-accent-foreground shadow-xs"
+                        : "text-foreground/80 hover:bg-surface-2/70 hover:text-foreground",
                     )}
                   >
                     <Icon

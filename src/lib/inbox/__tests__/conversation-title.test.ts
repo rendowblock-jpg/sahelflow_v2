@@ -135,6 +135,8 @@ describe("conversationAvatarInitial (F-0028)", () => {
 describe("conversationDisplayPhone / conversationSafeLabel", () => {
   it("formats a real phone and hides a LID that was stored as a phone", () => {
     expect(conversationDisplayPhone({ phone: "213791999157", sourceId: PN })).toBe("+213 791 99 91 57");
+    expect(conversationDisplayPhone({ phone: "0555123456", sourceId: null })).toBe("05 55 12 34 56");
+    expect(conversationDisplayPhone({ phone: "0770891234", sourceId: null })).toBe("07 70 89 12 34");
     expect(conversationDisplayPhone({ phone: "202460866064562", sourceId: LID })).toBeNull();
     expect(conversationDisplayPhone({ phone: null, sourceId: PN })).toBe("+213 791 99 91 57");
     expect(conversationDisplayPhone({ phone: null, sourceId: LID })).toBeNull();

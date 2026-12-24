@@ -95,8 +95,8 @@ function Marker({ node }: { node: StepperNode }) {
   }
   if (node.state === "current") {
     return (
-      <span aria-hidden="true" className={cn(base, "border-2 border-primary bg-card")}>
-        <span className="size-2 rounded-full bg-primary" />
+      <span aria-hidden="true" className={cn(base, "border-2 border-warning/80 bg-warning-subtle")}>
+        <span className="size-2 rounded-full bg-warning" />
       </span>
     );
   }

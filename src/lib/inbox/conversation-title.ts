@@ -132,9 +132,17 @@ function genericGroups(digits: string): string {
   return parts.join(" ");
 }
 
-/** `+` and digits in country groups. Not isolated: callers decide (see isolate). */
+/** `+` and digits in country groups, or local Algerian format without `+`. Not isolated: callers decide (see isolate). */
 export function formatInternationalPhone(digits: string): string {
   const cleaned = digits.replace(/\D/gu, "");
+  // Local Algerian mobile (05/06/07 + 8 digits) and landline (02/03/04 + 7 digits)
+  // are national numbers, never "+055..." E.164 prefixes. Match formatDZPhone grouping.
+  if (/^0[567]\d{8}$/u.test(cleaned)) {
+    return chunk(cleaned, [2, 2, 2, 2, 2]);
+  }
+  if (/^0[234]\d{7}$/u.test(cleaned)) {
+    return chunk(cleaned, [3, 2, 2, 2]);
+  }
   const code = [...COUNTRY_CODES]
     .sort((a, b) => b.length - a.length)
     .find((candidate) => cleaned.startsWith(candidate) && cleaned.length > candidate.length + 4);

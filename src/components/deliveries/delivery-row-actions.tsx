@@ -86,7 +86,7 @@ export function DeliveryRowActions({
   const trackUrl = trackingNumber ? getTrackingUrl(provider) : null;
   // Actions that a row cannot offer keep their slot, so every row's icons
   // line up in the same columns instead of shifting with the courier.
-  const emptySlot = <span className="size-9 min-h-(--sf-touch-target) min-w-(--sf-touch-target) shrink-0" aria-hidden="true" />;
+  const emptySlot = <span className="size-8 shrink-0 [@media(pointer:coarse)]:min-h-(--sf-touch-target) [@media(pointer:coarse)]:min-w-(--sf-touch-target)" aria-hidden="true" />;
   return (
     <div className="flex items-center justify-end gap-1">
       {canManage ? (

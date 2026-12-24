@@ -245,7 +245,7 @@ export function Topbar({
       : switchStatus === "blocked"
         ? t("topbar.shopSwitchBlocked", { shop: displayShopName(switchTarget) })
         : loaded
-          ? (displayShopName(activeShop) || t("topbar.selectShop"))
+          ? (displayShopName(activeShop) || t("topbar.defaultShopName"))
           : t("topbar.loading");
 
   // Shared by the desktop shop switcher and the phone avatar menu, so both run
@@ -335,7 +335,7 @@ export function Topbar({
   );
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border/80 bg-background/95 px-2.5 sm:px-3.5 lg:h-12 lg:px-4">
+    <header className="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border/75 bg-background/85 px-2.5 backdrop-blur-md sm:px-3.5 lg:h-12 lg:px-4">
       <div className="flex min-w-0 items-center gap-2 max-md:flex-1">
         <div className="lg:hidden">
           <Sheet>

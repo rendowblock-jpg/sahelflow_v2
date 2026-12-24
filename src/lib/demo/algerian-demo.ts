@@ -389,7 +389,12 @@ export async function seedAlgerianDemoData(
             : index % 6 === 0
               ? "Appeler avant expédition"
               : null,
-        createdAt: daysAgo(60 - index),
+        createdAt:
+          index >= 22
+            ? daysAgo(0, 8 + (index - 22), 15)
+            : index >= 17
+              ? daysAgo(22 - index, 10, 30)
+              : daysAgo(58 - index * 2),
       })),
     });
 
@@ -415,21 +420,42 @@ export async function seedAlgerianDemoData(
       const itemsTotal =
         productA.price * quantityA + (includeSecond ? productB.price : 0);
       const totalPrice = itemsTotal + deliveryCost;
-      const createdAt = daysAgo(Math.floor(index * 34 / 47), 9 + (index % 10), (index * 7) % 60);
+      const ageDays =
+        index === 0
+          ? 0
+          : index <= 5
+            ? 0
+            : index <= 9
+              ? 1
+              : index <= 21
+                ? 2 + Math.floor(((index - 10) * 5) / 12)
+                : 7 + Math.floor(((index - 22) * 27) / 25);
+      const createdAt =
+        ageDays === 0
+          ? daysAgo(0, 7 + Math.floor((index % 5) * 0.75), (index * 13) % 45)
+          : daysAgo(ageDays, 9 + (index % 10), (index * 7) % 60);
       const confirmedAt = ["confirmed", "shipped", "delivered", "returned", "refused"].includes(status)
-        ? hoursAfter(createdAt, 2 + (index % 4))
+        ? ageDays === 0
+          ? new Date(createdAt.getTime() + 25 * 60 * 1000)
+          : hoursAfter(createdAt, 2 + (index % 4))
         : null;
       const shippedAt = ["shipped", "delivered", "returned", "refused"].includes(status)
-        ? hoursAfter(createdAt, 8 + (index % 8))
+        ? ageDays === 0
+          ? new Date(createdAt.getTime() + 65 * 60 * 1000)
+          : hoursAfter(createdAt, 8 + (index % 8))
         : null;
       const deliveredAt = ["delivered", "returned"].includes(status)
-        ? daysAfter(createdAt, 1 + (index % 3))
+        ? ageDays === 0
+          ? new Date(createdAt.getTime() + 115 * 60 * 1000)
+          : ageDays === 1
+            ? hoursAfter(createdAt, 14)
+            : daysAfter(createdAt, Math.min(ageDays - 1, 1 + (index % 3)))
         : null;
       const customer = ALGERIAN_DEMO_CUSTOMERS[customerIndex]!;
       const orderId = `demo-order-${String(index + 1).padStart(3, "0")}`;
       const orderNumber = `DZ-DEMO-${String(index + 1).padStart(4, "0")}`;
       const collected = status === "delivered" || status === "returned";
-      const remitted = status === "delivered" && index % 4 !== 0;
+      const remitted = status === "delivered" && ageDays >= 3 && index % 4 !== 0;
 
       await client.order.create({
         data: {
@@ -853,37 +879,78 @@ export async function seedAlgerianDemoData(
     const automations = [
       {
         id: "demo-automation-01",
-        name: "Prioriser les commandes WhatsApp à forte valeur",
-        trigger: "order_created",
-        action: "assign_priority",
-        conditions: JSON.stringify({ all: [{ field: "source", op: "equal", value: "whatsapp" }, { field: "totalPrice", op: "greater_than", value: 7000 }] }),
-        config: JSON.stringify({ priority: "high" }),
+        name: "Marquer les commandes à forte valeur",
+        trigger: "order.created",
+        action: "tag_customer",
+        conditions: JSON.stringify({
+          all: [{ field: "totalPrice", operator: "greater_than", value: 7000 }],
+        }),
+        config: JSON.stringify({
+          noteText: "Commande COD à forte valeur {{orderNumber}} — {{totalPrice}} DZD",
+        }),
+        steps: JSON.stringify([
+          {
+            action: "tag_customer",
+            onFailure: "stop",
+            config: {
+              noteText: "Commande COD à forte valeur {{orderNumber}} — {{totalPrice}} DZD",
+            },
+          },
+        ]),
         isActive: true,
         dryRun: true,
-        runCount: 14,
-        lastRunAt: daysAgo(0, 11),
+        runCount: 28,
+        lastRunAt: daysAgo(0, 10),
       },
       {
         id: "demo-automation-02",
-        name: "Alerte stock faible",
-        trigger: "low_stock",
-        action: "notify_seller",
-        conditions: JSON.stringify({ all: [{ field: "available", op: "less_than_or_equal", value: 8 }] }),
+        name: "Suivi d’expédition WhatsApp",
+        trigger: "order.shipped",
+        action: "send_whatsapp",
+        conditions: null,
+        config: JSON.stringify({
+          messageTemplate:
+            "Votre commande {{orderNumber}} a été expédiée et est en route.",
+        }),
+        steps: JSON.stringify([
+          {
+            action: "send_whatsapp",
+            onFailure: "stop",
+            config: {
+              messageTemplate:
+                "Votre commande {{orderNumber}} a été expédiée et est en route.",
+            },
+          },
+        ]),
         isActive: true,
         dryRun: true,
-        runCount: 6,
-        lastRunAt: daysAgo(1, 16),
+        runCount: 19,
+        lastRunAt: daysAgo(0, 9),
       },
       {
         id: "demo-automation-03",
-        name: "Relance confirmation après 2 heures",
-        trigger: "order_pending",
-        action: "draft_whatsapp_reply",
-        config: JSON.stringify({ template: "demo_relance_confirmation", delayMinutes: 120 }),
+        name: "Remerciement après livraison",
+        trigger: "order.delivered",
+        action: "send_whatsapp",
+        conditions: null,
+        config: JSON.stringify({
+          messageTemplate:
+            "Merci pour votre confiance ! Nous espérons que votre commande {{orderNumber}} vous satisfait.",
+        }),
+        steps: JSON.stringify([
+          {
+            action: "send_whatsapp",
+            onFailure: "stop",
+            config: {
+              messageTemplate:
+                "Merci pour votre confiance ! Nous espérons que votre commande {{orderNumber}} vous satisfait.",
+            },
+          },
+        ]),
         isActive: false,
         dryRun: true,
-        runCount: 3,
-        lastRunAt: daysAgo(4, 14),
+        runCount: 11,
+        lastRunAt: daysAgo(2, 14),
       },
     ] as const;
     for (const automation of automations) {

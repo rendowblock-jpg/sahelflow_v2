@@ -231,11 +231,11 @@ export function StatCard({
   return (
     <section
       className={cn(
-        "relative min-w-0 rounded-surface border border-border/80 bg-card",
+        "relative min-w-0 rounded-surface border border-border/80 bg-card shadow-layer",
         emphasis === "primary" ? "px-5 py-4" : "px-4 py-3.5",
         toneStyle.surface,
         actionable &&
-          "group/stat transition-[background-color,border-color,box-shadow] duration-150 hover:border-primary/45 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/25 motion-reduce:transition-none",
+          "group/stat transition-[background-color,border-color,box-shadow] duration-150 hover:border-primary/45 hover:shadow-elevated focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/25 motion-reduce:transition-none",
         selected &&
           "border-primary/55 ring-1 ring-primary/25",
         compactOnPhone && "max-md:px-2.5 max-md:py-2",
@@ -253,7 +253,7 @@ export function StatCard({
         <div className="min-w-0 flex-1">
           <div
             className={cn(
-              "flex min-h-9 min-w-0 items-center gap-1.5 text-sm font-medium leading-5 text-muted-foreground",
+              "flex min-h-7 min-w-0 items-center gap-1.5 text-sm font-medium leading-5 text-muted-foreground",
               compactOnPhone && "max-md:min-h-6",
             )}
           >
@@ -338,17 +338,18 @@ export function StatCard({
                 {hasTrend ? (
                   <span
                     className={cn(
-                      "inline-flex items-center gap-0.5 font-medium tabular-nums",
-                      positive && "text-success",
-                      negative && "text-destructive",
+                      "inline-flex items-center gap-0.5 rounded-full text-[11px] font-semibold leading-none tabular-nums",
+                      trendText ? "px-1.5 py-0.5" : "size-4 justify-center",
+                      positive && "bg-success-soft text-success-ink",
+                      negative && "bg-destructive-soft text-destructive-ink",
                     )}
                   >
                     {positive ? (
-                      <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                      <ArrowUpRight className="size-3" aria-hidden="true" />
                     ) : (
-                      <ArrowDownRight className="size-3.5" aria-hidden="true" />
+                      <ArrowDownRight className="size-3" aria-hidden="true" />
                     )}
-                    {trendText}
+                    {trendText ? <bdi dir="ltr">{trendText}</bdi> : null}
                   </span>
                 ) : null}
                 {hasTrend && trendLabel ? <span>{trendLabel}</span> : null}
@@ -426,7 +427,7 @@ export function StatCard({
                         axis an Arabic "3 أكتوبر" must not merge with its
                         neighbour into a scrambled run. */}
                     <bdi>{formatDay(spark[0]?.date, rangeFormatter)}</bdi>
-                    <span aria-hidden="true">–</span>
+                    <span aria-hidden="true">→</span>
                     <bdi>{formatDay(spark.at(-1)?.date, rangeFormatter)}</bdi>
                   </>
                 ) : null}

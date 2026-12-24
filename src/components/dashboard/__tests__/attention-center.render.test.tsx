@@ -157,14 +157,14 @@ function mount(locale: Locale, over: Record<string, unknown> = {}) {
   return render(<TooltipProvider><DashboardView {...props} /></TooltipProvider>);
 }
 
-describe("DashboardView: the work ranks above the analytics", () => {
-  it("the attention block comes before the stat cards, and the lead is the late confirmations", () => {
+describe("DashboardView: executive KPIs lead, attention command follows", () => {
+  it("the headline stat cards lead at the top, followed by the attention block with late confirmations", () => {
     const { container } = mount("en");
     const attention = container.querySelector("[data-attention-center]");
     const cards = container.querySelector(".card-grid-4");
     expect(attention, "attention block").toBeTruthy();
     expect(cards, "stat cards").toBeTruthy();
-    expect(attention!.compareDocumentPosition(cards!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(cards!.compareDocumentPosition(attention!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(container.querySelector("[data-attention-lead-figure]")?.textContent).toBe("821");
   });
 

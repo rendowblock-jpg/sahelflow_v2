@@ -92,7 +92,11 @@ export function CheckBeforeShipping({
       ) : (
         <ul className="divide-y">
           {report.openRisky.map((order) => {
-            const reasons = order.reasons.map((reason) => format.t(reason)).join(" · ");
+            const reasonChips = order.reasons.map((reason) => ({
+              key: reason,
+              label: format.t(reason),
+              isCritical: reason.toLowerCase().includes("blacklist"),
+            }));
             return (
               <li key={order.orderId}>
                 <Link
@@ -105,14 +109,30 @@ export function CheckBeforeShipping({
                       <span dir="auto" className="truncate text-body-sm font-medium">{order.customerName ?? "—"}</span>
                       <RiskLevelBadgeServer level={order.level} label={format.t(`risk.level.${order.level}`)} />
                     </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-caption text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="size-3" aria-hidden="true" />
                         {format.wilaya(order.wilaya)}
                       </span>
                       <span className="tabular-nums">{format.dzd(order.totalPrice)}</span>
-                      {reasons ? <span className="line-clamp-2 basis-full" title={reasons}>{reasons}</span> : null}
-                    </p>
+                      {reasonChips.length > 0 ? (
+                        <div className="flex basis-full flex-wrap items-center gap-1.5 pt-0.5">
+                          {reasonChips.map((chip) => (
+                            <span
+                              key={chip.key}
+                              className={cn(
+                                "inline-flex items-center rounded-control border px-1.5 py-0.5 text-caption leading-4",
+                                chip.isCritical
+                                  ? "border-destructive/30 bg-destructive-subtle font-medium text-destructive-ink"
+                                  : "border-border/70 bg-muted/45 text-muted-foreground",
+                              )}
+                            >
+                              {chip.label}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                   <span className="shrink-0 text-title-3 font-semibold tabular-nums text-muted-foreground">{order.score}</span>
                   <ArrowRight className="size-4 shrink-0 text-muted-foreground icon-rtl-flip" aria-hidden="true" />

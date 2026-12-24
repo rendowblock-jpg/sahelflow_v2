@@ -235,7 +235,7 @@ export function ChartCard({
           aria-describedby={summaryId}
           id={plotId}
           data-chart-plot="true"
-          className="min-w-0"
+          className="w-full min-w-0"
           style={plotStyle}
         >
           <div id={summaryId} className="sr-only">
@@ -268,7 +268,7 @@ export function ChartCard({
                 </TableBody>
               </Table>
             ) : (
-              <div role="img" aria-label={dataTable.label}>
+              <div role="img" aria-label={dataTable.label} className="w-full min-w-0">
                 {children}
               </div>
             )

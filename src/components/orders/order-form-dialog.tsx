@@ -428,7 +428,7 @@ export function OrderFormDialog({
             </DialogTitle>
           </DialogHeader>
 
-          <DialogBody className="px-6 py-5">
+          <DialogBody className="px-6 pt-5 pb-7">
             <form id="order-create-form" onSubmit={handleSubmit} className="space-y-6">
             {/* Customer selection */}
             <div className="space-y-2">
@@ -693,7 +693,7 @@ export function OrderFormDialog({
                       className="pe-12 tabular-nums"
                     />
                     <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs font-medium text-muted-foreground">
-                      DA
+                      {locale === "ar" ? "دج" : "DA"}
                     </span>
                   </div>
                 </div>

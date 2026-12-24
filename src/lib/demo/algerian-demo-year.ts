@@ -28,6 +28,8 @@ const HISTORICAL_STATUSES = [
   "delivered",
   "delivered",
   "delivered",
+  "delivered",
+  "delivered",
   "returned",
   "refused",
   "cancelled",
@@ -35,21 +37,24 @@ const HISTORICAL_STATUSES = [
 
 function historicalOrderAges(reference: Date): number[] {
   const ages: number[] = [];
-  let age = 35;
   let sequence = 0;
 
-  // Roughly one order every 2–3 days over the older eleven months, plus a
-  // restrained second order on selected peak-period days. Recent activity is
-  // already supplied by the base 0–34 day story, so the combined workspace has
-  // a dense present-day surface without fabricating an unrealistically uniform
-  // year.
-  while (age <= ALGERIAN_DEMO_HISTORY_DAYS - 1) {
-    ages.push(age);
-    const month = demoDaysBefore(reference, age).getMonth();
-    if (PEAK_MONTHS.has(month) && sequence % 5 === 0) {
+  // Dense, realistic rolling 365-day Algerian COD order cadence across the
+  // older eleven months (~280 annual orders combined with the recent 48-order
+  // story): active daily rhythm with natural seasonal waves in Ramadan/Spring,
+  // Summer COD, Back-to-School, and Year-End peaks so 90d/365d Analytics and
+  // Accounting charts read like a real thriving e-commerce brand.
+  for (let age = 35; age <= ALGERIAN_DEMO_HISTORY_DAYS - 1; age += 1) {
+    const dayDate = demoDaysBefore(reference, age);
+    const month = dayDate.getMonth();
+    const isPeak = PEAK_MONTHS.has(month);
+    const isQuietDay = !isPeak && age % 5 === 0;
+    if (!isQuietDay) {
       ages.push(age);
+      if (isPeak && sequence % 3 === 0) {
+        ages.push(age);
+      }
     }
-    age += sequence % 3 === 0 ? 2 : 3;
     sequence += 1;
   }
 

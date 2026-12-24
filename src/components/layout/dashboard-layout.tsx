@@ -272,7 +272,7 @@ export function DashboardLayout({
             id="main-content"
             tabIndex={mainIsTabStop ? 0 : -1}
             dir={dir}
-            className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain scroll-pt-14 outline-none${
+            className={`sf-canvas-atmosphere min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain scroll-pt-14 outline-none${
               mainIsTabStop ? " focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" : ""
             }`}
           >

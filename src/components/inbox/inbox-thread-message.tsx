@@ -387,7 +387,7 @@ export const MessageBubble = memo(function MessageBubble({
       <div className={cn("flex", side === "left" ? "justify-start" : "justify-end")}>
         <div
           className={cn(
-            "max-w-[min(46rem,70%)] min-w-0 rounded-[1.15rem] border px-3.5 py-2.5 shadow-[0_1px_1px_rgba(0,0,0,0.04)]",
+            "max-w-[min(46rem,70%)] min-w-0 rounded-2xl border px-3.5 py-2.5 shadow-xs dark:shadow-[0_2px_10px_rgba(0,0,0,0.34)]",
             // The outline is the only thing that separates a bubble from the
             // pane in the light theme, so it is measured (>= 3:1), not guessed.
             inbound
@@ -397,7 +397,7 @@ export const MessageBubble = memo(function MessageBubble({
             // Tail corner sits on the group's last bubble; continuation
             // bubbles soften their connecting corners (WhatsApp grouping).
             // One squared corner on the outer side of every slip.
-            side === "left" ? "rounded-es-[2px]" : "rounded-ee-[2px]",
+            side === "left" ? "rounded-es-[3px]" : "rounded-ee-[3px]",
             inbound && !groupStart && "rounded-ss-control",
             !inbound && !groupStart && "rounded-se-control",
           )}
@@ -612,10 +612,10 @@ export const MessageBubble = memo(function MessageBubble({
               onClick={() => onChooseCandidate(message.id)}
               aria-pressed={candidate}
               className={cn(
-                "ms-2 inline-flex min-h-7 max-sm:min-h-10 items-center gap-1.5 rounded-control px-2 text-caption font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                "inline-flex items-center gap-1.5 text-caption font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                 candidate
-                  ? "bg-primary-soft text-primary-ink"
-                  : "text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground group-hover/message:opacity-100 focus-visible:opacity-100",
+                  ? "min-h-6 max-sm:min-h-10 rounded-full border border-primary/30 bg-primary-subtle px-2.5 py-0.5 text-primary-ink"
+                  : "ms-2 min-h-7 max-sm:min-h-10 rounded-control px-2 text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground group-hover/message:opacity-100 focus-visible:opacity-100",
               )}
             >
               {candidate ? (

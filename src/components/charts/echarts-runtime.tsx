@@ -371,7 +371,16 @@ export function EChartSurface({
     readyRef.current?.(chart);
 
     let lastThemeSignature = "";
-    let frame = 0;
+    let resizeFrame = 0;
+    let themeFrame = 0;
+
+    const syncSize = () => {
+      const width = container.clientWidth;
+      const heightPx = container.clientHeight;
+      if (width > 0 && heightPx > 0 && (chart.getWidth() !== width || chart.getHeight() !== heightPx)) {
+        chart.resize({ width, height: heightPx });
+      }
+    };
 
     const render = () => {
       const theme = readSahelChartTheme();
@@ -385,6 +394,7 @@ export function EChartSurface({
         ),
         { notMerge: true, lazyUpdate: false },
       );
+      syncSize();
 
       const pointCount = chartPointCount(chart);
       if (
@@ -396,18 +406,19 @@ export function EChartSurface({
     };
 
     render();
+    resizeFrame = requestAnimationFrame(() => chart.resize());
 
     const resizeObserver = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => chart.resize());
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => chart.resize());
     });
     resizeObserver.observe(container);
 
     const themeObserver = new MutationObserver(() => {
       const signature = themeSignature(readSahelChartTheme());
       if (signature === lastThemeSignature) return;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(render);
+      cancelAnimationFrame(themeFrame);
+      themeFrame = requestAnimationFrame(render);
     });
     const observerOptions: MutationObserverInit = {
       attributes: true,
@@ -417,7 +428,8 @@ export function EChartSurface({
     if (document.body) themeObserver.observe(document.body, observerOptions);
 
     return () => {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(resizeFrame);
+      cancelAnimationFrame(themeFrame);
       resizeObserver.disconnect();
       themeObserver.disconnect();
       chart.dispose();

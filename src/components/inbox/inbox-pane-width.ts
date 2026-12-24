@@ -1,4 +1,4 @@
-export const INBOX_QUEUE_DEFAULT_WIDTH = 324;
+export const INBOX_QUEUE_DEFAULT_WIDTH = 352;
 export const INBOX_QUEUE_MIN_WIDTH = 280;
 export const INBOX_QUEUE_MAX_WIDTH = 480;
 export const INBOX_THREAD_MIN_WIDTH = 400;
