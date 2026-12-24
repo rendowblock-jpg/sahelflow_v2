@@ -262,12 +262,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   }
 
   // Ctrl+K (owned by the shell) opens the field in place and focuses it.
-  const [shortcutLabel, setShortcutLabel] = React.useState("Ctrl K");
-  React.useEffect(() => {
-    if (typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)) {
-      setShortcutLabel("⌘ K");
-    }
-  }, []);
+  const isApplePlatform = React.useSyncExternalStore(
+    NOOP_SUBSCRIBE,
+    getIsApplePlatform,
+    getIsAppleServer,
+  );
+  const shortcutLabel = isApplePlatform ? "⌘ K" : "Ctrl K";
 
   React.useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -532,6 +532,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     </div>
   );
 }
+
+const NOOP_SUBSCRIBE = () => () => {};
+const getIsApplePlatform = () =>
+  typeof navigator !== "undefined" &&
+  /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+const getIsAppleServer = () => false;
 
 function KeyHint({ keys, label }: { keys: string; label: string }) {
   return (

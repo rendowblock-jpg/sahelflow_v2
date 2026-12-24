@@ -37,12 +37,12 @@ import {
   RiskActionBadgeServer,
   RiskLevelBadgeServer,
 } from "@/components/risk/risk-badges";
-import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { RecentRecordTracker } from "@/components/shared/recent-record-tracker";
 import { getI18n } from "@/lib/i18n-server";
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronRight,
   Clock,
   DollarSign,
   MapPin,
@@ -267,12 +267,21 @@ export default async function OrderDetailPage({
 
       {/* HEADER (not a card): breadcrumb, number + status, one action group. */}
       <header className="space-y-3">
-        <Breadcrumbs
-          items={[
-            { label: t("orders.title"), href: "/orders" },
-            { label: order.orderNumber },
-          ]}
-        />
+        <nav aria-label={t("orders.detail.breadcrumbLabel")}>
+          <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <li>
+              <Link
+                href="/orders"
+                className="inline-flex items-center rounded-control hover:text-foreground hover:underline max-sm:min-h-10"
+              >
+                {t("orders.title")}
+              </Link>
+            </li>
+            <li aria-hidden="true">
+              <ChevronRight className="size-4 rtl:rotate-180" />
+            </li>
+          </ol>
+        </nav>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1">
@@ -313,7 +322,10 @@ export default async function OrderDetailPage({
                 </Link>
               </Button>
             ) : null}
-            <DeliverySlipPrintButton slips={[slipData]} />
+            <DeliverySlipPrintButton
+              slips={[slipData]}
+              className="whitespace-normal h-auto min-h-10 text-center"
+            />
             {!canonicalManual && (
               <OfflineWriteGate>
                 <OrderDeleteButton orderId={order.id} orderStatus={order.status} />

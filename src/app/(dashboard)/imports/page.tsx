@@ -93,7 +93,7 @@ export default async function ImportsPage() {
             ) : null}
           </TabsList>
           {canImportOrders ? (
-            <TabsContent value="orders" className="mt-0">
+            <TabsContent value="orders" forceMount className="mt-0 data-[state=inactive]:hidden">
               <div id="import-orders" className="scroll-mt-24">
                 <ImportPanel
                   entity="orders"
@@ -104,7 +104,7 @@ export default async function ImportsPage() {
             </TabsContent>
           ) : null}
           {canImportProducts ? (
-            <TabsContent value="products" className="mt-0">
+            <TabsContent value="products" forceMount className="mt-0 data-[state=inactive]:hidden">
               <div id="import-products" className="scroll-mt-24">
                 <ImportPanel
                   entity="products"
@@ -115,7 +115,7 @@ export default async function ImportsPage() {
             </TabsContent>
           ) : null}
           {canImportCustomers ? (
-            <TabsContent value="customers" className="mt-0">
+            <TabsContent value="customers" forceMount className="mt-0 data-[state=inactive]:hidden">
               <div id="import-customers" className="scroll-mt-24">
                 <ImportPanel
                   entity="customers"

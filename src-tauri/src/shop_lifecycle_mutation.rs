@@ -1,3 +1,5 @@
+#![allow(clippy::items_after_test_module)]
+
 mod whatsapp_media_scope {
     include!("whatsapp_media_scope.rs");
 }
