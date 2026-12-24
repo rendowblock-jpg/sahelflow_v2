@@ -3,8 +3,8 @@ param(
     [switch]$SelfTest,
     [string]$MsiPath,
     [string]$ExpectedMsiSha256,
-    [string]$ExpectedDisplayVersion = '1.0.0.54',
-    [string]$ExpectedAppVersion = '1.0.0-internal.54'
+    [string]$ExpectedDisplayVersion = '1.0.0.55',
+    [string]$ExpectedAppVersion = '1.0.0-internal.55'
 )
 
 $ErrorActionPreference = 'Stop'

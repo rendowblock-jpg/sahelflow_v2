@@ -45,6 +45,8 @@ export interface StorefrontWorkerEnvironment {
   CHECKOUT_SHOP_RATE_LIMITER?: RateLimiter;
   /** Cloudflare Turnstile secret. Absent (the default): no challenge, nothing calls Cloudflare. */
   TURNSTILE_SECRET?: string;
+  /** Cloudflare Turnstile public site key. Absent (the default): no widget rendered or script loaded. */
+  TURNSTILE_SITE_KEY?: string;
   /** Emergency kill switch: set to "1" to ignore stored offer ladders during checkout and page render. */
   OFFERS_PRICING_DISABLED?: string;
 }

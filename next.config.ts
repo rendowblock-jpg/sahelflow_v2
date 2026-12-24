@@ -90,6 +90,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Desktop runs out of read-only Program Files where Next.js cannot create
+  // `.next/cache/images` (throwing EPERM unhandled rejections and adding ~760ms
+  // latency on /_next/image). Static PNG/SVG assets are served directly.
+  images: {
+    unoptimized: true,
+  },
   // The standalone server resolves seller dashboard dictionaries at RUNTIME
   // from `resolve(process.cwd(), "src/lib/i18n/locales/<locale>.json")`
   // (src/lib/i18n-server.ts). The generated standalone server.js chdir()s to

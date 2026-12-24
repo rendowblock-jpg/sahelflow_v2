@@ -26,6 +26,8 @@ export type RenderStorePageInput = {
   productId: string | null;
   /** The legal page asked for (/<slug>/legal/<kind>), already checked against the known kinds; absent or null for every other page. */
   legalKind?: "terms" | "returns" | "privacy" | null;
+  /** Optional Cloudflare Turnstile public site key; omitted when Turnstile is disabled. */
+  turnstileSiteKey?: string;
 };
 
 /** The page, or null when it asks for a product the release does not contain. */

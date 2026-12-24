@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -67,6 +67,8 @@ import {
 import { mutatePrefix } from "@/lib/swr/mutate";
 import { translateServerError } from "@/lib/i18n/translate-server-error";
 import { toast } from "@/lib/toast";
+import { buildOrderWhatsAppMessage } from "@/lib/i18n/order-actions-runtime";
+import { buildWhatsAppLink } from "@/lib/whatsapp/deep-link";
 import { cn, formatDZD, formatOperationalAge } from "@/lib/utils";
 import type {
   ConfirmationQueueItem,
@@ -330,6 +332,32 @@ export function ConfirmationQueueTable({
   const [rejectOrderId, setRejectOrderId] = useState<string | null>(null);
   const [bulkRejectIds, setBulkRejectIds] = useState<string[] | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [focusedOrderId, setFocusedOrderId] = useState<string | null>(null);
+
+  const focusedIndex =
+    focusedOrderId !== null
+      ? queue.findIndex((row) => row.id === focusedOrderId)
+      : -1;
+  const activeOrder =
+    focusedIndex >= 0
+      ? queue[focusedIndex] ?? null
+      : queue.length > 0 && focusedOrderId !== null
+        ? queue[0] ?? null
+        : null;
+  const activeRowId = activeOrder?.id ?? null;
+
+  const shortcutContextRef = useRef({
+    queue,
+    activeOrder,
+    online,
+    bulkBusyWithRow: false,
+    rejectOrderId,
+    bulkRejectIds,
+    canOpenDetail,
+    locale,
+    t,
+    handleDecision: null as null | ((order: ConfirmationQueueItem, decision: QueueDecision) => Promise<void>),
+  });
 
   // R3-b: bon de livraison printing for the courier run.
   const {
@@ -368,6 +396,117 @@ export function ConfirmationQueueTable({
   const canSelectRows = actionableRows.length > 0;
   const rowsById = new Map(queue.map((row) => [row.id, row]));
   const bulkBusyWithRow = bulkBusy || actingOrderId !== null;
+
+  useEffect(() => {
+    shortcutContextRef.current = {
+      queue,
+      activeOrder,
+      online,
+      bulkBusyWithRow,
+      rejectOrderId,
+      bulkRejectIds,
+      canOpenDetail,
+      locale,
+      t,
+      handleDecision: (order, decision) => handleDecision(order, decision),
+    };
+  });
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const isEditableOrDialog =
+        target !== null &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          Boolean(target.isContentEditable) ||
+          (typeof target.closest === "function" &&
+            Boolean(
+              target.closest('[role="dialog"]') ||
+                target.closest('[role="alertdialog"]'),
+            )));
+      if (isEditableOrDialog) {
+        return;
+      }
+      const ctx = shortcutContextRef.current;
+      if (ctx.queue.length === 0 || ctx.bulkRejectIds !== null || ctx.rejectOrderId !== null) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      if (key === "j" || event.key === "ArrowDown") {
+        event.preventDefault();
+        setFocusedOrderId((prev) => {
+          const idx = prev ? ctx.queue.findIndex((row) => row.id === prev) : -1;
+          const next = idx < 0 ? 0 : Math.min(ctx.queue.length - 1, idx + 1);
+          return ctx.queue[next]?.id ?? null;
+        });
+        return;
+      }
+      if (key === "k" || event.key === "ArrowUp") {
+        event.preventDefault();
+        setFocusedOrderId((prev) => {
+          const idx = prev ? ctx.queue.findIndex((row) => row.id === prev) : -1;
+          const next = idx < 0 ? 0 : Math.max(0, idx - 1);
+          return ctx.queue[next]?.id ?? null;
+        });
+        return;
+      }
+
+      const focused = ctx.activeOrder ?? ctx.queue[0] ?? null;
+      if (!focused) return;
+
+      if (key === "c") {
+        if (!ctx.online || ctx.bulkBusyWithRow) return;
+        if (!focused.canUpdate || !isQueueDecisionActionable(focused)) return;
+        event.preventDefault();
+        setFocusedOrderId(focused.id);
+        void ctx.handleDecision?.(focused, "confirm");
+        return;
+      }
+      if (key === "r") {
+        if (!ctx.online || ctx.bulkBusyWithRow) return;
+        if (!focused.canUpdate || !isQueueDecisionActionable(focused)) return;
+        event.preventDefault();
+        setFocusedOrderId(focused.id);
+        setRejectOrderId(focused.id);
+        return;
+      }
+      if (key === "w") {
+        if (!focused.phone) return;
+        const message = buildOrderWhatsAppMessage(ctx.locale, {
+          name: focused.customerName ?? null,
+          fallbackName: ctx.t("orders.customer"),
+          orderNumber: focused.orderNumber,
+          totalLabel:
+            focused.totalPrice != null
+              ? formatDZD(focused.totalPrice, ctx.locale)
+              : null,
+        });
+        const href = buildWhatsAppLink(focused.phone, message);
+        if (!href) return;
+        event.preventDefault();
+        setFocusedOrderId(focused.id);
+        window.open(href, "_blank", "noopener,noreferrer");
+        return;
+      }
+      if (
+        event.key === "Enter" &&
+        ctx.activeOrder &&
+        ctx.canOpenDetail &&
+        target?.tagName !== "BUTTON" &&
+        target?.tagName !== "A"
+      ) {
+        event.preventDefault();
+        router.push(`/orders/${ctx.activeOrder.id}`);
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [router]);
 
   // A legacy order refused by the server (for example not enough stock) is shown in the seller's language, not as raw English.
   const translateLegacyError = (raw: string): string =>
@@ -738,6 +877,39 @@ export function ConfirmationQueueTable({
 
       <div className="space-y-3">
       <ListStatusBanner offline={!online} error={error} rows={data?.queue} onRefresh={refetch} />
+      {queue.length > 0 ? (
+        <div
+          data-testid="confirmation-queue-shortcuts"
+          className="hidden flex-wrap items-center gap-x-4 gap-y-1 rounded-control border border-border/60 bg-surface-2/35 px-3 py-1.5 text-xs text-muted-foreground md:flex"
+        >
+          <span className="font-medium text-foreground/80">
+            {t("confirmationQueue.shortcuts.label")}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] text-foreground">J</kbd>
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] text-foreground">K</kbd>
+            <span>{t("confirmationQueue.shortcuts.navigate")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] text-foreground">C</kbd>
+            <span>{t("confirmationQueue.shortcuts.confirm")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] text-foreground">R</kbd>
+            <span>{t("confirmationQueue.shortcuts.reject")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] text-foreground">W</kbd>
+            <span>{t("confirmationQueue.shortcuts.whatsapp")}</span>
+          </span>
+          {canOpenDetail ? (
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] text-foreground">↵</kbd>
+              <span>{t("confirmationQueue.shortcuts.open")}</span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <DataTable
         columns={columns}
         data={queue}
@@ -745,6 +917,7 @@ export function ConfirmationQueueTable({
         pagination={pagination}
         showDensityToggle
         getRowId={(row) => row.id}
+        activeRowId={activeRowId}
         bulkActions={canSelectRows ? bulkActions : undefined}
         onRowClick={canOpenDetail ? (row) => router.push(`/orders/${row.id}`) : undefined}
         emptyState={

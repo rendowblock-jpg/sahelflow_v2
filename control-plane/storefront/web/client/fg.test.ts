@@ -113,6 +113,38 @@ describe("fake-order gate M2: hosted storefront traps (fg.ts)", () => {
     expect(looksLikeBot(body, clock + 100)).toBe(true);
   });
 
+  it("renders Turnstile widget and script only when turnstileSiteKey is configured, and fg forwards cf-turnstile-response as turnstileToken", async () => {
+    const shop = await publishTestStore({ locale: "fr" });
+    const withoutTs = renderStorePage(renderInputFor(shop, { productId: PRODUCT }))!;
+    expect(withoutTs).not.toContain("cf-turnstile");
+    expect(withoutTs).not.toContain("challenges.cloudflare.com");
+
+    const withTs = renderStorePage(
+      renderInputFor(shop, { productId: PRODUCT, turnstileSiteKey: "0x4AAAAAAA_test_key" }),
+    )!;
+    expect(withTs).toContain('class="cf-turnstile" data-sitekey="0x4AAAAAAA_test_key"');
+    expect(withTs).toContain('src="https://challenges.cloudflare.com/turnstile/v0/api.js"');
+
+    document.body.innerHTML =
+      '<form id="order"><input class="sf-hp" name="sf_aux_code" value="" data-sf-hp="1"><input type="hidden" name="cf-turnstile-response" value="ts_token_123"></form>';
+    let capturedBody = "";
+    const win = Object.create(window) as Window & typeof globalThis;
+    Object.defineProperty(win, "fetch", {
+      value: vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        capturedBody = String(init?.body ?? "");
+        return new Response("{}", { status: 202 });
+      }),
+      writable: true,
+      configurable: true,
+    });
+    expect(start(document, win, () => 1_760_000_000_000)).toBe(true);
+    await win.fetch("/v1/storefront/demo-shop/checkout", {
+      method: "POST",
+      body: JSON.stringify({ idempotencyKey: "k-ts", items: [] }),
+    });
+    expect(JSON.parse(capturedBody).turnstileToken).toBe("ts_token_123");
+  });
+
   it("builds fg as a separate hashed file and leaves shop.js under its 8,010 gzip-byte budget", () => {
     const fgPath = (manifest as Record<string, unknown>).fg;
     expect(typeof fgPath).toBe("string");

@@ -3472,5 +3472,22 @@
   "dashboard.firstRun.order.manualCta": "إضافة طلب",
   "dashboard.firstRun.delivery.title": "اربط شركة التوصيل",
   "dashboard.firstRun.delivery.hint": "بيانات شركة التوصيل موجودة في الإعدادات، قسم التوصيل.",
-  "dashboard.firstRun.delivery.cta": "فتح إعدادات التوصيل"
+  "dashboard.firstRun.delivery.cta": "فتح إعدادات التوصيل",
+  "import.detectedColumns": "تم التعرّف تلقائيًا على {count} أعمدة:",
+  "dashboard.profitClarity.title": "صافي الربح الحقيقي المسلّم (30 يومًا)",
+  "dashboard.profitClarity.ordersCount": "{count} طلبية مسلّمة",
+  "dashboard.profitClarity.openAccounting": "المحاسبة",
+  "dashboard.profitClarity.netRevenue": "الإيراد الصافي",
+  "dashboard.profitClarity.cogs": "تكلفة المنتجات",
+  "dashboard.profitClarity.courierFees": "رسوم التوصيل",
+  "dashboard.profitClarity.operatingExpenses": "المصاريف",
+  "dashboard.profitClarity.netProfit": "صافي الربح الحقيقي",
+  "dashboard.profitClarity.missingCosts": "{count} عناصر مسلّمة بدون تكلفة شراء — أضف التكلفة في المنتجات لحساب ربح دقيق.",
+  "dashboard.profitClarity.setCosts": "تحديد التكاليف",
+  "confirmationQueue.shortcuts.label": "اختصارات لوحة المفاتيح",
+  "confirmationQueue.shortcuts.navigate": "التالي / السابق",
+  "confirmationQueue.shortcuts.confirm": "تأكيد",
+  "confirmationQueue.shortcuts.reject": "رفض",
+  "confirmationQueue.shortcuts.whatsapp": "واتساب",
+  "confirmationQueue.shortcuts.open": "فتح"
 }

@@ -32,7 +32,8 @@ export function useEntryBrand() {
       headline: t("entry.headline"),
       lede: t("entry.lede"),
       points,
-      assurance: t("entry.support", { phone: SUPPORT_WHATSAPP_DISPLAY }),
+      // Unicode LRI/PDI isolates keep "+213 ..." LTR inside RTL Arabic prose.
+      assurance: t("entry.support", { phone: `\u2066${SUPPORT_WHATSAPP_DISPLAY}\u2069` }),
       languageLabel: t("entry.language"),
     };
   }, [t]);

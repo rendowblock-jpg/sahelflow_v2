@@ -12,7 +12,7 @@ import { ConnectedPlatformHttpError } from "@/lib/connected-platform/client";
 import { PHONE_APP_ORIGIN, parseDesktopPairingHash } from "@/lib/connected-platform/pairing-link";
 import { verifyDesktopEncryptionKey } from "@/lib/connected-platform/pairing-trust";
 import { base64Encode } from "@/lib/connected-platform/web/bytes";
-import { deviceFingerprint } from "@/lib/connected-platform/web/fingerprint";
+import { deviceFingerprint, pairingCode } from "@/lib/connected-platform/web/fingerprint";
 import { SahelFlowError } from "@/types/errors";
 
 const WS = "ws_test_0001";
@@ -75,10 +75,19 @@ async function run(fn: () => Promise<Response>): Promise<Result> {
 }
 const callPairing = () => run(() => (pairingRoute as unknown as () => Promise<Response>)());
 const callList = () => run(() => (listRoute as unknown as () => Promise<Response>)());
-const withId = (route: unknown, deviceId: string) =>
+const withId = (route: unknown, deviceId: string, body?: Record<string, unknown>) =>
   run(() => (route as (request: Request, context: { params: Promise<{ deviceId: string }> }) => Promise<Response>)(
-    new Request("http://localhost/x", { method: "POST" }), { params: Promise.resolve({ deviceId }) }));
-const callApprove = (id: string) => withId(approveRoute, id);
+    new Request("http://localhost/x", {
+      method: "POST",
+      ...(body !== undefined ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+    }),
+    { params: Promise.resolve({ deviceId }) },
+  ));
+const callApprove = async (id: string, code?: string | null) => {
+  if (code === null) return withId(approveRoute, id);
+  const supplied = code ?? (await pairingCode(relayRow(id).signing_public_key, relayRow(id).encryption_public_key));
+  return withId(approveRoute, id, supplied ? { pairingCode: supplied } : undefined);
+};
 const callRevoke = (id: string) => withId(revokeRoute, id);
 
 const relayRow = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -247,6 +256,13 @@ describe("GET /api/connected/devices", () => {
 });
 
 describe("POST approve", () => {
+  it("refuses approval with 400 PAIRING_CODE_MISMATCH when the code is missing or wrong", async () => {
+    expect(await callApprove(A, null)).toMatchObject({ status: 400, body: { code: "PAIRING_CODE_MISMATCH" } });
+    expect(await callApprove(A, "0000-0000-0000-0000")).toMatchObject({ status: 400, body: { code: "PAIRING_CODE_MISMATCH" } });
+    expect((await readDeviceApprovals(WS)).approved).toEqual({});
+    expect(h.audit).toEqual([]);
+    expect(h.kick).not.toHaveBeenCalled();
+  });
   it("approves once, audits, wakes the worker; a repeat changes nothing", async () => {
     expect(await callApprove(A)).toMatchObject({ status: 200, body: { ok: true, alreadyApproved: false } });
     expect((await readDeviceApprovals(WS)).approved[A]).toBeTypeOf("number");

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "request": "Internal.55 FD-088 customer launch publication",
+  "sourcePolicy": "exact-protected-main",
+  "version": "1.0.0-internal.55",
+  "windowsMsiVersion": "1.0.0.55",
+  "channel": "internal",
+  "releaseMode": "customer-online",
+  "ownedHostSuffix": "sahelflow.com",
+  "authorityDecision": "FD-088",
+  "licenseServiceUrl": "https://license.sahelflow.com|https://activate.sahelflow.com",
+  "certification": {
+    "productSha": "0e05b2c2579e12fd204c798c0862e1e4d6914198",
+    "phase5RunId": 51490484338,
+    "phase67RunId": 51490484127,
+    "ciRunId": 51490484140
+  },
+  "reason": "Signed customer launch successor 1.0.0-internal.55 / MSI 1.0.0.55 under FD-088 (mode customer-online, owned host sahelflow.com): ~95 MB installer shrink via native Rust MCP launcher, server-side phone pairing verification, Cloudflare Turnstile checkout & bot max-age hardening, WhatsApp DPAPI cold-start reduction, Next.js Program Files EPERM image cache fix, Arabic RTL entry polish, SemVer Internal.52+ release allowlist hygiene, 60-second smart Algerian CSV/Sheets order import, Dashboard Real Delivered Net Profit clarity, and keyboard-first confirmation queue triage."
+}

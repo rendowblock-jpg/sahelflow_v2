@@ -290,22 +290,70 @@ export async function batchInsert<T>(
 }
 
 /**
- * Auto-detect a column mapping by fuzzy-matching source headers to expected
- * fields. Returns the best-guess mapping (the user can adjust in the UI).
+ * Normalize a spreadsheet header or alias across French accents, Arabic letter
+ * variants (أ/إ/آ→ا, ة→ه, ى→ي, diacritics), and punctuation/underscores so
+ * Google Sheets, Yalidine, Maystro, YouCan, Shopify, and Darija sheets match.
+ */
+function normalizeHeaderToken(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .toLowerCase()
+    .replace(/[_\-./°#()[\]]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Auto-detect a column mapping by matching source headers to expected fields.
+ * Runs exact normalized matches before substring matches and never assigns the
+ * same source header to two different fields.
  */
 export function autoDetectMapping(
   sourceHeaders: string[],
   expectedFields: Array<{ key: string; aliases: string[] }>,
 ): ColumnMapping {
   const mapping: ColumnMapping = {};
-  const normalizedHeaders = sourceHeaders.map((h) => h.toLowerCase().trim());
+  const usedHeaders = new Set<number>();
+  const normalizedHeaders = sourceHeaders.map(normalizeHeaderToken);
+  const fieldAliases = expectedFields.map((field) => ({
+    key: field.key,
+    aliases: Array.from(
+      new Set([field.key, ...field.aliases].map(normalizeHeaderToken).filter(Boolean)),
+    ),
+  }));
 
-  for (const field of expectedFields) {
-    const allAliases = [field.key.toLowerCase(), ...field.aliases.map((a) => a.toLowerCase())];
-    for (const alias of allAliases) {
-      const matchIdx = normalizedHeaders.findIndex((h) => h === alias || h.includes(alias));
+  // Pass 1: exact normalized match (highest confidence).
+  for (const field of fieldAliases) {
+    for (const alias of field.aliases) {
+      const matchIdx = normalizedHeaders.findIndex(
+        (header, idx) => !usedHeaders.has(idx) && header === alias,
+      );
       if (matchIdx >= 0) {
         mapping[sourceHeaders[matchIdx]!] = field.key;
+        usedHeaders.add(matchIdx);
+        break;
+      }
+    }
+  }
+
+  // Pass 2: substring fallback for unmatched fields.
+  const mappedFields = new Set(Object.values(mapping));
+  for (const field of fieldAliases) {
+    if (mappedFields.has(field.key)) continue;
+    for (const alias of field.aliases) {
+      if (alias.length < 3) continue;
+      const matchIdx = normalizedHeaders.findIndex(
+        (header, idx) => !usedHeaders.has(idx) && header.includes(alias),
+      );
+      if (matchIdx >= 0) {
+        mapping[sourceHeaders[matchIdx]!] = field.key;
+        usedHeaders.add(matchIdx);
+        mappedFields.add(field.key);
         break;
       }
     }

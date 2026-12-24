@@ -194,6 +194,12 @@ describe("approving needs the code typed from the phone", () => {
     expect(mismatch()).toBeNull();
     fireEvent.click(approve);
     await waitFor(() => expect(posts().some((url) => url.endsWith("/phone_pending1/approve"))).toBe(true));
+    const approveCall = fetchMock.mock.calls.find(
+      (call) => String(call[0]).endsWith("/phone_pending1/approve") && (call[1] as { method?: string } | undefined)?.method === "POST",
+    );
+    expect(JSON.parse(String((approveCall?.[1] as { body?: string } | undefined)?.body ?? "{}"))).toEqual({
+      pairingCode: typed,
+    });
   });
 
   it("Reject is always enabled and still works with no code or a wrong code", async () => {

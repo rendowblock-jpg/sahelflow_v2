@@ -116,11 +116,17 @@ if (authority.licensing?.releaseMode === "founder-offline-only") {
     failed = true;
   }
 } else if (authority.licensing?.releaseMode === "customer-online") {
+  const internalNum = internalVersion ? Number(internalVersion[4]) : Number.NaN;
+  const isInternal52Plus =
+    internalVersion !== null &&
+    internalVersion[1] === "1" &&
+    internalVersion[2] === "0" &&
+    internalVersion[3] === "0" &&
+    Number.isSafeInteger(internalNum) &&
+    internalNum >= 52;
   const customerLaunch =
     authority.channel === "internal" &&
-    (authority.version === "1.0.0-internal.52" ||
-      authority.version === "1.0.0-internal.53" ||
-      authority.version === "1.0.0-internal.54") &&
+    isInternal52Plus &&
     authority.licensing?.authorityDecision === "FD-088" &&
     authority.licensing?.ownedHostSuffix === "sahelflow.com";
   if (!customerLaunch) {

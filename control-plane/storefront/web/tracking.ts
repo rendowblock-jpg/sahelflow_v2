@@ -57,3 +57,22 @@ export function widenCsp(csp: string, pixels: PagePixels | null): string {
     )
     .join("; ");
 }
+
+const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+
+/** Widens CSP exclusively for Cloudflare Turnstile when TURNSTILE_SITE_KEY is configured. */
+export function widenCspForTurnstile(csp: string): string {
+  let hasFrame = false;
+  const updated = csp.split("; ").map((directive) => {
+    if (directive.startsWith("script-src ") || directive.startsWith("connect-src ")) {
+      return `${directive} ${TURNSTILE_ORIGIN}`;
+    }
+    if (directive.startsWith("frame-src ")) {
+      hasFrame = true;
+      return `${directive} ${TURNSTILE_ORIGIN}`;
+    }
+    return directive;
+  });
+  if (!hasFrame) updated.push(`frame-src ${TURNSTILE_ORIGIN}`);
+  return updated.join("; ");
+}

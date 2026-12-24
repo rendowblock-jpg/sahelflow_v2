@@ -80,9 +80,9 @@ export function LicenseLockout() {
 
   return (
     <EntryShell {...brand} title={title} description={description} width="md">
-      <div className="space-y-4">
+      <div className="space-y-3">
         {trialAvailable ? (
-          <section className="space-y-4 rounded-surface border border-primary/30 bg-primary-subtle p-5" aria-labelledby="license-trial-title">
+          <section className="space-y-3 rounded-surface border border-primary/30 bg-primary-subtle p-4" aria-labelledby="license-trial-title">
             <div className="flex items-start gap-3">
               <IconTile icon={Gift} tone="primary" size="md" />
               <div className="min-w-0 space-y-0.5">
@@ -113,7 +113,7 @@ export function LicenseLockout() {
           </p>
         ) : null}
 
-        <section className="space-y-3 rounded-surface border border-border/80 bg-card p-5" aria-labelledby="license-activate-title">
+        <section className="space-y-2.5 rounded-surface border border-border/80 bg-card p-4" aria-labelledby="license-activate-title">
           <div className="flex items-start gap-3">
             <IconTile icon={Key} tone="neutral" size="md" />
             <div className="min-w-0 space-y-0.5">
@@ -131,7 +131,7 @@ export function LicenseLockout() {
           />
         </section>
 
-        <section className="space-y-3 rounded-surface border border-border/80 bg-card p-5" aria-labelledby="license-buy-title">
+        <section className="space-y-2.5 rounded-surface border border-border/80 bg-card p-4" aria-labelledby="license-buy-title">
           <div className="flex items-start gap-3">
             <IconTile icon={MessageCircle} tone="success" size="md" />
             <div className="min-w-0 space-y-0.5">

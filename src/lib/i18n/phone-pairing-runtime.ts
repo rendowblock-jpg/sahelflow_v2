@@ -49,6 +49,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "phones.remove.cancel": "Keep it",
     "phones.error.PHONE_DEVICE_LIMIT": "You already have the most phones allowed (3 for the owner, 2 for each team member). Remove one you no longer use.",
     "phones.error.PHONE_RELAY_UNAVAILABLE": "The connected service cannot be reached. Check the internet connection and try again.",
+    "phones.error.PAIRING_CODE_MISMATCH": "The code does not match this phone. Check the code on the phone and try again.",
     "phones.error.generic": "Something went wrong. Try again.",
   },
   fr: {
@@ -95,6 +96,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "phones.remove.cancel": "Le garder",
     "phones.error.PHONE_DEVICE_LIMIT": "Vous avez déjà le maximum de téléphones (3 pour le propriétaire, 2 par membre de l'équipe). Retirez-en un que vous n'utilisez plus.",
     "phones.error.PHONE_RELAY_UNAVAILABLE": "Le service connecté est injoignable. Vérifiez la connexion internet et réessayez.",
+    "phones.error.PAIRING_CODE_MISMATCH": "Le code ne correspond pas à ce téléphone. Vérifiez le code sur le téléphone et réessayez.",
     "phones.error.generic": "Une erreur est survenue. Réessayez.",
   },
   ar: {
@@ -141,6 +143,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "phones.remove.cancel": "إبقاؤه",
     "phones.error.PHONE_DEVICE_LIMIT": "لديك بالفعل أقصى عدد من الهواتف (3 للمالك و2 لكل عضو في الفريق). أزل هاتفًا لم تعد تستخدمه.",
     "phones.error.PHONE_RELAY_UNAVAILABLE": "تعذّر الوصول إلى الخدمة. تحقق من الاتصال بالإنترنت وحاول مجددًا.",
+    "phones.error.PAIRING_CODE_MISMATCH": "الرمز لا يطابق هذا الهاتف. تحقّق من الرمز على الهاتف وحاول مجددًا.",
     "phones.error.generic": "حدث خطأ. حاول مجددًا.",
   },
 };

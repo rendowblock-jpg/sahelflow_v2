@@ -17,7 +17,7 @@ import { publishTestStore, renderInputFor, SAMPLE_PRODUCTS } from "../test-suppo
 
 const STYLES_DIR = join(process.cwd(), "control-plane/storefront/web/styles");
 const sheets = readdirSync(STYLES_DIR).filter((name) => name.endsWith(".css")).sort();
-const sheet = (name: string) => readFileSync(join(STYLES_DIR, name), "utf8");
+const sheet = (name: string) => readFileSync(join(STYLES_DIR, name), "utf8").replace(/\r\n/g, "\n");
 
 describe("autoDir: dir=auto, plus lang=ar for Arabic text on a page that is not Arabic", () => {
   const fr = { locale: "fr" as const };

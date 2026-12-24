@@ -426,6 +426,25 @@ function openDocument(path: string, identity: InstallationIdentity): Buffer {
   return root;
 }
 
+function verifyCommittedDocumentMatches(
+  path: string,
+  expected: ProtectedStorageDocument,
+  identity: InstallationIdentity,
+): boolean {
+  assertSafePath(path, "file");
+  const committed = parseDocument(readFileSync(path, "utf8"), identity);
+  const expectedHash = Buffer.from(expected.documentSha256, "hex");
+  const committedHash = Buffer.from(committed.documentSha256, "hex");
+  const expectedPayload = Buffer.from(expected.protectedPayloadBase64, "utf8");
+  const committedPayload = Buffer.from(committed.protectedPayloadBase64, "utf8");
+  return (
+    expectedHash.length === committedHash.length &&
+    timingSafeEqual(expectedHash, committedHash) &&
+    expectedPayload.length === committedPayload.length &&
+    timingSafeEqual(expectedPayload, committedPayload)
+  );
+}
+
 function recoverOrCreateProductionRoot(): Buffer {
   if (process.env.SF_WHATSAPP_STORAGE_KEY) {
     throw new Error("Packaged WhatsApp storage refuses raw key environment authority");
@@ -442,18 +461,19 @@ function recoverOrCreateProductionRoot(): Buffer {
   }
 
   if (existsSync(candidate)) {
+    assertSafePath(candidate, "file");
+    const candidateDocument = parseDocument(readFileSync(candidate, "utf8"), identity);
     const root = openDocument(candidate, identity);
     renameSync(candidate, current);
     flushCommittedFile(current);
     syncParentDirectory(current);
-    const committed = openDocument(current, identity);
-    if (root.length !== committed.length || !timingSafeEqual(root, committed)) {
+    // Verify the committed file on disk matches the already DPAPI-verified candidate
+    // byte-for-byte without paying a redundant synchronous powershell.exe DPAPI spawn.
+    if (!verifyCommittedDocumentMatches(current, candidateDocument, identity)) {
       root.fill(0);
-      committed.fill(0);
       throw new Error("WhatsApp protected storage recovery changed key authority");
     }
-    root.fill(0);
-    return committed;
+    return root;
   }
 
   const generated = randomBytes(32);
@@ -465,16 +485,16 @@ function recoverOrCreateProductionRoot(): Buffer {
       verifiedCandidate.fill(0);
       throw new Error("WhatsApp protected storage candidate failed verification");
     }
-    verifiedCandidate.fill(0);
     renameSync(candidate, current);
     flushCommittedFile(current);
     syncParentDirectory(current);
-    const committed = openDocument(current, identity);
-    if (!timingSafeEqual(generated, committed)) {
-      committed.fill(0);
+    // The candidate ciphertext already passed full DPAPI unprotect verification above;
+    // confirming the committed file's SHA-256 and ciphertext match avoids a 3rd DPAPI spawn.
+    if (!verifyCommittedDocumentMatches(current, document, identity)) {
+      verifiedCandidate.fill(0);
       throw new Error("WhatsApp protected storage commit failed verification");
     }
-    return committed;
+    return verifiedCandidate;
   } finally {
     generated.fill(0);
   }

@@ -159,3 +159,48 @@ describe("money names: the headline card is Orders value, never plain Revenue", 
     expect(tip).not.toMatch(/Revenue today/);
   });
 });
+
+describe("Real Delivered Net Profit clarity strip", () => {
+  const sampleProfitability = {
+    period: { from: new Date("2026-10-01T00:00:00Z"), to: new Date("2026-10-31T00:00:00Z") },
+    grossRevenue: 210_000,
+    recognizedOrderCount: 42,
+    refunds: 10_000,
+    netRevenue: 200_000,
+    cogs: 95_000,
+    grossProfit: 105_000,
+    courierFees: 25_000,
+    settlementAdjustments: 0,
+    inventoryLosses: 0,
+    recordedInventoryLosses: 0,
+    operatingExpenses: 15_000,
+    contributionProfit: 80_000,
+    netProfit: 65_000,
+    settlementDiscrepancy: 0,
+    missingCostItemCount: 2,
+    estimatedCostItemCount: 0,
+    costIntegrityIssueCount: 2,
+    profitabilityComplete: false,
+  };
+
+  it("renders the 30-day real net profit breakdown and missing-cost prompt when profitability is provided", () => {
+    const { container } = mount("en", { profitability: sampleProfitability });
+    const strip = container.querySelector('[data-dashboard-profit-clarity="true"]');
+    expect(strip).not.toBeNull();
+    const text = strip?.textContent ?? "";
+    expect(text).toContain("Real Delivered Net Profit (30 days)");
+    expect(text).toMatch(/200[\s\u00a0\u202f,.]?000/);
+    expect(text).toMatch(/95[\s\u00a0\u202f,.]?000/);
+    expect(text).toMatch(/25[\s\u00a0\u202f,.]?000/);
+    expect(text).toMatch(/15[\s\u00a0\u202f,.]?000/);
+    expect(text).toMatch(/65[\s\u00a0\u202f,.]?000/);
+    expect(strip?.querySelector('a[href="/accounting"]')).not.toBeNull();
+    expect(strip?.querySelector('a[href="/products"]')).not.toBeNull();
+    clean(text);
+  });
+
+  it("stays hidden when profitability is withheld (null)", () => {
+    const { container } = mount("en", { profitability: null });
+    expect(container.querySelector('[data-dashboard-profit-clarity="true"]')).toBeNull();
+  });
+});

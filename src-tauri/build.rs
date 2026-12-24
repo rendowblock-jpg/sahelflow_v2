@@ -169,19 +169,18 @@ fn founder_offline_checkpoint(authority: &serde_json::Value) -> bool {
             let decision = licensing
                 .get("authorityDecision")
                 .and_then(serde_json::Value::as_str);
+            let internal_52_plus = version
+                .and_then(|v| v.strip_prefix("1.0.0-internal."))
+                .and_then(|n| n.parse::<u32>().ok())
+                .is_some_and(|n| n >= 52);
             let exact_customer = authority.get("channel").and_then(serde_json::Value::as_str)
                 == Some("internal")
                 && licensing
                     .get("ownedHostSuffix")
                     .and_then(serde_json::Value::as_str)
                     == Some("sahelflow.com")
-                && matches!(
-                    (version, decision),
-                    (
-                        Some("1.0.0-internal.52" | "1.0.0-internal.53" | "1.0.0-internal.54"),
-                        Some("FD-088")
-                    )
-                );
+                && internal_52_plus
+                && decision == Some("FD-088");
             if !exact_customer {
                 panic!("customer-online licensing is authorized only for exact FD-088/Internal.52+ on the internal channel with owned host sahelflow.com");
             }

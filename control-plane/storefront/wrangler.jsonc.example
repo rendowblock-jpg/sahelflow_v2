@@ -18,7 +18,11 @@
   ],
   // Product photos: sellers' desktops upload them here; the media subdomain serves them with no Worker involved.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "sahelflow-media" }],
-  "vars": { "MEDIA_ORIGIN": "https://media.sahelflow.com" },
+  "vars": {
+    "MEDIA_ORIGIN": "https://media.sahelflow.com"
+    // Optional Cloudflare Turnstile: set TURNSTILE_SITE_KEY here and
+    // TURNSTILE_SECRET via `wrangler secret put` to enable checkout challenge.
+  },
   "services": [
     {
       "binding": "CONTROL",

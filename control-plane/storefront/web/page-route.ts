@@ -1,6 +1,6 @@
 import { readOfferLadder } from "../offer-ladder";
 import { validPublicArtifact, type PublicArtifact } from "../shared";
-import { pagePixels, widenCsp } from "./tracking";
+import { pagePixels, widenCsp, widenCspForTurnstile } from "./tracking";
 import { withMotherFeeFallback } from "../wilaya-fallback";
 import type { StorefrontWorkerEnvironment } from "../types";
 import { parsePublicLocale, type PublicLocale } from "./locale";
@@ -205,6 +205,7 @@ async function build(
   if (legalKind !== null && (!isLegalKind(legalKind) || !artifact.legal)) {
     return notice("legalNotFound", 404, locale, deps, NOTICE_TTL_SECONDS, {}, noticeExit("legalNotFound", slug, null, requested));
   }
+  const turnstileSiteKey = environment.TURNSTILE_SITE_KEY?.trim() || undefined;
   try {
     const html = deps.render({
       origin: url.origin,
@@ -220,11 +221,14 @@ async function build(
       shipping: rules,
       productId,
       legalKind: legalKind !== null && isLegalKind(legalKind) ? legalKind : null,
+      ...(turnstileSiteKey ? { turnstileSiteKey } : {}),
     });
     if (html === null) return notice("productNotFound", 404, locale, deps, NOTICE_TTL_SECONDS, {}, noticeExit("productNotFound", slug, productId, requested));
-    // A shop with a pixel id gets a CSP widened by that pixel's hosts only; every other shop keeps the string above untouched.
+    // A shop with a pixel id or Turnstile site key gets a CSP widened by those hosts only; every other shop keeps the string above untouched.
     const pixels = pagePixels(artifact.theme);
-    const extra: Record<string, string> = pixels ? { "Content-Security-Policy": widenCsp(CONTENT_SECURITY_POLICY, pixels) } : {};
+    let csp = pixels ? widenCsp(CONTENT_SECURITY_POLICY, pixels) : CONTENT_SECURITY_POLICY;
+    if (turnstileSiteKey) csp = widenCspForTurnstile(csp);
+    const extra: Record<string, string> = csp !== CONTENT_SECURITY_POLICY ? { "Content-Security-Policy": csp } : {};
     return { response: htmlResponse(html, 200, locale, deps.assets.css, PAGE_TTL_SECONDS, extra), cacheable: true };
   } catch (error) {
     logFailure("render", slug, error);

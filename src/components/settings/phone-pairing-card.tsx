@@ -27,10 +27,16 @@ const TARGET = "min-h-11 min-w-11";
 
 type Call = { ok: true; data: Record<string, unknown> } | { ok: false; status: number; code: string };
 
-async function call(path: string, method: "GET" | "POST"): Promise<Call> {
+async function call(path: string, method: "GET" | "POST", payload?: Record<string, unknown>): Promise<Call> {
   let response: Response;
   try {
-    response = await fetch(path, { method, headers: { Accept: "application/json" }, cache: "no-store" });
+    const headers: Record<string, string> = { Accept: "application/json" };
+    const init: RequestInit = { method, headers, cache: "no-store" };
+    if (payload !== undefined) {
+      headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(payload);
+    }
+    response = await fetch(path, init);
   } catch {
     return { ok: false, status: 0, code: "OFFLINE" };
   }
@@ -120,9 +126,9 @@ export function PhonePairingCard() {
     void refresh();
   }, [refresh]);
 
-  const act = async (deviceId: string, action: "approve" | "revoke") => {
+  const act = async (deviceId: string, action: "approve" | "revoke", payload?: Record<string, unknown>) => {
     setActionError(null);
-    const result = await call(`/api/connected/devices/${encodeURIComponent(deviceId)}/${action}`, "POST");
+    const result = await call(`/api/connected/devices/${encodeURIComponent(deviceId)}/${action}`, "POST", payload);
     if (!result.ok) setActionError(result.code);
     await refresh();
     return result.ok;
@@ -238,7 +244,7 @@ function PairDialog(props: {
   devices: DeviceView[];
   onClose: () => void;
   refresh: () => Promise<DeviceView[] | null>;
-  act: (deviceId: string, action: "approve" | "revoke") => Promise<boolean>;
+  act: (deviceId: string, action: "approve" | "revoke", payload?: Record<string, unknown>) => Promise<boolean>;
   errorText: (code: string) => string;
 }) {
   const closeRef = React.useRef<HTMLButtonElement>(null);
@@ -262,8 +268,8 @@ function PairDialog(props: {
 
 // The pending phone's own code is NOT shown here: the seller reads it on the phone and types it,
 // so a relay that swapped a key cannot be waved through by copying what the PC shows.
-// This is a gate in the interface only; the desktop never learns the typed text.
-function PendingApproval({ device, act }: { device: DeviceView; act: (deviceId: string, action: "approve" | "revoke") => Promise<boolean> }) {
+// The typed code is also verified server-side on POST /approve before approval is recorded.
+function PendingApproval({ device, act }: { device: DeviceView; act: (deviceId: string, action: "approve" | "revoke", payload?: Record<string, unknown>) => Promise<boolean> }) {
   const { t } = useI18n();
   const [typed, setTyped] = React.useState("");
   const fieldId = React.useId();
@@ -288,7 +294,7 @@ function PendingApproval({ device, act }: { device: DeviceView; act: (deviceId: 
       />
       {wrong ? <p role="alert" className="text-sm text-destructive">{t("phones.dialog.codeMismatch")}</p> : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" className={TARGET} disabled={!matches} onClick={() => { if (matches) void act(device.deviceId, "approve"); }}>{t("phones.approve")}</Button>
+        <Button type="button" className={TARGET} disabled={!matches} onClick={() => { if (matches) void act(device.deviceId, "approve", { pairingCode: typed }); }}>{t("phones.approve")}</Button>
         <Button type="button" variant="outline" className={TARGET} onClick={() => void act(device.deviceId, "revoke")}>{t("phones.reject")}</Button>
       </div>
     </div>
@@ -298,7 +304,7 @@ function PendingApproval({ device, act }: { device: DeviceView; act: (deviceId: 
 function PairSession(props: {
   devices: DeviceView[];
   refresh: () => Promise<DeviceView[] | null>;
-  act: (deviceId: string, action: "approve" | "revoke") => Promise<boolean>;
+  act: (deviceId: string, action: "approve" | "revoke", payload?: Record<string, unknown>) => Promise<boolean>;
   errorText: (code: string) => string;
 }) {
   const { t } = useI18n();
