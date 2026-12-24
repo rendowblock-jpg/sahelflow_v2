@@ -104,6 +104,8 @@ interface DataTableProps<TData> {
   isLoading?: boolean;
   pagination?: DataTablePagination;
   onRowClick?: (row: TData) => void;
+  /** Optional keyboard-focused row ID to highlight in desktop table mode. */
+  activeRowId?: string | null;
   bulkActions?: BulkAction[];
   emptyState?: React.ReactNode;
   getRowId?: (row: TData) => string;
@@ -144,6 +146,7 @@ export function DataTable<TData>({
   isLoading = false,
   pagination,
   onRowClick,
+  activeRowId,
   bulkActions,
   emptyState,
   getRowId = (row) => (row as { id?: string }).id ?? "",
@@ -417,10 +420,13 @@ export function DataTable<TData>({
                   table.getRowModel().rows.map((row) => (
                     <tr
                       key={row.id}
+                      data-keyboard-focused={activeRowId === row.id ? "true" : undefined}
                       className={cn(
                         "transition-colors hover:bg-surface-2/40 dark:hover:bg-surface-2/45",
                         onRowClick && "cursor-pointer",
                         row.getIsSelected() && "bg-primary-subtle",
+                        activeRowId === row.id &&
+                          "bg-primary-subtle/40 ring-1 ring-inset ring-primary/40",
                       )}
                       onClick={
                         onRowClick

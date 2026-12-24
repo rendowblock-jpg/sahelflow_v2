@@ -21,6 +21,7 @@ import type { projectDashboardForTrustedActor, resolveDashboardFieldAccess } fro
 import type { getFirstRunCounts } from "@/lib/data/first-run-counts";
 import type { StaleOrderAges } from "@/lib/data/confirmation-queue";
 import type { getRiskAnalyticsReport } from "@/lib/risk-engine";
+import type { ProfitabilityProjection } from "@/lib/accounting/profitability";
 import { moneyNameKey } from "@/lib/analytics/money-names";
 
 
@@ -37,6 +38,8 @@ export interface DashboardViewProps {
   staleConfirmations: number;
   /** How long the late confirmations have waited; left out = no bar under the lead figure. */
   staleAges?: StaleOrderAges | null;
+  /** 30-day delivered net profit projection when actor holds accounting + cost authority. */
+  profitability?: ProfitabilityProjection | null;
 }
 
 /** Pure view: renders already-loaded data, loads nothing. */
@@ -51,6 +54,7 @@ export function DashboardView({
   riskReport,
   staleConfirmations,
   staleAges,
+  profitability,
 }: DashboardViewProps) {
   const dateLocale =
     intlLocale(locale);
@@ -297,6 +301,113 @@ export function DashboardView({
           }
         />
       </div>
+
+      {profitability &&
+      (profitability.recognizedOrderCount > 0 ||
+        profitability.operatingExpenses > 0) ? (
+        <section
+          data-dashboard-profit-clarity="true"
+          className="overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold">
+                {t("dashboard.profitClarity.title")}
+              </h2>
+              <Badge variant="outline" className="text-xs font-normal tabular-nums">
+                {t("dashboard.profitClarity.ordersCount", {
+                  count: integerFormatter.format(
+                    profitability.recognizedOrderCount,
+                  ),
+                })}
+              </Badge>
+            </div>
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/accounting">
+                {t("dashboard.profitClarity.openAccounting")}
+                <ArrowRight
+                  className="ms-1 size-3.5 rtl:rotate-180"
+                  aria-hidden="true"
+                />
+              </Link>
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 gap-px bg-border/60 sm:grid-cols-5">
+            <div className="bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">
+                {t("dashboard.profitClarity.netRevenue")}
+              </p>
+              <p className="mt-1 text-base font-semibold tabular-nums text-foreground" data-money>
+                {formatDZD(profitability.netRevenue, locale)}
+              </p>
+            </div>
+            <div className="bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">
+                {t("dashboard.profitClarity.cogs")}
+              </p>
+              <p className="mt-1 text-base font-semibold tabular-nums text-foreground" data-money>
+                −{formatDZD(profitability.cogs, locale)}
+              </p>
+            </div>
+            <div className="bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">
+                {t("dashboard.profitClarity.courierFees")}
+              </p>
+              <p className="mt-1 text-base font-semibold tabular-nums text-foreground" data-money>
+                −{formatDZD(profitability.courierFees, locale)}
+              </p>
+            </div>
+            <div className="bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">
+                {t("dashboard.profitClarity.operatingExpenses")}
+              </p>
+              <p className="mt-1 text-base font-semibold tabular-nums text-foreground" data-money>
+                −{formatDZD(profitability.operatingExpenses, locale)}
+              </p>
+            </div>
+            <div
+              className={
+                profitability.netProfit >= 0
+                  ? "col-span-2 bg-success-subtle/60 px-4 py-3 sm:col-span-1"
+                  : "col-span-2 bg-destructive-subtle/60 px-4 py-3 sm:col-span-1"
+              }
+            >
+              <p className="text-xs text-muted-foreground">
+                {t("dashboard.profitClarity.netProfit")}
+              </p>
+              <p
+                className={
+                  profitability.netProfit >= 0
+                    ? "mt-1 text-base font-bold tabular-nums text-success-ink"
+                    : "mt-1 text-base font-bold tabular-nums text-destructive-ink"
+                }
+                data-money
+              >
+                {formatDZD(profitability.netProfit, locale)}
+              </p>
+            </div>
+          </div>
+          {!profitability.profitabilityComplete &&
+          profitability.costIntegrityIssueCount > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-warning-subtle/50 px-4 py-2 text-xs text-warning-ink">
+              <span className="inline-flex items-center gap-1.5">
+                <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+                {t("dashboard.profitClarity.missingCosts", {
+                  count: integerFormatter.format(
+                    profitability.costIntegrityIssueCount,
+                  ),
+                })}
+              </span>
+              <Link
+                href="/products"
+                className="font-medium underline underline-offset-4 hover:opacity-80"
+              >
+                {t("dashboard.profitClarity.setCosts")}
+              </Link>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <div
         data-dashboard-operational-grid="true"

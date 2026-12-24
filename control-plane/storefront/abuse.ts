@@ -16,6 +16,8 @@ export const MAX_OPEN_RECEIPTS_PER_SHOP = 150;
 export const EXPIRED_RESULT_DIGEST = "ee".repeat(32);
 /** A person needs more than this to fill in the order form; a script does not. */
 export const MIN_FILL_MS = 3000;
+/** Reject forged epoch timestamps (e.g. formOpenedAt: 1) older than 24 hours. */
+export const MAX_FILL_MS = 24 * 60 * 60 * 1000;
 
 const ADDRESS = /^[0-9A-Fa-f:.]{2,45}$/;
 
@@ -84,7 +86,8 @@ export function looksLikeBot(body: unknown, nowMs: number): boolean {
   if ("formOpenedAt" in input) {
     const opened = input.formOpenedAt;
     if (typeof opened !== "number" || !Number.isFinite(opened) || opened <= 0) return true;
-    if (nowMs - opened < MIN_FILL_MS) return true;
+    const elapsed = nowMs - opened;
+    if (elapsed < MIN_FILL_MS || elapsed > MAX_FILL_MS) return true;
   }
   return false;
 }

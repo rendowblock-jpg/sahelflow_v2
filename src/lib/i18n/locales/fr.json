@@ -3472,5 +3472,22 @@
   "dashboard.firstRun.order.manualCta": "Ajouter une commande",
   "dashboard.firstRun.delivery.title": "Connectez votre transporteur",
   "dashboard.firstRun.delivery.hint": "Les informations de votre transporteur se trouvent dans Paramètres, sous Livraison.",
-  "dashboard.firstRun.delivery.cta": "Ouvrir les réglages de livraison"
+  "dashboard.firstRun.delivery.cta": "Ouvrir les réglages de livraison",
+  "import.detectedColumns": "{count} colonnes détectées automatiquement :",
+  "dashboard.profitClarity.title": "Bénéfice net réel livré (30 jours)",
+  "dashboard.profitClarity.ordersCount": "{count} commandes livrées",
+  "dashboard.profitClarity.openAccounting": "Comptabilité",
+  "dashboard.profitClarity.netRevenue": "Chiffre net",
+  "dashboard.profitClarity.cogs": "Coût produits",
+  "dashboard.profitClarity.courierFees": "Frais livraison",
+  "dashboard.profitClarity.operatingExpenses": "Charges",
+  "dashboard.profitClarity.netProfit": "Bénéfice net réel",
+  "dashboard.profitClarity.missingCosts": "{count} articles livrés n'ont pas de coût d'achat — renseignez-les dans Produits pour un bénéfice exact.",
+  "dashboard.profitClarity.setCosts": "Définir les coûts",
+  "confirmationQueue.shortcuts.label": "Raccourcis clavier",
+  "confirmationQueue.shortcuts.navigate": "Suiv. / Préc.",
+  "confirmationQueue.shortcuts.confirm": "Confirmer",
+  "confirmationQueue.shortcuts.reject": "Rejeter",
+  "confirmationQueue.shortcuts.whatsapp": "WhatsApp",
+  "confirmationQueue.shortcuts.open": "Ouvrir"
 }

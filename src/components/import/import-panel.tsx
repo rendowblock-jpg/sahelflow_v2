@@ -219,6 +219,24 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
               </Button>
             </div>
 
+            {Object.keys(preview.mapping).length > 0 ? (
+              <div
+                className="flex flex-wrap items-center gap-1.5 rounded-control border border-border/70 bg-surface-2/40 px-3 py-2 text-xs"
+                data-testid="import-detected-columns"
+              >
+                <span className="font-medium text-muted-foreground">
+                  {t("import.detectedColumns", { count: Object.keys(preview.mapping).length })}
+                </span>
+                {Object.entries(preview.mapping).map(([sourceCol, targetField]) => (
+                  <Badge key={sourceCol} variant="outline" className="gap-1 font-normal">
+                    <span dir="auto">{sourceCol}</span>
+                    <span aria-hidden="true" className="text-muted-foreground">→</span>
+                    <span className="font-mono text-[11px]">{targetField}</span>
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
+
             {preview.preview.length > 0 ? (() => {
               const previewCols = Object.keys(preview.preview[0]!);
               return (

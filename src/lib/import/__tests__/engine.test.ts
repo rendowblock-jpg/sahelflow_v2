@@ -339,4 +339,51 @@ describe("autoDetectMapping", () => {
     const mapping = autoDetectMapping(headers, fields);
     expect(mapping["phone number"]).toBe("phone");
   });
+
+  it("auto-maps Arabic, accented French, and Algerian courier/Google Sheets order headers", async () => {
+    const { ORDER_FIELDS } = await import("../fields");
+    const arabicHeaders = [
+      "الاسم الكامل",
+      "رقم الهاتف",
+      "الولايه",
+      "البلدية",
+      "العنوان",
+      "المنتج",
+      "الكمية",
+      "السعر",
+      "سعر التوصيل",
+    ];
+    const arMap = autoDetectMapping(arabicHeaders, ORDER_FIELDS);
+    expect(arMap["الاسم الكامل"]).toBe("customerName");
+    expect(arMap["رقم الهاتف"]).toBe("phone");
+    expect(arMap["الولايه"]).toBe("wilaya");
+    expect(arMap["البلدية"]).toBe("commune");
+    expect(arMap["العنوان"]).toBe("address");
+    expect(arMap["المنتج"]).toBe("productName");
+    expect(arMap["الكمية"]).toBe("quantity");
+    expect(arMap["السعر"]).toBe("unitPrice");
+    expect(arMap["سعر التوصيل"]).toBe("deliveryCost");
+
+    const courierHeaders = [
+      "N° Commande",
+      "Nom Complet",
+      "Téléphone 1",
+      "to_wilaya_name",
+      "to_commune_name",
+      "product_list",
+      "Quantité",
+      "Prix Total",
+      "Frais Livraison",
+    ];
+    const dzMap = autoDetectMapping(courierHeaders, ORDER_FIELDS);
+    expect(dzMap["N° Commande"]).toBe("orderNumber");
+    expect(dzMap["Nom Complet"]).toBe("customerName");
+    expect(dzMap["Téléphone 1"]).toBe("phone");
+    expect(dzMap["to_wilaya_name"]).toBe("wilaya");
+    expect(dzMap["to_commune_name"]).toBe("commune");
+    expect(dzMap["product_list"]).toBe("productName");
+    expect(dzMap["Quantité"]).toBe("quantity");
+    expect(dzMap["Prix Total"]).toBe("unitPrice");
+    expect(dzMap["Frais Livraison"]).toBe("deliveryCost");
+  });
 });

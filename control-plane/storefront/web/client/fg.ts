@@ -49,6 +49,10 @@ export function start(
           if (trap && trap.value.trim() !== "") {
             payload.website = trap.value;
           }
+          const turnstile = form.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]');
+          if (turnstile && turnstile.value.trim() !== "" && !("turnstileToken" in payload)) {
+            payload.turnstileToken = turnstile.value.trim();
+          }
           return original.call(this, input, { ...init, body: JSON.stringify(payload) });
         }
       } catch {

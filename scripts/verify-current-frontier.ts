@@ -128,10 +128,14 @@ for (const [name, value] of [
   if (!positiveRunId(value)) throw new Error(`${requestFile}: certification.${name} must be a positive integer`);
 }
 
+const versionMarker =
+  authority.licensing.releaseMode === "customer-online"
+    ? "Internal.52+"
+    : authority.version;
 const markers = [
-  ["scripts/sf-version.ts", authority.version, authority.licensing.authorityDecision],
-  ["src-tauri/build.rs", authority.version, authority.licensing.authorityDecision],
-  [".github/workflows/release.yml", authority.version, authority.licensing.authorityDecision],
+  ["scripts/sf-version.ts", versionMarker, authority.licensing.authorityDecision],
+  ["src-tauri/build.rs", versionMarker, authority.licensing.authorityDecision],
+  [".github/workflows/release.yml", versionMarker, authority.licensing.authorityDecision],
   ["scripts/install-founder-windows.ps1", authority.version, authority.windowsMsiVersion],
 ] as const;
 for (const [relative, first, second] of markers) {

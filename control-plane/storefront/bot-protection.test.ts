@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkout } from "./checkout";
-import { MIN_FILL_MS } from "./abuse";
+import { MAX_FILL_MS, MIN_FILL_MS } from "./abuse";
 import { NOW, SLUG, checkoutRequest, honestBody, receiptCount, remaining, seedShop } from "./abuse-test-support";
 
 const slowOpen = NOW - MIN_FILL_MS;
@@ -49,9 +49,9 @@ describe("honeypot and minimum fill time (no key needed)", () => {
     expect(receiptCount(database)).toBe(1);
   });
 
-  it("treats a future or non-numeric open time as a bot, and an absent one as an older page", async () => {
+  it("treats a future, forged-ancient (>24h) or non-numeric open time as a bot, and an absent one as an older page", async () => {
     const { database, env } = await seedShop(10);
-    for (const [index, value] of [NOW + 60_000, "yesterday", null, -5, Number.NaN].entries()) {
+    for (const [index, value] of [NOW + 60_000, 1, NOW - MAX_FILL_MS - 1, "yesterday", null, -5, Number.NaN].entries()) {
       const response = await checkout(checkoutRequest(await honestBody(`idem_odd_000${index}`, { formOpenedAt: value })), env, SLUG, deps);
       expect(response.status).toBe(202);
     }

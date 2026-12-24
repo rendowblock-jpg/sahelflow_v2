@@ -3472,5 +3472,22 @@
   "dashboard.firstRun.order.manualCta": "Add an order",
   "dashboard.firstRun.delivery.title": "Connect your courier",
   "dashboard.firstRun.delivery.hint": "Courier details live in Settings, under Delivery.",
-  "dashboard.firstRun.delivery.cta": "Open delivery settings"
+  "dashboard.firstRun.delivery.cta": "Open delivery settings",
+  "import.detectedColumns": "{count} columns auto-detected:",
+  "dashboard.profitClarity.title": "Real Delivered Net Profit (30 days)",
+  "dashboard.profitClarity.ordersCount": "{count} delivered orders",
+  "dashboard.profitClarity.openAccounting": "Accounting",
+  "dashboard.profitClarity.netRevenue": "Net Revenue",
+  "dashboard.profitClarity.cogs": "Product Cost (COGS)",
+  "dashboard.profitClarity.courierFees": "Courier Fees",
+  "dashboard.profitClarity.operatingExpenses": "Operating Expenses",
+  "dashboard.profitClarity.netProfit": "Real Net Profit",
+  "dashboard.profitClarity.missingCosts": "{count} delivered items are missing product cost — set costs in Products for exact profit.",
+  "dashboard.profitClarity.setCosts": "Set product costs",
+  "confirmationQueue.shortcuts.label": "Keyboard triage",
+  "confirmationQueue.shortcuts.navigate": "Next / Prev",
+  "confirmationQueue.shortcuts.confirm": "Confirm",
+  "confirmationQueue.shortcuts.reject": "Reject",
+  "confirmationQueue.shortcuts.whatsapp": "WhatsApp",
+  "confirmationQueue.shortcuts.open": "Open"
 }

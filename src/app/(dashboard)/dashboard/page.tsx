@@ -1,10 +1,11 @@
+import { getProfitabilityProjection } from "@/lib/accounting/profitability";
 import { getDashboardAnalytics } from "@/lib/data/analytics-data";
 import { getDashboardStats, getRecentOrders } from "@/lib/data/dashboard";
 import { getFirstRunCounts } from "@/lib/data/first-run-counts";
 import { getStaleOrderAges, getStaleOrderCount } from "@/lib/data/confirmation-queue";
 import { db, shopContext } from "@/lib/db";
 import { getI18n } from "@/lib/i18n-server";
-import { requireTrustedAction } from "@/lib/identity/authorization";
+import { requireTrustedAction, trustedActionAllowed } from "@/lib/identity/authorization";
 import { projectDashboardForTrustedActor, resolveDashboardFieldAccess } from "@/lib/identity/dashboard-projection";
 import { getRiskAnalyticsReport } from "@/lib/risk-engine";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
@@ -14,6 +15,18 @@ export default async function DashboardPage() {
   const { t, locale } = await getI18n();
   const actorContext = await requireTrustedAction("shops.read");
   const fieldAccess = resolveDashboardFieldAccess(actorContext);
+  const canReadProfitability =
+    fieldAccess.orderFinancials &&
+    trustedActionAllowed(actorContext, "accounting.read", {
+      shopId: actorContext.shop.shopId,
+    }) &&
+    trustedActionAllowed(actorContext, "products.cost.read", {
+      shopId: actorContext.shop.shopId,
+    });
+  const profitabilityTo = new Date();
+  const profitabilityFrom = new Date(
+    profitabilityTo.getTime() - 30 * 24 * 60 * 60 * 1000,
+  );
 
   const [
     rawStats,
@@ -23,6 +36,7 @@ export default async function DashboardPage() {
     staleAges,
     riskReport,
     firstRunCounts,
+    profitability,
   ] = await Promise.all([
     getDashboardStats(fieldAccess),
     fieldAccess.orders
@@ -47,6 +61,12 @@ export default async function DashboardPage() {
         customers: fieldAccess.customers,
       },
     ),
+    canReadProfitability
+      ? getProfitabilityProjection(db, {
+          from: profitabilityFrom,
+          to: profitabilityTo,
+        })
+      : Promise.resolve(null),
   ]);
 
   const { stats, recentOrders, analytics } = projectDashboardForTrustedActor(
@@ -70,6 +90,7 @@ export default async function DashboardPage() {
       riskReport={riskReport}
       staleConfirmations={staleConfirmations}
       staleAges={staleAges}
+      profitability={profitability}
     />
   );
 }

@@ -48,6 +48,7 @@ export const renderStorePage: RenderStorePage = (input) => {
     releaseId: input.releaseId,
     receiptKey: input.receiptKey,
     shipping: input.shipping,
+    ...(input.turnstileSiteKey ? { turnstileSiteKey: input.turnstileSiteKey } : {}),
   };
 
   const seo = model.theme.builder.seo;

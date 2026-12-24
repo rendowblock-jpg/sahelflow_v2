@@ -383,8 +383,9 @@ jobs:
               "SF_RELEASE_SCOPE=founder-offline-only ($($authority.licensing.authorityDecision); online trial disabled)" >> $env:GITHUB_ENV
             }
             'customer-online' {
+              $isInternal52Plus = ($authority.version -cmatch '^1\.0\.0-internal\.(\d+)$') -and ([int]$Matches[1] -ge 52)
               if (
-                ($authority.version -cne '1.0.0-internal.52' -and $authority.version -cne '1.0.0-internal.53' -and $authority.version -cne '1.0.0-internal.54') -or
+                -not $isInternal52Plus -or
                 $authority.licensing.authorityDecision -cne 'FD-088' -or
                 $authority.channel -cne 'internal' -or
                 $authority.licensing.ownedHostSuffix -cne 'sahelflow.com'

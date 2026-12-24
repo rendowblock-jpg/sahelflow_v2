@@ -75,6 +75,7 @@ export type Ctx = {
   releaseId: string;
   receiptKey: string;
   shipping: readonly ShippingRow[];
+  turnstileSiteKey?: string;
 };
 
 export function str(value: unknown): string {

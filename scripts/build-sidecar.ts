@@ -17,6 +17,7 @@ import { resolve } from "path";
 
 const ROOT = process.cwd();
 const SIDECAR_DIR = resolve(ROOT, "src-tauri", "binaries");
+const RUNTIME_DIR = resolve(ROOT, "src-tauri", "resources", "runtime");
 const PINNED_BUN_COMPILER = resolve(
   ROOT,
   ".sf-build",
@@ -147,11 +148,69 @@ compileSidecar({
 });
 
 // FD-063 MCP-11b: the stdio bridge an MCP client (Claude Desktop, …) launches.
-// It has no dependencies beyond the Bun/Node standard library.
-compileSidecar({
+// Bundle the ~215-line bridge to a tiny Node/CJS script (~7 KB) inside
+// src-tauri/resources/runtime/ and compile a tiny (~140 KB) native Rust launcher
+// that invokes the already-bundled runtime/node.exe — cutting ~95 MB of duplicate
+// Bun runtime weight out of every Windows installer.
+function compileMcpBridge(build: {
+  label: string;
+  name: string;
+  source: string;
+  launcher: string;
+  sourceDirs: string[];
+}): void {
+  const fileName = `${build.name}-${triple}${isWindows ? ".exe" : ""}`;
+  const binaryOut = resolve(SIDECAR_DIR, fileName);
+  const scriptOut = resolve(RUNTIME_DIR, `${build.name}.cjs`);
+
+  if (!existsSync(resolve(ROOT, build.source))) {
+    console.error(`❌ Sidecar source not found: ${build.source}`);
+    process.exit(1);
+  }
+  if (!existsSync(resolve(ROOT, build.launcher))) {
+    console.error(`❌ MCP launcher source not found: ${build.launcher}`);
+    process.exit(1);
+  }
+
+  mkdirSync(RUNTIME_DIR, { recursive: true });
+  const latestSource = newestMtime(build.sourceDirs);
+  if (
+    !FORCE &&
+    existsSync(binaryOut) &&
+    existsSync(scriptOut) &&
+    statSync(binaryOut).mtimeMs >= latestSource &&
+    statSync(scriptOut).mtimeMs >= latestSource
+  ) {
+    console.log(`✅ ${build.label} up-to-date (cached) → src-tauri/binaries/${fileName}`);
+    return;
+  }
+
+  console.log(`── Bundling ${build.label} script → resources/runtime/${build.name}.cjs ──`);
+  try {
+    execSync(
+      `bun build --target=node --format=cjs --minify "${build.source}" --outfile "${scriptOut}"`,
+      { stdio: "inherit", cwd: ROOT },
+    );
+    console.log(`── Compiling thin native ${build.label} launcher → ${fileName} ──`);
+    execSync(
+      `rustc --edition 2021 -C opt-level=s -C strip=symbols "${build.launcher}" -o "${binaryOut}"`,
+      { stdio: "inherit", cwd: ROOT },
+    );
+    const binKb = Math.round(statSync(binaryOut).size / 1024);
+    const scriptKb = Math.max(1, Math.round(statSync(scriptOut).size / 1024));
+    console.log(
+      `✅ ${build.label} ready → src-tauri/binaries/${fileName} (${binKb} KB) + runtime/${build.name}.cjs (${scriptKb} KB)`,
+    );
+  } catch {
+    console.error(`❌ ${build.label} compilation failed.`);
+    process.exit(1);
+  }
+}
+
+compileMcpBridge({
   label: "MCP bridge",
   name: "sahelflow-mcp",
   source: "sidecars/mcp/index.ts",
+  launcher: "sidecars/mcp/launcher.rs",
   sourceDirs: [resolve(ROOT, "sidecars/mcp"), resolve(ROOT, "package.json")],
-  externals: "",
 });
