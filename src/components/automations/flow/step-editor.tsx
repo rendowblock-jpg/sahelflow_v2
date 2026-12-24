@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { AlertTriangle, Info, Plus } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -57,6 +58,7 @@ export function StepEditor({
 }) {
   const { t, locale } = useI18n();
   const c = useAutomationCopy();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const step = steps[index];
   if (!step) return null;
 
@@ -96,13 +98,22 @@ export function StepEditor({
 
   const insertVariable = (variable: string) => {
     const token = `{{${variable}}}`;
-    if (step.action === "tag_customer") {
-      const current = step.config.noteText ?? "";
-      setConfig({ noteText: `${current}${current ? " " : ""}${token}` });
+    const field = step.action === "tag_customer" ? "noteText" : "messageTemplate";
+    const current = (field === "noteText" ? step.config.noteText : step.config.messageTemplate) ?? "";
+    const el = textareaRef.current;
+    if (el && typeof el.selectionStart === "number") {
+      const start = el.selectionStart;
+      const end = el.selectionEnd ?? start;
+      const next = `${current.slice(0, start)}${token}${current.slice(end)}`;
+      setConfig({ [field]: next });
+      requestAnimationFrame(() => {
+        el.focus();
+        const cursor = start + token.length;
+        el.setSelectionRange(cursor, cursor);
+      });
       return;
     }
-    const current = step.config.messageTemplate ?? "";
-    setConfig({ messageTemplate: `${current}${current ? " " : ""}${token}` });
+    setConfig({ [field]: `${current}${current ? " " : ""}${token}` });
   };
 
   const variableChips = (
@@ -171,6 +182,7 @@ export function StepEditor({
             </span>
           </div>
           <Textarea
+            ref={textareaRef}
             id={`automation-message-${index}`}
             dir="auto"
             value={step.config.messageTemplate ?? ""}
@@ -193,6 +205,7 @@ export function StepEditor({
         <div className="space-y-2">
           <Label htmlFor={`automation-note-${index}`}>{c("builder.customerNote")}</Label>
           <Textarea
+            ref={textareaRef}
             id={`automation-note-${index}`}
             dir="auto"
             value={step.config.noteText ?? ""}

@@ -37,7 +37,7 @@ function SupportNumber() {
     }
   }
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-control border bg-background px-3 py-2">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-control border border-border/75 bg-surface-2/55 px-3 py-2">
       <span className="numeric-value whitespace-nowrap text-title-3 text-foreground" dir="ltr">
         {SUPPORT_WHATSAPP_DISPLAY}
       </span>
@@ -113,7 +113,7 @@ export function LicenseLockout() {
           </p>
         ) : null}
 
-        <section className="space-y-3 rounded-surface border bg-surface-2 p-5" aria-labelledby="license-activate-title">
+        <section className="space-y-3 rounded-surface border border-border/80 bg-card p-5" aria-labelledby="license-activate-title">
           <div className="flex items-start gap-3">
             <IconTile icon={Key} tone="neutral" size="md" />
             <div className="min-w-0 space-y-0.5">
@@ -131,7 +131,7 @@ export function LicenseLockout() {
           />
         </section>
 
-        <section className="space-y-3 rounded-surface border bg-surface-2 p-5" aria-labelledby="license-buy-title">
+        <section className="space-y-3 rounded-surface border border-border/80 bg-card p-5" aria-labelledby="license-buy-title">
           <div className="flex items-start gap-3">
             <IconTile icon={MessageCircle} tone="success" size="md" />
             <div className="min-w-0 space-y-0.5">

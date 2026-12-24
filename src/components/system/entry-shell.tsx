@@ -56,7 +56,7 @@ function EntryLanguageSwitch({ label }: { label: string }) {
     <div
       role="group"
       aria-label={label}
-      className="inline-flex items-center gap-1 rounded-control border bg-surface-1 p-1"
+      className="inline-flex items-center gap-0.5 rounded-control border border-border/75 bg-surface-1 p-1"
     >
       {LANGUAGES.map((option) => {
         const active = option.locale === locale;
@@ -69,10 +69,10 @@ function EntryLanguageSwitch({ label }: { label: string }) {
             disabled={isLocalePending}
             onClick={() => setLocale(option.locale)}
             className={cn(
-              "rounded-control px-2.5 py-1 text-caption outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+              "rounded-control border px-2.5 py-1 text-caption font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
               active
-                ? "bg-background text-foreground"
-                : "text-muted-foreground hover:text-foreground",
+                ? "border-border/70 bg-surface-2 text-foreground shadow-xs"
+                : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
             {option.label}

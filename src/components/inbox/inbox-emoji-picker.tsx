@@ -56,7 +56,7 @@ const CATEGORIES: EmojiCategory[] = ([
       { e: "🤨", n: "raised eyebrow" }, { e: "😐", n: "neutral" }, { e: "😑", n: "expressionless" },
       { e: "🙄", n: "eye roll" }, { e: "😏", n: "smirk" }, { e: "😴", n: "sleeping" },
       { e: "🤤", n: "drooling" }, { e: "😪", n: "sleepy" }, { e: "😵", n: "dizzy" },
-      { e: "🤯", n: "mind blown" }, { e: "🥳", n: "party" }, { e: "😎", n: "cool" },
+      { e: "🤯", n: "mind blown" }, { e: "🥳", n: "party" },
       { e: "🤗", n: "hug" }, { e: "🤭", n: "giggle" }, { e: "🤫", n: "shush" },
       { e: "🥱", n: "yawn" }, { e: "😷", n: "mask" }, { e: "🤒", n: "sick thermometer" },
       { e: "🤕", n: "bandage hurt" }, { e: "🥴", n: "tipsy" }, { e: "😤", n: "triumph" },

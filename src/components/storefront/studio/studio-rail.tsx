@@ -63,7 +63,7 @@ export function StudioRail({
     <nav
       aria-label={t("storefront.studio.panelsLabel")}
       data-studio-rail="true"
-      className="flex w-16 shrink-0 flex-col items-center gap-1 border-e bg-background py-2 max-md:h-14 max-md:w-full max-md:flex-row max-md:justify-around max-md:gap-0 max-md:overflow-x-auto max-md:border-e-0 max-md:border-t max-md:py-0"
+      className="flex w-16 shrink-0 flex-col items-center gap-1 overflow-y-auto border-e bg-background py-2 max-md:h-14 max-md:w-full max-md:flex-row max-md:justify-around max-md:gap-0 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:border-e-0 max-md:border-t max-md:py-0"
     >
       {STUDIO_PANELS.map(({ id, labelKey, icon: Icon }) => {
         const active = panel === id && !collapsed;

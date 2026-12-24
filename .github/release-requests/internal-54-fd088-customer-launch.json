@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "request": "Internal.54 FD-088 customer launch publication",
+  "sourcePolicy": "exact-protected-main",
+  "version": "1.0.0-internal.54",
+  "windowsMsiVersion": "1.0.0.54",
+  "channel": "internal",
+  "releaseMode": "customer-online",
+  "ownedHostSuffix": "sahelflow.com",
+  "authorityDecision": "FD-088",
+  "licenseServiceUrl": "https://license.sahelflow.com|https://activate.sahelflow.com",
+  "certification": {
+    "productSha": "740c1c8de5398288ae022bd9770d0083d07c20ad",
+    "phase5RunId": 51490484338,
+    "phase67RunId": 51490484127,
+    "ciRunId": 51490484140
+  },
+  "reason": "Signed customer launch successor 1.0.0-internal.54 / MSI 1.0.0.54 under FD-088 (mode customer-online, owned host sahelflow.com): 4-wave AAA UI/UX mastery overhaul across every screen, modal, form, detail page, studio, analytics, finance/COD reconciliation, risk engine, onboarding, notifications, command palette, and settings control center."
+}

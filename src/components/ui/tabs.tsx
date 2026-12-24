@@ -30,7 +30,7 @@ const tabsListVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-muted",
+        default: "border border-border/70 bg-surface-2/80 dark:bg-surface-1",
         line: "gap-1 bg-transparent",
       },
       /**
@@ -160,7 +160,7 @@ function TabsTrigger({
         // the list has no fixed height, so it grows with the tabs. The fixed-height line list is left alone.
         "group-data-[wrap=true]/tabs-list:max-sm:min-h-10 group-data-[scroll=true]/tabs-list:max-sm:min-h-10",
         "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:border-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent",
-        "data-[state=active]:bg-background data-[state=active]:text-foreground dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 dark:data-[state=active]:text-foreground",
+        "data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground dark:data-[state=active]:border-border/80 dark:data-[state=active]:bg-surface-2 dark:data-[state=active]:text-foreground",
         "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-5px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-end-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100",
         className
       )}

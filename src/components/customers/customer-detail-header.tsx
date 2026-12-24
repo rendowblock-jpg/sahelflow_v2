@@ -22,7 +22,7 @@ export interface CustomerDetailHeaderProps {
   /** "Customer since 12 Jan 2026", already formatted by the page. */
   sinceLabel: string;
   askAi: { href: string; label: string } | null;
-  risk: { variant: "secondary" | "outline" | "destructive"; label: string; score: number } | null;
+  risk: { variant: "secondary" | "outline" | "destructive" | "success" | "warning" | "danger"; label: string; score: number } | null;
   /** Present only for sellers who may manage risk. */
   blacklist: { customerId: string; isBlacklisted: boolean } | null;
   /** The stored values for the Edit button; null/absent when the seller may not edit this customer. */
@@ -52,16 +52,22 @@ export function CustomerDetailHeader({
       description={
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {phone ? (
-            <span className="inline-flex items-center gap-1">
+            <a
+              href={`tel:${phone}`}
+              className="inline-flex items-center gap-1 hover:text-foreground hover:underline"
+            >
               <Phone className="size-3.5" aria-hidden="true" />
               <span className="font-mono" dir="ltr">{phone}</span>
-            </span>
+            </a>
           ) : null}
           {phone2 ? (
-            <span className="inline-flex items-center gap-1">
+            <a
+              href={`tel:${phone2}`}
+              className="inline-flex items-center gap-1 hover:text-foreground hover:underline"
+            >
               <Phone className="size-3.5" aria-hidden="true" />
               <span className="font-mono" dir="ltr">{phone2}</span>
-            </span>
+            </a>
           ) : null}
           {placeLabel ? (
             <span className="inline-flex items-center gap-1">

@@ -26,9 +26,9 @@ body {
 
 /* ── Authenticated workbench density and geometry ──────────────────────────── */
 [data-sahelflow-shell="desktop"] {
-  --sf-workbench-inline: clamp(0.875rem, 1.35vw, 1.5rem);
-  --sf-workbench-block: 1rem;
-  --sf-section-gap: 1.125rem;
+  --sf-workbench-inline: clamp(1rem, 1.5vw, 1.75rem);
+  --sf-workbench-block: 1.25rem;
+  --sf-section-gap: 1.25rem;
   --sf-panel-radius: 0.625rem;
 
   /* Comfortable is the product default; compact is an explicit user choice. */

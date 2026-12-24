@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { WhatsAppUnofficialNotice } from "@/components/inbox/whatsapp-unofficial-notice";
+import { useI18n } from "@/hooks/use-i18n";
 import { useInboxWorkspace } from "@/hooks/use-inbox-workspace";
 import { getWhatsAppPairingCopy } from "@/lib/i18n/whatsapp-pairing";
 import { IconTile } from "@/components/system";
@@ -35,6 +36,7 @@ export function WhatsAppPairingDialog({
 }: {
   workspace: ReturnType<typeof useInboxWorkspace>;
 }) {
+  const { t } = useI18n();
   const {
     locale,
     copy,
@@ -285,6 +287,9 @@ export function WhatsAppPairingDialog({
                 <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
                   {pairingCopy("connectedBody")}
                 </p>
+                <Button className="mt-5" onClick={() => setOpen(false)}>
+                  {t("common.close")}
+                </Button>
               </div>
             ) : null}
 

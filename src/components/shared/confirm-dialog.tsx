@@ -11,8 +11,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 import { useI18n } from "@/hooks/use-i18n";
 
@@ -65,15 +63,15 @@ export function ConfirmDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={loading}>{cancelLabel ?? t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
+            variant={destructive ? "destructive" : "default"}
             onClick={(e) => {
               e.preventDefault();
               void handleConfirm();
             }}
             disabled={loading}
-            // The tested destructive pair (white text; the dark mode dims the red, see contrast-contract.test.ts). The theme
-            // defines no `destructive-foreground` token, so the old class left the text in the page ink: 2.53:1 in dark mode.
-            // `active:bg-destructive` stops the default look's pressed state from turning the button primary-coloured.
-            className={destructive ? cn(buttonVariants({ variant: "destructive" }), "active:bg-destructive") : ""}
+            // The tested destructive pair (white text; the dark mode dims the red, see contrast-contract.test.ts).
+            // Passing variant directly avoids colliding primary + destructive classes; active:bg-destructive preserves red on press.
+            className={destructive ? "active:bg-destructive" : undefined}
           >
             {loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
             {confirmLabel ?? t("common.confirm")}

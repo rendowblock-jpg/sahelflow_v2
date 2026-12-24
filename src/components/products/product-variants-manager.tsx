@@ -14,7 +14,7 @@
  * Pattern: react-hook-form useFieldArray + shadcn v4 inputs.
  */
 
-import { useFieldArray, useFormContext } from "react-hook-form";
+import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 import { useI18n } from "@/hooks/use-i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -116,7 +116,9 @@ export function ProductVariantsManager({ disabled }: ProductVariantsManagerProps
                   <Label className="text-xs">{t("products.variantPrice")}</Label>
                   <Input
                     type="number"
-                    {...control.register(`variants.${index}.price`, { valueAsNumber: true })}
+                    {...control.register(`variants.${index}.price`, {
+                      setValueAs: (v: string) => (v === "" || v === null || v === undefined ? null : Number(v)),
+                    })}
                     placeholder={t("products.variantPriceHint")}
                     disabled={disabled}
                     className="h-8 text-sm tabular-nums"
@@ -126,7 +128,9 @@ export function ProductVariantsManager({ disabled }: ProductVariantsManagerProps
                   <Label className="text-xs">{t("products.variantStock")}</Label>
                   <Input
                     type="number"
-                    {...control.register(`variants.${index}.stock`, { valueAsNumber: true })}
+                    {...control.register(`variants.${index}.stock`, {
+                      setValueAs: (v: string) => (v === "" || v === null || v === undefined ? 0 : Number(v)),
+                    })}
                     placeholder="0"
                     disabled={disabled}
                     className="h-8 text-sm tabular-nums"
@@ -135,9 +139,16 @@ export function ProductVariantsManager({ disabled }: ProductVariantsManagerProps
               </div>
               <div className="flex items-center justify-between pt-1">
                 <Label className="text-xs flex items-center gap-2">
-                  <Switch
-                    {...control.register(`variants.${index}.isActive`)}
-                    disabled={disabled}
+                  <Controller
+                    control={control}
+                    name={`variants.${index}.isActive`}
+                    render={({ field: activeField }) => (
+                      <Switch
+                        checked={Boolean(activeField.value)}
+                        onCheckedChange={activeField.onChange}
+                        disabled={disabled}
+                      />
+                    )}
                   />
                   {t("common.active")}
                 </Label>

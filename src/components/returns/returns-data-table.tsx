@@ -48,7 +48,7 @@ export function ReturnsDataTable({ fallback, locale }: ReturnsDataTableProps) {
         canViewDetail ? (
           <Link
             href={`/orders/${row.original.orderId}`}
-            className="text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-sm text-sm font-semibold text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             <TechnicalValue data-order-number>
               {row.original.order?.orderNumber ?? "—"}
@@ -125,7 +125,7 @@ export function ReturnsDataTable({ fallback, locale }: ReturnsDataTableProps) {
             header: () => t("returns.table.action"),
             cell: ({ row }: { row: { original: ReturnListItem } }) => (
               <Button variant="ghost" size="sm" asChild>
-                <Link href={`/orders/${row.original.orderId}`}>{t("returns.view")}</Link>
+                <Link href={`/returns/${row.original.id}`}>{t("returns.view")}</Link>
               </Button>
             ),
             meta: { align: "end" as const, width: "w-20", mobile: { slot: "actions" as const } },
@@ -162,7 +162,7 @@ export function ReturnsDataTable({ fallback, locale }: ReturnsDataTableProps) {
         data={data?.returns ?? []}
         isLoading={isLoading}
         pagination={pagination}
-        onRowClick={canViewDetail ? (row) => router.push(`/orders/${row.orderId}`) : undefined}
+        onRowClick={canViewDetail ? (row) => router.push(`/returns/${row.id}`) : undefined}
         getRowId={(row) => row.id}
         emptyState={<ReturnsEmptyState />}
       />

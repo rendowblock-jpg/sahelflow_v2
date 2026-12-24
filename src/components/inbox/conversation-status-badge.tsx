@@ -6,10 +6,10 @@ import { Circle, Clock, CheckCircle2, BellOff } from "lucide-react";
 import { useI18n } from "@/hooks/use-i18n";
 
 const STATUS_CONFIG = {
-  open: { icon: Circle, className: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20" },
-  pending: { icon: Clock, className: "bg-amber-500/10 text-warning-ink border-amber-500/20" },
-  resolved: { icon: CheckCircle2, className: "bg-emerald-500/10 text-success-ink border-emerald-500/20" },
-  snoozed: { icon: BellOff, className: "bg-muted text-muted-foreground border-border" },
+  open: { icon: Circle, className: "bg-info-soft text-info-ink border-info/20" },
+  pending: { icon: Clock, className: "bg-warning-soft text-warning-ink border-warning/25" },
+  resolved: { icon: CheckCircle2, className: "bg-success-soft text-success-ink border-success/20" },
+  snoozed: { icon: BellOff, className: "bg-muted text-muted-foreground border-border/80" },
 } as const;
 
 export function ConversationStatusBadge({ status }: { status: string }) {

@@ -338,11 +338,11 @@ export function DeliveryCredentialsPanel() {
                     name={provider.name}
                     integration={DELIVERY_PROVIDER_TO_INTEGRATION[provider.id]}
                   />
-                  <div className="flex gap-2">
-                    {certificationBadge === "certified" ? <Badge><ShieldCheck className="me-1 size-3" aria-hidden="true" />{t("delivery.certified")}</Badge> : null}
-                    {certificationBadge === "connection_checked" ? <Badge variant="outline"><ShieldCheck className="me-1 size-3" aria-hidden="true" />{t("delivery.connectionChecked")}</Badge> : null}
-                    {experimental ? <Badge variant="outline">{t("integrations.experimental")}</Badge> : null}
-                    <Badge variant={configured ? "default" : "outline"}>
+                  <div className="flex flex-wrap gap-2">
+                    {certificationBadge === "certified" ? <Badge variant="success" className="gap-1"><ShieldCheck className="size-3" aria-hidden="true" />{t("delivery.certified")}</Badge> : null}
+                    {certificationBadge === "connection_checked" ? <Badge variant="info" className="gap-1"><ShieldCheck className="size-3" aria-hidden="true" />{t("delivery.connectionChecked")}</Badge> : null}
+                    {experimental ? <Badge variant="warning">{t("integrations.experimental")}</Badge> : null}
+                    <Badge variant={configured ? "success" : "neutral"}>
                       {configured ? t("delivery.configured") : t("delivery.notConfigured")}
                     </Badge>
                   </div>
@@ -357,6 +357,7 @@ export function DeliveryCredentialsPanel() {
                         <Input
                           id={`${provider.id}-${field.key}`}
                           type={field.type ?? "password"}
+                          dir={field.key === "carrierName" ? "auto" : "ltr"}
                           value={values[field.key] ?? ""}
                           onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
                           autoComplete="off"

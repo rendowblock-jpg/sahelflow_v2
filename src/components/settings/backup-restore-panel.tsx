@@ -5,6 +5,8 @@ import { reauthenticateWithPin, type ReauthFailure } from "@/lib/auth/reauthenti
 import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
+  Check,
+  Copy,
   DatabaseBackup,
   KeyRound,
   Loader2,
@@ -15,6 +17,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { PinInput } from "@/components/auth/pin-input";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +27,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -136,6 +147,7 @@ export function BackupRestorePanel({
   const [deleteTarget, setDeleteTarget] = useState<BackupEntry | null>(null);
   const [recoveryCode, setRecoveryCode] = useState("");
   const [kitResult, setKitResult] = useState<RecoveryKitResult | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
   const [reauthPending, setReauthPending] = useState<SensitiveAction | null>(null);
   const [pin, setPin] = useState("");
   const [reauthBusy, setReauthBusy] = useState(false);
@@ -531,52 +543,55 @@ export function BackupRestorePanel({
         </CardContent>
       </Card>
 
-      {canRestore && restoreTarget ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="restore-title"
-            className="w-full max-w-lg space-y-4 rounded-surface border bg-card p-6 shadow-xl"
-          >
-            <div>
-              <h2 id="restore-title" className="font-semibold">
-                {copy.restoreTitle}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {copy.restoreDescription}
-              </p>
-            </div>
-            <p className="rounded-control bg-muted p-2 font-mono text-xs" dir="ltr">
-              {restoreTarget.backupId}
-            </p>
-            {restoreTarget.requiresRecoveryKit ? (
-              <div className="block space-y-2 text-sm">
-                {/* IA-05: this was one <label> wrapping the field AND its hint,
-                    so the accessible name became "Recovery code" with the whole
-                    hint sentence concatenated onto it. The label now names the
-                    field and the hint is referenced, not absorbed. */}
-                <label htmlFor="backup-recovery-code" className="block">
-                  {copy.recoveryCode}
-                </label>
-                <Input
-                  id="backup-recovery-code"
-                  aria-describedby="backup-recovery-code-hint"
-                  value={recoveryCode}
-                  onChange={(event) => setRecoveryCode(event.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  dir="ltr"
-                />
-                <span
-                  id="backup-recovery-code-hint"
-                  className="block text-xs text-muted-foreground"
-                >
-                  {copy.recoveryCodeHint}
-                </span>
+      {canRestore ? (
+        <Dialog
+          open={restoreTarget !== null}
+          onOpenChange={(open) => {
+            if (!open && busyId === null) {
+              setRestoreTarget(null);
+              setRecoveryCode("");
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-lg" dir={resolvedLocale === "ar" ? "rtl" : "ltr"}>
+            <DialogHeader>
+              <DialogTitle>{copy.restoreTitle}</DialogTitle>
+              <DialogDescription>{copy.restoreDescription}</DialogDescription>
+            </DialogHeader>
+            {restoreTarget ? (
+              <div className="space-y-4">
+                <p className="break-all rounded-control bg-muted p-2.5 font-mono text-xs" dir="ltr">
+                  {restoreTarget.backupId}
+                </p>
+                {restoreTarget.requiresRecoveryKit ? (
+                  <div className="block space-y-2 text-sm">
+                    {/* IA-05: this was one <label> wrapping the field AND its hint,
+                        so the accessible name became "Recovery code" with the whole
+                        hint sentence concatenated onto it. The label now names the
+                        field and the hint is referenced, not absorbed. */}
+                    <label htmlFor="backup-recovery-code" className="block font-medium">
+                      {copy.recoveryCode}
+                    </label>
+                    <Input
+                      id="backup-recovery-code"
+                      aria-describedby="backup-recovery-code-hint"
+                      value={recoveryCode}
+                      onChange={(event) => setRecoveryCode(event.target.value)}
+                      autoComplete="off"
+                      spellCheck={false}
+                      dir="ltr"
+                    />
+                    <span
+                      id="backup-recovery-code-hint"
+                      className="block text-xs text-muted-foreground"
+                    >
+                      {copy.recoveryCodeHint}
+                    </span>
+                  </div>
+                ) : null}
               </div>
             ) : null}
-            <div className="flex justify-end gap-2">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -593,6 +608,7 @@ export function BackupRestorePanel({
                 variant="destructive"
                 onClick={() => void prepareRestore()}
                 disabled={
+                  !restoreTarget ||
                   busyId !== null ||
                   (restoreTarget.requiresRecoveryKit && !recoveryCode.trim())
                 }
@@ -602,71 +618,105 @@ export function BackupRestorePanel({
                 ) : null}
                 {busyId ? copy.preparingRestore : copy.confirmRestore}
               </Button>
-            </div>
-          </div>
-        </div>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       ) : null}
 
-      {canRestore && kitResult ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="kit-title"
-            className="w-full max-w-lg space-y-4 rounded-surface border bg-card p-6 shadow-xl"
-          >
-            <div>
-              <h2 id="kit-title" className="font-semibold">
-                {copy.kitTitle}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {copy.kitDescription}
-              </p>
-            </div>
-            <div className="space-y-2">
-              <p className="text-xs text-muted-foreground">{copy.kitPath}</p>
-              <p
-                className="break-all rounded-control bg-muted p-2 font-mono text-xs"
-                dir="ltr"
+      {canRestore ? (
+        <Dialog
+          open={kitResult !== null}
+          onOpenChange={(open) => {
+            if (!open) {
+              setKitResult(null);
+              setCopiedCode(false);
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-lg" dir={resolvedLocale === "ar" ? "rtl" : "ltr"}>
+            <DialogHeader>
+              <DialogTitle>{copy.kitTitle}</DialogTitle>
+              <DialogDescription>{copy.kitDescription}</DialogDescription>
+            </DialogHeader>
+            {kitResult ? (
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground">{copy.kitPath}</p>
+                  <p
+                    className="break-all rounded-control bg-muted p-2.5 font-mono text-xs"
+                    dir="ltr"
+                  >
+                    {kitResult.path}
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground">{copy.codeLabel}</p>
+                  <div className="flex items-start gap-2 rounded-control border bg-muted/40 p-3">
+                    <p
+                      className="min-w-0 flex-1 break-all font-mono text-sm select-all"
+                      dir="ltr"
+                    >
+                      {kitResult.recoveryCode}
+                    </p>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="outline"
+                      aria-label={copy.codeLabel}
+                      onClick={() => {
+                        void navigator.clipboard.writeText(kitResult.recoveryCode).then(() => {
+                          setCopiedCode(true);
+                          window.setTimeout(() => setCopiedCode(false), 2000);
+                        });
+                      }}
+                    >
+                      {copiedCode ? (
+                        <Check className="size-3.5 text-success-ink" aria-hidden="true" />
+                      ) : (
+                        <Copy className="size-3.5" aria-hidden="true" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+            <DialogFooter>
+              <Button
+                type="button"
+                onClick={() => {
+                  setKitResult(null);
+                  setCopiedCode(false);
+                }}
               >
-                {kitResult.path}
-              </p>
-              <p className="text-xs text-muted-foreground">{copy.codeLabel}</p>
-              <p
-                className="break-all rounded-control border p-3 font-mono text-sm"
-                dir="ltr"
-              >
-                {kitResult.recoveryCode}
-              </p>
-            </div>
-            <div className="flex justify-end">
-              <Button type="button" onClick={() => setKitResult(null)}>
                 {copy.saved}
               </Button>
-            </div>
-          </div>
-        </div>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       ) : null}
 
-      {reauthPending ? (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="backup-reauth-title"
-            className="w-full max-w-md space-y-4 rounded-surface border bg-card p-6 shadow-xl"
-          >
-            <div className="flex items-center gap-2">
-              <KeyRound className="size-4" aria-hidden="true" />
-              <h2 id="backup-reauth-title" className="font-semibold">
-                {workspaceCopy("verificationRequired")}
-              </h2>
-            </div>
-            <p id="backup-reauth-hint" className="text-sm text-muted-foreground">
+      <Dialog
+        open={reauthPending !== null}
+        onOpenChange={(open) => {
+          if (!open && !reauthBusy) {
+            setReauthPending(null);
+            setPin("");
+            setReauthError(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md" dir={resolvedLocale === "ar" ? "rtl" : "ltr"}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="size-4 text-primary" aria-hidden="true" />
+              {workspaceCopy("verificationRequired")}
+            </DialogTitle>
+            <DialogDescription id="backup-reauth-hint">
               {workspaceCopy("verificationDescription")}
-            </p>
-            <Input
-              type="password"
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <PinInput
               inputMode="numeric"
               aria-describedby={reauthError ? "backup-reauth-hint backup-reauth-error" : "backup-reauth-hint"}
               aria-invalid={reauthError ? true : undefined}
@@ -679,35 +729,35 @@ export function BackupRestorePanel({
               }}
             />
             {reauthError ? (
-              <ReauthFailureMessage id="backup-reauth-error" failure={reauthError} className="text-sm text-destructive" />
+              <ReauthFailureMessage id="backup-reauth-error" failure={reauthError} className="text-sm text-destructive-ink" />
             ) : null}
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setReauthPending(null);
-                  setPin("");
-                  setReauthError(null);
-                }}
-                disabled={reauthBusy}
-              >
-                {copy.cancel}
-              </Button>
-              <Button
-                type="button"
-                onClick={() => void verifyPinAndResume()}
-                disabled={!pin.trim() || reauthBusy}
-              >
-                {reauthBusy ? (
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                ) : null}
-                {workspaceCopy("verify")}
-              </Button>
-            </div>
           </div>
-        </div>
-      ) : null}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setReauthPending(null);
+                setPin("");
+                setReauthError(null);
+              }}
+              disabled={reauthBusy}
+            >
+              {copy.cancel}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void verifyPinAndResume()}
+              disabled={!pin.trim() || reauthBusy}
+            >
+              {reauthBusy ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : null}
+              {workspaceCopy("verify")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {canRestore ? (
         <ConfirmDialog

@@ -31,6 +31,11 @@ export { Row, RowGroup, type RowTone } from "@/components/system/row";
 export { Field, type FieldControlProps } from "@/components/system/field";
 export { IconTile, type IconTileSize, type IconTileTone } from "@/components/system/icon-tile";
 export { Toolbar, ToolbarGroup, ToolbarSpacer } from "@/components/system/toolbar";
+export {
+  SegmentedControl,
+  type SegmentedControlProps,
+  type SegmentedOption,
+} from "@/components/system/segmented-control";
 export { EntryShell, type EntryPoint } from "@/components/system/entry-shell";
 
 /**

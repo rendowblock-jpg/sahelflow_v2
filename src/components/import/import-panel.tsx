@@ -23,6 +23,9 @@ import {
 } from "@/components/ui/table";
 import { useI18n } from "@/hooks/use-i18n";
 import { localizeServerMessage } from "@/lib/i18n/localize-server-message";
+import { mutatePrefix } from "@/lib/swr/mutate";
+import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 
 interface ImportPanelProps {
   entity: "orders" | "products" | "customers";
@@ -56,14 +59,18 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
   const [preview, setPreview] = useState<PreviewResult | null>(null);
   const [commitResult, setCommitResult] = useState<CommitResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
 
-  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const nextFile = event.target.files?.[0];
+  function selectFile(nextFile: File | undefined) {
     if (!nextFile) return;
     setFile(nextFile);
     setPreview(null);
     setCommitResult(null);
     setError(null);
+  }
+
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    selectFile(event.target.files?.[0]);
   }
 
   async function handlePreview() {
@@ -105,6 +112,13 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
       if (!response.ok) throw new Error(data.error ?? t("import.importFailed"));
       setCommitResult(data);
       setPreview(null);
+      void mutatePrefix(`/api/${entity}`);
+      toast.success(
+        t("import.insertedCount", {
+          inserted: data.inserted,
+          total: data.totalRows,
+        }),
+      );
     } catch (caught) {
       setError(caught instanceof Error ? localizeServerMessage(caught.message) : t("import.failed"));
     } finally {
@@ -138,12 +152,28 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
             />
             <label
               htmlFor={`file-${entity}`}
-              className="flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control border bg-background px-3 text-sm transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring"
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragging(false);
+                selectFile(event.dataTransfer.files?.[0]);
+              }}
+              className={cn(
+                "flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-surface border border-dashed bg-surface-2/30 px-4 py-2.5 text-sm transition-colors hover:border-primary/50 hover:bg-surface-2/60 focus-within:ring-2 focus-within:ring-ring",
+                dragging && "border-primary bg-primary-subtle",
+              )}
             >
-              <span className="shrink-0 font-medium">{t("import.chooseFile")}</span>
-              <span className="min-w-0 truncate text-muted-foreground" dir="auto">
-                {file ? file.name : t("import.noFileChosen")}
-              </span>
+              <Upload className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <span className="font-medium text-foreground">{t("import.chooseFile")}</span>
+                <p className="truncate text-xs text-muted-foreground" dir="auto">
+                  {file ? `${file.name} (${(file.size / 1024).toFixed(1)} KB)` : t("import.noFileChosen")}
+                </p>
+              </div>
             </label>
             <Button onClick={handlePreview} disabled={!file || previewing}>
               {previewing ? (
@@ -189,12 +219,14 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
               </Button>
             </div>
 
-            {preview.preview.length > 0 ? (
+            {preview.preview.length > 0 ? (() => {
+              const previewCols = Object.keys(preview.preview[0]!);
+              return (
               <div className="max-h-64 overflow-auto rounded-control border">
                 <Table scrollLabel={t("import.previewTableLabel")}>
                   <TableHeader>
                     <TableRow>
-                      {Object.keys(preview.preview[0]!).map((key) => (
+                      {previewCols.map((key) => (
                         <TableHead key={key}>{key}</TableHead>
                       ))}
                     </TableRow>
@@ -202,9 +234,9 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
                   <TableBody>
                     {preview.preview.map((row, rowIndex) => (
                       <TableRow key={rowIndex}>
-                        {Object.values(row).map((value, columnIndex) => (
-                          <TableCell key={columnIndex} className="text-xs">
-                            {String(value ?? "")}
+                        {previewCols.map((key) => (
+                          <TableCell key={key} className="text-xs">
+                            {String(row[key] ?? "")}
                           </TableCell>
                         ))}
                       </TableRow>
@@ -212,7 +244,8 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
                   </TableBody>
                 </Table>
               </div>
-            ) : null}
+              );
+            })() : null}
 
             {preview.invalid.length > 0 ? (
               <div className="max-h-32 space-y-1 overflow-auto">

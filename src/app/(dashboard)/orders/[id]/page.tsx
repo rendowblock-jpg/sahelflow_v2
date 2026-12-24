@@ -86,14 +86,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function OrderDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ edit?: string }>;
 }) {
   const actorContext = await requireTrustedAction("orders.read");
   assertTrustedAction(actorContext, "customers.contact.read");
   assertTrustedAction(actorContext, "orders.financials.read");
   const { t, locale } = await getI18n();
   const { id } = await params;
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const initialEditing = resolvedSearchParams?.edit === "1";
 
   let order;
   try {
@@ -471,6 +475,7 @@ export default async function OrderDetailPage({
               initialAddress={order.address}
               initialPhone={order.phone}
               initialNotes={order.notes}
+              initialEditing={initialEditing}
             >
               <Card>
                 <CardHeader>
@@ -545,7 +550,7 @@ export default async function OrderDetailPage({
                                     {formatDZD(r.amount, locale)}
                                   </span>
                                   <span className="ms-2 text-muted-foreground">
-                                    · {r.method}
+                                    · {t(`refund.method.${r.method === "courier_deduction" ? "courier" : r.method}`) || r.method}
                                   </span>
                                   {r.reason && (
                                     <span className="ms-2 text-muted-foreground">
@@ -660,7 +665,9 @@ export default async function OrderDetailPage({
                       <p className="break-words">{order.address}</p>
                     ) : null}
                     <p className="text-muted-foreground">
-                      {order.commune}, {displayWilaya(order.wilaya, locale)}
+                      {[order.commune, displayWilaya(order.wilaya, locale)]
+                        .filter(Boolean)
+                        .join(", ")}
                     </p>
                   </div>
                 </div>

@@ -119,7 +119,8 @@ if (authority.licensing?.releaseMode === "founder-offline-only") {
   const customerLaunch =
     authority.channel === "internal" &&
     (authority.version === "1.0.0-internal.52" ||
-      authority.version === "1.0.0-internal.53") &&
+      authority.version === "1.0.0-internal.53" ||
+      authority.version === "1.0.0-internal.54") &&
     authority.licensing?.authorityDecision === "FD-088" &&
     authority.licensing?.ownedHostSuffix === "sahelflow.com";
   if (!customerLaunch) {

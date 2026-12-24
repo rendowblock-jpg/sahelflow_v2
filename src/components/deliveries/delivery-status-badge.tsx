@@ -86,6 +86,23 @@ export function DeliveryStatusBadge({
     });
   }
 
+  if (disabledProp && !writesOff) {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-xs font-medium cursor-default",
+          style.bg,
+          style.text,
+          style.border,
+          size === "sm" && "px-1.5 py-0 text-xs",
+        )}
+      >
+        <span className={cn("size-1.5 rounded-full", style.dot)} aria-hidden="true" />
+        {t(style.i18nKey)}
+      </span>
+    );
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -99,8 +116,9 @@ export function DeliveryStatusBadge({
             style.text,
             style.border,
             size === "sm" && "px-1.5 py-0 text-xs",
-            (disabled || isPending) && "cursor-not-allowed opacity-70",
-            !disabled && !isPending && "cursor-pointer hover:bg-muted/50",
+            writesOff && "cursor-not-allowed opacity-70",
+            isPending && "cursor-wait opacity-80",
+            !disabled && !isPending && "cursor-pointer hover:brightness-95 dark:hover:brightness-110",
           )}
         >
           {isPending ? (

@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CircleDollarSign, ExternalLink, Loader2, Scale } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -268,8 +267,8 @@ export function CanonicalCodActions({ orderId }: { orderId: string }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="flex items-center gap-2 font-medium"><CircleDollarSign className="h-4 w-4" />{copy.title}</p>
-          <Badge variant="outline" className="mt-1 gap-1"><Scale className="h-3 w-3" />{copy.authority}</Badge>
+          <p className="flex items-center gap-2 text-sm font-medium"><CircleDollarSign className="size-4 text-primary" aria-hidden="true" />{copy.title}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground"><Scale className="size-3 shrink-0" aria-hidden="true" />{copy.authority}</p>
         </div>
         <Button variant="outline" size="sm" asChild>
           <Link href="/accounting/cod-reconciliation">{copy.openWorkspace}<ExternalLink className="ms-1.5 h-3.5 w-3.5" /></Link>
@@ -303,17 +302,17 @@ export function CanonicalCodActions({ orderId }: { orderId: string }) {
       {!position.collectionId ? (
         <div className="space-y-3 rounded-surface border p-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5"><Label>{copy.amount}</Label><Input inputMode="numeric" value={collection.amount} onChange={(event) => setCollection((current) => ({ ...current, amount: event.target.value }))} /></div>
+            <div className="space-y-1.5"><Label htmlFor={`cod-collection-amount-${orderId}`}>{copy.amount}</Label><Input id={`cod-collection-amount-${orderId}`} inputMode="numeric" value={collection.amount} onChange={(event) => setCollection((current) => ({ ...current, amount: event.target.value }))} /></div>
             <div className="space-y-1.5"><Label htmlFor={`cod-collection-provider-${orderId}`}>{copy.provider}</Label><CourierSelect id={`cod-collection-provider-${orderId}`} value={collection.provider} onChange={(provider) => setCollection((current) => ({ ...current, provider }))} /></div>
-            <div className="space-y-1.5"><Label>{copy.reference}</Label><Input dir="auto" value={collection.reference} onChange={(event) => setCollection((current) => ({ ...current, reference: event.target.value }))} /></div>
-            <div className="space-y-1.5"><Label>{copy.date}</Label><Input type="datetime-local" value={collection.collectedAt} onChange={(event) => setCollection((current) => ({ ...current, collectedAt: event.target.value }))} /></div>
+            <div className="space-y-1.5"><Label htmlFor={`cod-collection-ref-${orderId}`}>{copy.reference}</Label><Input id={`cod-collection-ref-${orderId}`} dir="auto" value={collection.reference} onChange={(event) => setCollection((current) => ({ ...current, reference: event.target.value }))} /></div>
+            <div className="space-y-1.5"><Label htmlFor={`cod-collection-date-${orderId}`}>{copy.date}</Label><Input id={`cod-collection-date-${orderId}`} type="datetime-local" value={collection.collectedAt} onChange={(event) => setCollection((current) => ({ ...current, collectedAt: event.target.value }))} /></div>
           </div>
           <div className="flex justify-end"><Button disabled={submitting || !collection.provider.trim() || safeInteger(collection.amount) <= 0} onClick={() => void commit("collection", { amount: safeInteger(collection.amount), provider: collection.provider.trim(), reference: collection.reference.trim() || undefined, collectedAt: new Date(collection.collectedAt).toISOString() })}>{submitting ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : null}{copy.record}</Button></div>
         </div>
       ) : position.discrepancy !== 0 ? (
         <div className="space-y-3 rounded-surface border border-warning/40 p-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5"><Label>{copy.delta}</Label><Input inputMode="numeric" value={correction.delta} onChange={(event) => setCorrection((current) => ({ ...current, delta: event.target.value }))} /></div>
+            <div className="space-y-1.5"><Label htmlFor={`cod-correction-delta-${orderId}`}>{copy.delta}</Label><Input id={`cod-correction-delta-${orderId}`} inputMode="numeric" value={correction.delta} onChange={(event) => setCorrection((current) => ({ ...current, delta: event.target.value }))} /></div>
             <ReasonCodeField id={`cod-correction-reason-${orderId}`} context="cod" locale={locale} value={correction.reason} onChange={(reason) => setCorrection((current) => ({ ...current, reason }))} />
           </div>
           <div className="flex justify-end"><Button disabled={submitting || safeInteger(correction.delta) === 0 || !correction.reason.trim()} onClick={() => void commit("correction", { amountDelta: safeInteger(correction.delta), reasonCode: correction.reason.trim(), occurredAt: new Date(correction.occurredAt).toISOString() })}>{submitting ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : null}{copy.correction}</Button></div>

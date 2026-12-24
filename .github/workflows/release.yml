@@ -384,7 +384,7 @@ jobs:
             }
             'customer-online' {
               if (
-                ($authority.version -cne '1.0.0-internal.52' -and $authority.version -cne '1.0.0-internal.53') -or
+                ($authority.version -cne '1.0.0-internal.52' -and $authority.version -cne '1.0.0-internal.53' -and $authority.version -cne '1.0.0-internal.54') -or
                 $authority.licensing.authorityDecision -cne 'FD-088' -or
                 $authority.channel -cne 'internal' -or
                 $authority.licensing.ownedHostSuffix -cne 'sahelflow.com'

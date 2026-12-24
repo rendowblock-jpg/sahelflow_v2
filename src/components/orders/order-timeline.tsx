@@ -31,13 +31,13 @@ interface OrderTimelineProps {
 }
 
 const ACTION_CONFIG: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
-  status_change: { icon: Clock, color: "text-blue-500" },
+  status_change: { icon: Clock, color: "text-info" },
   item_add: { icon: Plus, color: "text-success" },
-  item_remove: { icon: Minus, color: "text-amber-500" },
-  fulfill: { icon: Package, color: "text-purple-500" },
-  ship: { icon: Truck, color: "text-indigo-500" },
+  item_remove: { icon: Minus, color: "text-warning" },
+  fulfill: { icon: Package, color: "text-primary" },
+  ship: { icon: Truck, color: "text-info" },
   deliver: { icon: CheckCircle2, color: "text-success" },
-  return: { icon: RotateCcw, color: "text-amber-500" },
+  return: { icon: RotateCcw, color: "text-warning" },
   refund: { icon: DollarSign, color: "text-destructive" },
   cod_collected: { icon: DollarSign, color: "text-success" },
   cod_remitted: { icon: CheckCircle2, color: "text-success" },

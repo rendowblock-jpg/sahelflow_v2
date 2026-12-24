@@ -29,6 +29,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "codReconciliation.collectPending": "Awaiting collection",
     "codReconciliation.remitPending": "Awaiting remittance",
     "codReconciliation.reviewCount": "Review queue",
+    "codReconciliation.discrepancy": "Discrepancy",
     "codReconciliation.collectionTitle": "Record courier collection",
     "codReconciliation.collectionHelp":
       "The expected amount is what the customer owed when the order was delivered.",
@@ -98,6 +99,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "codReconciliation.collectPending": "À encaisser",
     "codReconciliation.remitPending": "À verser",
     "codReconciliation.reviewCount": "File de contrôle",
+    "codReconciliation.discrepancy": "Écart",
     "codReconciliation.collectionTitle": "Enregistrer l'encaissement transporteur",
     "codReconciliation.collectionHelp":
       "Le montant attendu correspond à ce que le client devait à la livraison.",
@@ -167,6 +169,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "codReconciliation.collectPending": "بانتظار التحصيل",
     "codReconciliation.remitPending": "بانتظار التحويل",
     "codReconciliation.reviewCount": "قائمة المراجعة",
+    "codReconciliation.discrepancy": "الفرق",
     "codReconciliation.collectionTitle": "تسجيل تحصيل شركة التوصيل",
     "codReconciliation.collectionHelp": "المبلغ المتوقع هو ما كان على العميل دفعه عند تسليم الطلبية.",
     "codReconciliation.noCollection": "لا توجد طلبية مسلّمة بانتظار تسجيل تحصيلها.",

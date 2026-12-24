@@ -140,36 +140,38 @@ export default async function DeliveriesPage({
         />
       </div>
 
-      <Tabs defaultValue={status}>
-        <TabsList wrap>
-          {filters.map((filter) => (
-            // The tabs are links to a re-rendered page, so no panel with the
-            // generated id exists; see TabsTrigger for why this is a prop.
-            <TabsTrigger
-              key={filter.value}
-              value={filter.value}
-              linksToPage
-              asChild
-            >
-              <Link
-                href={filter.value === "all" ? "/deliveries" : `/deliveries?status=${filter.value}`}
-                className="flex items-center gap-1.5"
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <Tabs defaultValue={status} className="min-w-0">
+          <TabsList wrap>
+            {filters.map((filter) => (
+              // The tabs are links to a re-rendered page, so no panel with the
+              // generated id exists; see TabsTrigger for why this is a prop.
+              <TabsTrigger
+                key={filter.value}
+                value={filter.value}
+                linksToPage
+                asChild
               >
-                {filter.label}
-                {counts[filter.value] !== undefined ? (
-                  <Badge variant="secondary" className="ms-1 px-1.5 py-0 text-xs">
-                    {counts[filter.value]}
-                  </Badge>
-                ) : null}
-              </Link>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+                <Link
+                  href={filter.value === "all" ? "/deliveries" : `/deliveries?status=${filter.value}`}
+                  className="flex items-center gap-1.5"
+                >
+                  {filter.label}
+                  {counts[filter.value] !== undefined ? (
+                    <Badge variant="secondary" className="ms-1 px-1.5 py-0 text-xs">
+                      {counts[filter.value]}
+                    </Badge>
+                  ) : null}
+                </Link>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
-      {/* R3-d: manual bulk tracking sync — client-side batching over the
-          permission-governed list API + per-delivery sync route. */}
-      <DeliveriesBulkSyncToolbar canManage={access.manage} locale={locale} />
+        {/* R3-d: manual bulk tracking sync — client-side batching over the
+            permission-governed list API + per-delivery sync route. */}
+        <DeliveriesBulkSyncToolbar canManage={access.manage} locale={locale} />
+      </div>
 
       <DeliveriesDataTable
         fallback={{

@@ -523,7 +523,7 @@ export function AnalyticsView({
           title={t("analytics.salesByHour")}
           description={t("analytics.salesByHourDesc")}
           icon={<Clock />}
-          accent="bg-violet-500/10 dark:bg-violet-500/15"
+          accent="bg-surface-2/80"
           config={hourConfig}
           dataTable={buildChartTable(
             t,
@@ -564,7 +564,7 @@ export function AnalyticsView({
           description={t("analytics.aovTrendDesc")}
           summary={formatDZD(summary.avgOrderValue, locale)}
           icon={<TrendingUp />}
-          accent="bg-violet-500/10 dark:bg-violet-500/15"
+          accent="bg-surface-2/80"
           config={aovConfig}
           dataTable={buildChartTable(
             t,
@@ -688,11 +688,11 @@ export function AnalyticsView({
                     variant="outline"
                     className={cn(
                       "gap-1",
-                      isPositive
-                        ? "border-emerald-500/20 text-success"
-                        : "border-red-500/20 text-destructive",
-                      (change === null || change === 0) &&
-                        "text-muted-foreground",
+                      change === null || change === 0
+                        ? "border-border/80 bg-muted text-muted-foreground"
+                        : isPositive
+                          ? "border-success/20 bg-success-soft text-success-ink"
+                          : "border-destructive/20 bg-destructive-soft text-destructive-ink",
                     )}
                   >
                     <Icon className="size-3" aria-hidden="true" />
@@ -718,7 +718,7 @@ export function AnalyticsView({
           {skuProjection.rows.length > 0 ? (
             <ScrollRegion label={t("analytics.skuPnl")}>
               <table className="w-full">
-                <thead className="sticky top-0 z-10 border-b bg-muted">
+                <thead className="sticky top-0 z-10 border-b border-border/75 bg-surface-2/60 dark:bg-surface-2/50">
                   <tr className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     <th className="px-4 py-3 text-start">
                       {t("analytics.skuColProduct")}

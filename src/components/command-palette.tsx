@@ -262,6 +262,13 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   }
 
   // Ctrl+K (owned by the shell) opens the field in place and focuses it.
+  const isApplePlatform = React.useSyncExternalStore(
+    NOOP_SUBSCRIBE,
+    getIsApplePlatform,
+    getIsAppleServer,
+  );
+  const shortcutLabel = isApplePlatform ? "⌘ K" : "Ctrl K";
+
   React.useEffect(() => {
     if (open) inputRef.current?.focus();
   }, [open]);
@@ -344,10 +351,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         <div
           data-search-field="true"
           className={cn(
-            "flex h-8 min-h-(--sf-touch-target) items-center gap-2 rounded-surface border px-2.5 transition-[background-color,border-color,box-shadow]",
+            "flex h-8 min-h-(--sf-touch-target) items-center gap-2 rounded-control border px-2.5 transition-[background-color,border-color,box-shadow]",
             open
               ? "border-ring bg-popover shadow-(--elevation-1) ring-3 ring-ring/50"
-              : "border-border/80 bg-muted/30 hover:border-border hover:bg-muted/55",
+              : "border-border/75 bg-card/85 hover:border-border hover:bg-card",
           )}
         >
           {searching ? (
@@ -392,16 +399,16 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 setQuery("");
                 inputRef.current?.focus();
               }}
-              className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex size-5 max-sm:size-9 [@media(pointer:coarse)]:size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <X className="size-3" aria-hidden="true" />
+              <X className="size-3.5" aria-hidden="true" />
             </button>
           ) : (
             <kbd
               dir="ltr"
               className="pointer-events-none inline-flex h-5 shrink-0 select-none items-center gap-1 rounded-control border border-border/80 bg-background/80 px-1.5 font-sans text-caption font-medium text-muted-foreground"
             >
-              {open ? "Esc" : "Ctrl K"}
+              {open ? "Esc" : shortcutLabel}
             </kbd>
           )}
         </div>
@@ -525,6 +532,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     </div>
   );
 }
+
+const NOOP_SUBSCRIBE = () => () => {};
+const getIsApplePlatform = () =>
+  typeof navigator !== "undefined" &&
+  /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+const getIsAppleServer = () => false;
 
 function KeyHint({ keys, label }: { keys: string; label: string }) {
   return (

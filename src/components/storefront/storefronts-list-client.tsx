@@ -180,7 +180,7 @@ export function StorefrontsListClient({
             className="ps-9"
           />
         </div>
-        <div role="group" aria-label={t("storefront.list.search")} className="inline-flex max-w-full flex-wrap rounded-control border bg-muted/40 p-0.5">
+        <div role="group" aria-label={t("storefront.list.search")} className="inline-flex max-w-full flex-wrap rounded-control border border-border/70 bg-surface-2/80 p-0.5 dark:bg-surface-1">
           {(["all", "live", "offline"] as const).map((value) => (
             <button
               key={value}
@@ -188,8 +188,10 @@ export function StorefrontsListClient({
               aria-pressed={filter === value}
               onClick={() => setFilter(value)}
               className={cn(
-                "min-h-11 rounded-control px-3 sm:min-h-8 text-body-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                filter === value ? "bg-background text-foreground shadow-(--elevation-1)" : "text-muted-foreground hover:text-foreground",
+                "min-h-11 rounded-[calc(var(--radius-control)-2px)] border px-3 sm:min-h-8 text-body-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                filter === value
+                  ? "border-border/70 bg-card text-foreground shadow-xs dark:border-border/80 dark:bg-surface-2"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
               {t(value === "all" ? "storefront.list.filterAll" : value === "live" ? "storefront.list.filterLive" : "storefront.list.filterOffline")}

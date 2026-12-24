@@ -76,7 +76,7 @@ export interface BulkControls {
 export interface BulkAction {
   label: string;
   onClick: (selectedIds: string[], controls: BulkControls) => void;
-  variant?: "default" | "destructive";
+  variant?: "default" | "outline" | "destructive";
   icon?: React.ComponentType<{ className?: string }>;
   disabled?: boolean;
 }
@@ -257,9 +257,9 @@ export function DataTable<TData>({
       {bulkActions && selectedIds.length > 0 ? (
         <div
           className={cn(
-            "flex flex-wrap items-center justify-between gap-2 rounded-control border bg-muted/35 px-3 py-2",
+            "flex flex-wrap items-center justify-between gap-2.5 rounded-surface border border-primary/25 bg-card px-4 py-2.5 shadow-xs",
             // On a phone the list is long: keep the bar (and its actions) in reach while the cards scroll.
-            cardLayout && "sticky top-2 z-20 bg-card",
+            cardLayout && "sticky top-2 z-20",
           )}
           data-testid="data-table-bulk-bar"
           role="toolbar"
@@ -312,13 +312,13 @@ export function DataTable<TData>({
       ) : (
         <div
           className={cn(
-            "overflow-hidden rounded-control border bg-background transition-opacity duration-150",
+            "overflow-hidden rounded-surface border border-border/80 bg-card transition-opacity duration-150",
             refreshing && "opacity-60",
           )}
         >
           <div className="relative overflow-x-auto">
             <table className="w-full" aria-busy={isLoading}>
-              <thead className="sticky top-0 z-10 border-b bg-muted/80 backdrop-blur-sm">
+              <thead className="sticky top-0 z-10 border-b border-border/75 bg-surface-2/60 dark:bg-surface-2/50">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id} className="text-start">
                     {headerGroup.headers.map((header) => {
@@ -392,7 +392,7 @@ export function DataTable<TData>({
                   </tr>
                 ))}
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-y divide-border/60">
                 {isLoading ? (
                   Array.from({ length: skeletonRows }).map((_, rowIndex) => (
                     <tr key={`skeleton-${rowIndex}`}>
@@ -418,7 +418,7 @@ export function DataTable<TData>({
                     <tr
                       key={row.id}
                       className={cn(
-                        "transition-colors hover:bg-muted/40",
+                        "transition-colors hover:bg-surface-2/40 dark:hover:bg-surface-2/45",
                         onRowClick && "cursor-pointer",
                         row.getIsSelected() && "bg-primary-subtle",
                       )}
@@ -501,7 +501,7 @@ export function DataTable<TData>({
       <div className="flex flex-wrap items-center justify-between gap-3">
         {showDensityToggle && !cardLayout ? (
           <div
-            className="flex items-center gap-1 rounded-control border p-0.5"
+            className="flex items-center gap-0.5 rounded-control border border-border/75 bg-surface-2/60 p-0.5 dark:bg-surface-1"
             role="group"
             aria-label={t("dataTable.density")}
           >
@@ -511,10 +511,10 @@ export function DataTable<TData>({
                 type="button"
                 onClick={() => setDensity(option)}
                 className={cn(
-                  "rounded-control px-2 py-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  "rounded-control px-2.5 py-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                   density === option
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "border border-border/70 bg-card text-foreground shadow-xs dark:bg-surface-2"
+                    : "border border-transparent text-muted-foreground hover:text-foreground",
                 )}
                 aria-pressed={density === option}
               >

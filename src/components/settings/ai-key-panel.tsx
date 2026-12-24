@@ -443,20 +443,17 @@ export function AiKeyPanel({
                 {authorityState === "loading" ? (
                   <Loader2 className="size-4 animate-spin text-muted-foreground" />
                 ) : authorityState === "ready" && configured === true ? (
-                  <Badge className="gap-1 border-emerald-500/20 bg-emerald-500/10 text-success-ink dark:text-emerald-400">
+                  <Badge variant="success" className="gap-1">
                     <CheckCircle2 className="size-3" aria-hidden="true" />
                     {t("aiKey.configured")}
                   </Badge>
                 ) : authorityState === "ready" && configured === false ? (
-                  <Badge
-                    variant="outline"
-                    className="gap-1 border-amber-300 text-warning dark:border-amber-700"
-                  >
+                  <Badge variant="warning" className="gap-1">
                     <XCircle className="size-3" aria-hidden="true" />
                     {t("aiKey.notConfigured")}
                   </Badge>
                 ) : (
-                  <Badge variant="outline">{copy("unavailable")}</Badge>
+                  <Badge variant="neutral">{copy("unavailable")}</Badge>
                 )}
               </div>
 
@@ -581,6 +578,7 @@ export function AiKeyPanel({
                     <Input
                       id={`${provider}-key`}
                       type="password"
+                      dir="ltr"
                       placeholder={isGroq ? "gsk_..." : "AIza..."}
                       value={keyInput}
                       onChange={(event) => setKeyInput(event.target.value)}

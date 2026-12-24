@@ -254,6 +254,7 @@ export function useOrdersShippingList(rows: readonly ShippingListRowRef[], onlin
   const bulkAction: BulkAction = {
     label: t("orders.shippingList.print"),
     onClick: (ids) => printIds(ids),
+    variant: "outline",
     icon: Printer,
     disabled: isPreparing || !online,
   };

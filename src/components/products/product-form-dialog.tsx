@@ -22,6 +22,7 @@ import type { Category } from "@/types/domain";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -259,7 +260,7 @@ export function ProductFormDialog({
   const formId = isEdit ? "product-edit-form" : "product-create-form";
 
   const triggerNode = trigger ?? (isControlled ? null : (
-    <Button>
+    <Button size="sm">
       <Plus className="h-4 w-4" />
       {t("products.addProduct")}
     </Button>
@@ -270,8 +271,8 @@ export function ProductFormDialog({
       {triggerNode && (
         <DialogTrigger asChild>{triggerNode}</DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+        <DialogHeader className="shrink-0 border-b border-border/70 px-6 py-4">
           <DialogTitle>
             {isEdit ? t("products.editProduct") : t("products.newProduct")}
           </DialogTitle>
@@ -280,12 +281,13 @@ export function ProductFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Form {...form}>
-          <form
-            id={formId}
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-3"
-          >
+        <DialogBody className="px-6 py-5">
+          <Form {...form}>
+            <form
+              id={formId}
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="space-y-4"
+            >
             <FormField
               control={form.control}
               name="name"
@@ -321,8 +323,8 @@ export function ProductFormDialog({
                 <FormItem>
                   <FormLabel>{t("common.category")}</FormLabel>
                   <Select
-                    value={field.value ?? ""}
-                    onValueChange={field.onChange}
+                    value={field.value || "__none__"}
+                    onValueChange={(value) => field.onChange(value === "__none__" ? "" : value)}
                   >
                     <FormControl>
                       <SelectTrigger className="w-full">
@@ -330,7 +332,7 @@ export function ProductFormDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="">{t("products.noCategory")}</SelectItem>
+                      <SelectItem value="__none__">{t("products.noCategory")}</SelectItem>
                       {categories.map((c) => (
                         <SelectItem key={c.id} value={c.id}>
                           {c.name}
@@ -351,21 +353,26 @@ export function ProductFormDialog({
                   <FormItem>
                     <FormLabel>{t("orders.price")}</FormLabel>
                     <FormControl>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="1"
-                        inputMode="numeric"
-                        placeholder="1500"
-                        value={field.value ?? ""}
-                        onChange={(e) =>
-                          field.onChange(
-                            e.target.value === "" ? "" : Number(e.target.value),
-                          )
-                        }
-                      />
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          min="0"
+                          step="1"
+                          inputMode="numeric"
+                          placeholder="1500"
+                          className="pe-12 tabular-nums"
+                          value={field.value ?? ""}
+                          onChange={(e) =>
+                            field.onChange(
+                              e.target.value === "" ? "" : Number(e.target.value),
+                            )
+                          }
+                        />
+                        <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs font-medium text-muted-foreground">
+                          {t("common.currency")}
+                        </span>
+                      </div>
                     </FormControl>
-                    <FormDescription>{t("common.currency")}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -378,21 +385,26 @@ export function ProductFormDialog({
                   <FormItem>
                     <FormLabel>{t("products.cost")}</FormLabel>
                     <FormControl>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="1"
-                        inputMode="numeric"
-                        placeholder="900"
-                        value={field.value ?? ""}
-                        onChange={(e) =>
-                          field.onChange(
-                            e.target.value === "" ? "" : Number(e.target.value),
-                          )
-                        }
-                      />
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          min="0"
+                          step="1"
+                          inputMode="numeric"
+                          placeholder="900"
+                          className="pe-12 tabular-nums"
+                          value={field.value ?? ""}
+                          onChange={(e) =>
+                            field.onChange(
+                              e.target.value === "" ? "" : Number(e.target.value),
+                            )
+                          }
+                        />
+                        <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs font-medium text-muted-foreground">
+                          {t("common.currency")}
+                        </span>
+                      </div>
                     </FormControl>
-                    <FormDescription>{t("common.currency")}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -504,10 +516,11 @@ export function ProductFormDialog({
                 {serverError}
               </p>
             )}
-          </form>
-        </Form>
+            </form>
+          </Form>
+        </DialogBody>
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0 border-t border-border/70 bg-card px-6 py-4">
           <Button
             type="button"
             variant="outline"

@@ -55,7 +55,7 @@ export function PageHeader({
         "flex min-w-0 flex-col text-start sm:flex-row sm:flex-wrap sm:justify-between",
         workspace
           ? "shrink-0 items-start gap-3 border-b border-border/80 px-4 py-3 sm:items-start sm:gap-6"
-          : "gap-4 border-b border-border/70 pb-4 sm:items-end",
+          : "gap-4 border-b border-border/60 pb-4 sm:items-end",
         className,
       )}
       data-slot="page-header"

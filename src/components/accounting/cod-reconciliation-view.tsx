@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, Scale } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Receipt, Scale } from "lucide-react";
 
 import { CodReconciliationSkeleton } from "@/components/accounting/cod-reconciliation-skeleton";
 import type { CodViewState } from "@/components/accounting/cod-reconciliation-state";
@@ -37,6 +38,14 @@ export function CodReconciliationView({
       <PageHeader
         title={t("codReconciliation.title")}
         description={t("codReconciliation.description")}
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link href="/accounting">
+              <Receipt className="size-4" aria-hidden="true" />
+              {t("nav.accounting")}
+            </Link>
+          </Button>
+        }
       />
       {state === "error" ? (
         <StateSurface

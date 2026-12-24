@@ -245,19 +245,14 @@ export function OrdersDataTable({
     {
       label: t("orders.confirmSelected"),
       onClick: (ids, controls) => handleBulk("confirmed", ids, controls),
+      variant: "default",
       icon: CheckCircle2,
       disabled: bulkBlocked,
     },
     {
       label: t("orders.shipSelected"),
       onClick: (ids, controls) => handleBulk("shipped", ids, controls),
-      disabled: bulkBlocked,
-    },
-    {
-      label: t("orders.cancelSelectedShort"),
-      onClick: (ids, controls) => handleBulk("cancelled", ids, controls),
-      variant: "destructive",
-      icon: XCircle,
+      variant: "outline",
       disabled: bulkBlocked,
     },
     // R3-b: print one bon de livraison per selected order (contact-gated —
@@ -267,12 +262,20 @@ export function OrdersDataTable({
           {
             label: t("orders.slip.printSelected"),
             onClick: (ids: string[]) => handlePrintSlips(ids),
+            variant: "outline" as const,
             icon: Printer,
             disabled: isPreparingSlips || !online,
           },
         ]
       : []),
     ...(fieldAccess.contact ? [shippingList.bulkAction] : []),
+    {
+      label: t("orders.cancelSelectedShort"),
+      onClick: (ids, controls) => handleBulk("cancelled", ids, controls),
+      variant: "destructive",
+      icon: XCircle,
+      disabled: bulkBlocked,
+    },
   ];
 
   const refetch = () => {
@@ -308,8 +311,7 @@ export function OrdersDataTable({
 
   return (
     <div className="space-y-3">
-      <OrdersFilterBar />
-      {fieldAccess.contact ? shippingList.button : null}
+      <OrdersFilterBar actions={fieldAccess.contact ? shippingList.button : null} />
       <ListStatusBanner
         offline={!online}
         error={error}

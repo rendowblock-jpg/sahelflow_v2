@@ -81,75 +81,75 @@ export interface StatusStyle {
 export const orderStatusStyles: Record<OrderStatus, StatusStyle> = {
   draft: {
     i18nKey: 'orders.status.draft',
-    dot: 'bg-slate-400',
-    bg: 'bg-slate-50 dark:bg-slate-900/40',
-    text: 'text-slate-700 dark:text-slate-400',
-    border: 'border-slate-200 dark:border-slate-700/50',
+    dot: 'bg-muted-foreground',
+    bg: 'bg-muted',
+    text: 'text-muted-foreground',
+    border: 'border-border/80',
     icon: '📝',
-    ring: 'ring-slate-400/20',
+    ring: 'ring-border',
   },
   pending: {
     i18nKey: 'orders.status.pending',
     dot: 'bg-warning',
-    bg: 'bg-amber-50 dark:bg-amber-950/40',
-    text: 'text-warning dark:text-amber-400',
-    border: 'border-amber-200 dark:border-amber-800/50',
+    bg: 'bg-warning-soft',
+    text: 'text-warning-ink',
+    border: 'border-warning/25',
     icon: '⏳',
-    ring: 'ring-amber-500/20',
+    ring: 'ring-warning/20',
   },
   confirmed: {
     i18nKey: 'orders.status.confirmed',
-    dot: 'bg-teal-500',
-    bg: 'bg-teal-50 dark:bg-teal-950/40',
-    text: 'text-teal-700 dark:text-teal-400',
-    border: 'border-teal-200 dark:border-teal-800/50',
+    dot: 'bg-primary',
+    bg: 'bg-primary-soft',
+    text: 'text-primary-ink',
+    border: 'border-primary/20',
     icon: '✓',
-    ring: 'ring-teal-500/20',
+    ring: 'ring-primary/20',
   },
   shipped: {
     i18nKey: 'orders.status.shipped',
-    dot: 'bg-violet-500',
-    bg: 'bg-violet-50 dark:bg-violet-950/40',
-    text: 'text-violet-700 dark:text-violet-400',
-    border: 'border-violet-200 dark:border-violet-800/50',
+    dot: 'bg-info',
+    bg: 'bg-info-soft',
+    text: 'text-info-ink',
+    border: 'border-info/20',
     icon: '🚚',
-    ring: 'ring-violet-500/20',
+    ring: 'ring-info/20',
   },
   delivered: {
     i18nKey: 'orders.status.delivered',
     dot: 'bg-success',
-    bg: 'bg-emerald-50 dark:bg-emerald-950/40',
-    text: 'text-success dark:text-emerald-400',
-    border: 'border-emerald-200 dark:border-emerald-800/50',
+    bg: 'bg-success-soft',
+    text: 'text-success-ink',
+    border: 'border-success/20',
     icon: '✅',
-    ring: 'ring-emerald-500/20',
+    ring: 'ring-success/20',
   },
   returned: {
     i18nKey: 'orders.status.returned',
     dot: 'bg-destructive',
-    bg: 'bg-red-50 dark:bg-red-950/40',
-    text: 'text-destructive dark:text-red-400',
-    border: 'border-red-200 dark:border-red-800/50',
+    bg: 'bg-destructive-soft',
+    text: 'text-destructive-ink',
+    border: 'border-destructive/20',
     icon: '↩',
-    ring: 'ring-red-500/20',
+    ring: 'ring-destructive/20',
   },
   refused: {
     i18nKey: 'orders.status.refused',
-    dot: 'bg-rose-500',
-    bg: 'bg-rose-50 dark:bg-rose-950/40',
-    text: 'text-rose-700 dark:text-rose-400',
-    border: 'border-rose-200 dark:border-rose-800/50',
+    dot: 'bg-destructive',
+    bg: 'bg-destructive-soft',
+    text: 'text-destructive-ink',
+    border: 'border-destructive/25',
     icon: '✕',
-    ring: 'ring-rose-500/20',
+    ring: 'ring-destructive/20',
   },
   cancelled: {
     i18nKey: 'orders.status.cancelled',
     dot: 'bg-muted-foreground',
     bg: 'bg-muted',
     text: 'text-muted-foreground',
-    border: 'border-border',
+    border: 'border-border/80',
     icon: '✕',
-    ring: 'ring-gray-400/20',
+    ring: 'ring-border',
   },
 }
 
@@ -186,9 +186,9 @@ export function deliveryProviderLabel(
 }
 
 export const customerStatusConfig: Record<string, { i18nKey: string; color: string; bg: string }> = {
-  active: { i18nKey: 'common.active', color: 'text-success dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/50' },
-  inactive: { i18nKey: 'common.inactive', color: 'text-muted-foreground', bg: 'bg-muted border-border' },
-  blocked: { i18nKey: 'common.blocked', color: 'text-destructive dark:text-red-400', bg: 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800/50' },
+  active: { i18nKey: 'common.active', color: 'text-success-ink', bg: 'bg-success-soft border-success/20' },
+  inactive: { i18nKey: 'common.inactive', color: 'text-muted-foreground', bg: 'bg-muted border-border/80' },
+  blocked: { i18nKey: 'common.blocked', color: 'text-destructive-ink', bg: 'bg-destructive-soft border-destructive/20' },
 }
 
 // ── Risk Score Helper ────────────────────────────────────────────────────────
@@ -201,7 +201,7 @@ export interface RiskConfig {
 }
 
 export function getRiskConfig(score: number): RiskConfig {
-  if (score <= 30) return { i18nKey: 'customers.riskLow', color: 'text-success dark:text-emerald-400', bg: 'bg-success', progressColor: 'bg-success' }
-  if (score <= 60) return { i18nKey: 'customers.riskMedium', color: 'text-warning dark:text-amber-400', bg: 'bg-warning', progressColor: 'bg-warning' }
-  return { i18nKey: 'customers.riskHigh', color: 'text-destructive dark:text-red-400', bg: 'bg-destructive', progressColor: 'bg-destructive' }
+  if (score <= 30) return { i18nKey: 'customers.riskLow', color: 'text-success-ink', bg: 'bg-success', progressColor: 'bg-success' }
+  if (score <= 60) return { i18nKey: 'customers.riskMedium', color: 'text-warning-ink', bg: 'bg-warning', progressColor: 'bg-warning' }
+  return { i18nKey: 'customers.riskHigh', color: 'text-destructive-ink', bg: 'bg-destructive', progressColor: 'bg-destructive' }
 }
