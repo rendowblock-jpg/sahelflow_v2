@@ -235,7 +235,7 @@ export function StatCard({
         emphasis === "primary" ? "px-5 py-4" : "px-4 py-3.5",
         toneStyle.surface,
         actionable &&
-          "group/stat transition-[background-color,border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-primary/45 hover:shadow-elevated focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/25 motion-reduce:transform-none motion-reduce:transition-none",
+          "group/stat transition-[background-color,border-color,box-shadow] duration-150 hover:border-primary/45 hover:shadow-elevated focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/25 motion-reduce:transition-none",
         selected &&
           "border-primary/55 ring-1 ring-primary/25",
         compactOnPhone && "max-md:px-2.5 max-md:py-2",

@@ -119,7 +119,7 @@ describe("header icon buttons: a name and a tooltip, one group (source contract)
     expect(labels.length).toBeGreaterThanOrEqual(3);
     for (const expr of labels) expect(header, expr).toContain(`title={${expr}}`);
   });
-  it("the title can show Arabic descenders: line-height 2rem and no tracking in RTL", () => {
-    expect(header).toMatch(/<h2 className="truncate text-title-3 leading-8 tracking-tight rtl:tracking-normal">/);
+  it("keeps the inbox section heading accessible without duplicating the Topbar title", () => {
+    expect(header).toContain('<h2 className="sr-only">{t("nav.inbox")}</h2>');
   });
 });

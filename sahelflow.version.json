@@ -2,8 +2,8 @@
   "formatVersion": 1,
   "product": "SahelFlow",
   "productMajor": 1,
-  "version": "1.0.0-internal.55",
-  "windowsMsiVersion": "1.0.0.55",
+  "version": "1.0.0-internal.56",
+  "windowsMsiVersion": "1.0.0.56",
   "channel": "internal",
   "updater": {
     "enabled": true,

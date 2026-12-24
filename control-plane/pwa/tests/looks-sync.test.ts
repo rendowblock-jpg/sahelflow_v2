@@ -2,11 +2,12 @@
 // regenerates it and compares, so a change of a desktop look that is not carried to the phone fails here.
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { readDesktop } from "../tools/gen-looks.mjs";
 import { buildLooks, generateLooksCss, LOOKS, MODES, toHexAlpha } from "../tools/looks.mjs";
 
-const here = (p: string): string => new URL(p, import.meta.url).pathname;
+const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 const read = (p: string): string => readFileSync(here(p), "utf8");
 const sha = (p: string): string => createHash("sha256").update(readFileSync(here(p))).digest("hex");
 

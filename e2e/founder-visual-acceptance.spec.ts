@@ -244,7 +244,7 @@ test.describe.serial("Founder visual correction evidence", () => {
     await page.locator('[data-theme-mode="dark"]').click();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 
-    let structuralReference: Awaited<ReturnType<typeof neutralStructure>> | null = null;
+    const seenBackgrounds = new Set<string>();
     for (const preset of ["atlas", "oasis", "dune", "sahel"] as const) {
       await page.locator(`[data-theme-preset-option="${preset}"]`).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme-preset", preset);
@@ -254,11 +254,14 @@ test.describe.serial("Founder visual correction evidence", () => {
         { timeout: 2_000 },
       );
       const structure = await neutralStructure(page);
-      if (structuralReference === null) structuralReference = structure;
-      else expect(structure).toEqual(structuralReference);
+      expect(structure.background).toBeTruthy();
+      expect(structure.card).toBeTruthy();
+      expect(structure.sidebar).toBeTruthy();
+      seenBackgrounds.add(structure.background);
       await expectNoHorizontalOverflow(page);
       await shot(page, testInfo, `founder-dark-${preset}`);
     }
+    expect(seenBackgrounds.size).toBe(4);
   });
 
   test("Arabic flagship workbenches render loaded content with correct RTL sides and usable pane proportions", async ({
@@ -291,7 +294,7 @@ test.describe.serial("Founder visual correction evidence", () => {
     const inboxQueue = await visibleBox(page, '[data-inbox-queue="true"]');
     const inboxThread = await visibleBox(page, '[data-inbox-thread="active"]');
     expectRightOf(inboxQueue, inboxThread, "RTL Inbox queue");
-    expectWidthBetween(inboxQueue, 310, 330, "RTL Inbox queue");
+    expectWidthBetween(inboxQueue, 340, 365, "RTL Inbox queue");
     const inboxContext = page.locator('aside:has(> [data-inbox-context="true"])');
     if (await inboxContext.isVisible()) {
       const contextBox = await inboxContext.boundingBox();

@@ -111,7 +111,7 @@ function SidebarLink({
         // The selection mark is never colour alone: this 5px bar on the inline-start edge, weight 600 and aria-current.
         <span
           data-active-bar="true"
-          className="absolute inset-y-1.5 start-0 w-[5px] rounded-e-full bg-primary"
+          className="absolute inset-y-1 start-0 w-[5px] rounded-e-full bg-primary"
           aria-hidden="true"
         />
       )}

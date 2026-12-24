@@ -208,18 +208,11 @@ describe("startup card palette follows the workspace theme CSS", () => {
     expect(drift, `edit the Tokens table in src-tauri/src/native_splash.rs:\n${drift.join("\n")}`).toEqual([]);
   });
 
-  it("keeps the dark canvas identical for every preset, as the app does", () => {
+  it("gives each dark preset its own distinct atmospheric canvas and accent", () => {
     const dark = PRESETS.map((preset) => required(fromCss.get(`dark/${preset}`), `dark/${preset}`));
-    const first = required(dark[0], "dark/sahel");
-    for (const entry of dark) {
-      expect([entry.top, entry.bottom, entry.ink, entry.muted]).toEqual([
-        first.top,
-        first.bottom,
-        first.ink,
-        first.muted,
-      ]);
-    }
-    // Only the accent differs between presets.
+    // Every dark studio world has its own distinct ground, elevated card, and accent.
+    expect(new Set(dark.map((entry) => entry.bottom)).size).toBe(PRESETS.length);
+    expect(new Set(dark.map((entry) => entry.top)).size).toBe(PRESETS.length);
     expect(new Set(dark.map((entry) => entry.primary)).size).toBe(PRESETS.length);
   });
 });
