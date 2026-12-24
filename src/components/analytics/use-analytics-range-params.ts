@@ -54,7 +54,7 @@ export function useAnalyticsRangeParams() {
   }
 
   return {
-    range: params.range,
+    range: params.range ?? DEFAULT_ANALYTICS_RANGE_PRESET,
     from: params.from,
     to: params.to,
     selectPreset,

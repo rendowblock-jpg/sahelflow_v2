@@ -24,7 +24,7 @@ function CommandPalettePlaceholder() {
       className="relative mx-auto hidden min-w-0 max-w-xl flex-1 sm:block"
       data-command-trigger="true"
     >
-      <div className="flex h-8 min-h-(--sf-touch-target) items-center gap-2 rounded-surface border border-border/80 bg-muted/30 px-2.5">
+      <div className="flex h-8 min-h-(--sf-touch-target) items-center gap-2 rounded-control border border-border/75 bg-card/85 px-2.5">
         <input
           data-command-seed="true"
           autoComplete="off"

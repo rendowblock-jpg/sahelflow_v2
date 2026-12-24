@@ -302,8 +302,8 @@ export function DashboardView({
         data-dashboard-operational-grid="true"
         className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"
       >
-        <section className="min-w-0 rounded-control border border-border/80 bg-background">
-          <div className="flex items-center justify-between gap-3 border-b border-border/70 px-3 py-2.5">
+        <section className="min-w-0 overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground">
+          <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
             <h2 className="text-sm font-semibold">
               {t("dashboard.recentOrders")}
             </h2>
@@ -349,7 +349,7 @@ export function DashboardView({
                   <Link
                     key={order.id}
                     href={`/orders/${order.id}`}
-                    className="flex min-h-14 min-w-0 items-center justify-between gap-3 px-3 py-2.5 outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    className="flex min-h-14 min-w-0 items-center justify-between gap-3 px-4 py-3 outline-none transition-colors hover:bg-surface-2/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span
@@ -401,8 +401,8 @@ export function DashboardView({
         </section>
 
         <div className="grid min-w-0 gap-3">
-          <section className="rounded-control border border-border/80 bg-background">
-            <div className="flex items-center justify-between border-b border-border/70 px-3 py-2.5">
+          <section className="overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground">
+            <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
               <h2 className="text-sm font-semibold">{t("nav.delivery")}</h2>
               {fieldAccess.deliveries ? (
                 <Button variant="ghost" size="sm" asChild>
@@ -417,7 +417,7 @@ export function DashboardView({
               ) : null}
             </div>
             {delivery ? (
-              <div className="grid grid-cols-2 gap-px bg-border/70">
+              <div className="grid grid-cols-2 gap-px bg-border/60">
                 {[
                   [
                     t("dashboard.deliveryRate"),
@@ -436,7 +436,7 @@ export function DashboardView({
                     integerFormatter.format(delivery.returned),
                   ],
                 ].map(([label, value]) => (
-                  <div key={String(label)} className="bg-background px-3 py-3">
+                  <div key={String(label)} className="bg-card px-4 py-3.5">
                     <p className="text-xs text-muted-foreground">{label}</p>
                     <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
                       {value}
@@ -445,7 +445,7 @@ export function DashboardView({
                 ))}
               </div>
             ) : fieldAccess.deliveries ? (
-              <div className="px-3 py-5 text-sm text-muted-foreground">
+              <div className="px-4 py-5 text-sm text-muted-foreground">
                 {t("dashboard.deliveryPlaceholder")}
               </div>
             ) : (
@@ -462,9 +462,9 @@ export function DashboardView({
           {fieldAccess.risk && riskReport ? (
             <section
               data-dashboard-risk-watch="true"
-              className="overflow-hidden rounded-control border border-border/80 bg-background"
+              className="overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground"
             >
-              <div className="flex items-start justify-between gap-3 border-b border-border/70 px-3 py-2.5">
+              <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-3">
                 <div className="min-w-0">
                   <h2 className="text-sm font-semibold">
                     {riskCopy("attentionTitle")}
@@ -486,7 +486,7 @@ export function DashboardView({
                 </Button>
               </div>
 
-              <div className="divide-y divide-border/70 px-3">
+              <div className="divide-y divide-border/70 px-4">
                 <div className="flex min-w-0 items-center gap-3 py-3">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-surface border border-destructive/25 bg-destructive-subtle text-destructive-ink">
                     <AlertTriangle className="size-3.5" aria-hidden="true" />
@@ -543,7 +543,7 @@ export function DashboardView({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 border-t border-border/70 bg-muted/20 px-3 py-2.5">
+              <div className="flex items-center justify-between gap-3 border-t border-border/70 bg-surface-2/40 px-4 py-3">
                 <span className="inline-flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
                   <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">{t("risk.kpi.potentialSavings")}</span>

@@ -96,32 +96,32 @@ function SidebarLink({
         "group relative flex min-h-(--control-height) items-center rounded-surface text-sm outline-none transition-[background-color,color] duration-150",
         "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar",
         collapsed
-          ? "justify-center px-0 py-2"
+          ? "justify-center px-0 py-1.5"
           : nested
-            ? "gap-2.5 px-3 py-2"
-            : "gap-3 px-3 py-2.5",
+            ? "gap-2.5 px-2.5 py-1.5"
+            : "gap-2.5 px-2.5 py-1.5",
         selected
           ? nested
-            ? "bg-sidebar-accent/75 font-semibold text-sidebar-accent-foreground"
-            : "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
-          : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+            ? "bg-sidebar-accent/80 font-semibold text-sidebar-accent-foreground"
+            : "bg-sidebar-accent/90 font-semibold text-sidebar-accent-foreground"
+          : "text-muted-foreground hover:bg-sidebar-accent/45 hover:text-sidebar-foreground",
       )}
     >
       {selected && (
         // The selection mark is never colour alone: this 5px bar on the inline-start edge, weight 600 and aria-current.
         <span
           data-active-bar="true"
-          className="absolute inset-y-1 start-0 w-[5px] rounded-e-sm bg-primary"
+          className="absolute inset-y-1 start-0 w-[5px] rounded-e-full bg-primary"
           aria-hidden="true"
         />
       )}
       <Icon
         className={cn(
-          "shrink-0",
-          nested ? "size-4" : "size-[18px]",
+          "shrink-0 transition-colors duration-150",
+          nested ? "size-4" : "size-[17px]",
           selected
-            ? "text-foreground"
-            : "text-muted-foreground group-hover:text-foreground",
+            ? "text-primary"
+            : "text-muted-foreground/85 group-hover:text-sidebar-foreground",
         )}
         aria-hidden="true"
       />
@@ -210,7 +210,10 @@ export function Sidebar({
       <div
         key={item.href}
         className={cn(
-          item.sidebarNested && !collapsed && "ms-4 border-s border-sidebar-border ps-2",
+          item.sidebarNested &&
+            item.id !== "confirmation-queue" &&
+            !collapsed &&
+            "ms-4 border-s border-sidebar-border ps-2",
         )}
       >
         <SidebarLink
@@ -232,7 +235,7 @@ export function Sidebar({
     <aside
       className={cn(
         "flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-e border-sidebar-border bg-sidebar",
-        collapsed ? "w-[68px]" : "w-[260px]",
+        collapsed ? "w-[64px]" : "w-[244px]",
       )}
       aria-label={t("nav.sidebarLabel")}
       dir={isRtl ? "rtl" : "ltr"}
@@ -240,20 +243,20 @@ export function Sidebar({
     >
       <div
         className={cn(
-          "flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-3.5",
+          "flex h-14 shrink-0 items-center gap-2.5 border-b border-sidebar-border px-3.5 lg:h-12",
           collapsed && "justify-center px-0",
         )}
       >
         <SahelFlowMark
-          className="size-9 shrink-0"
+          className="size-7 shrink-0"
           accessibleTitle={collapsed ? "SahelFlow" : undefined}
         />
         {!collapsed && (
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold leading-none text-sidebar-foreground">
+            <div className="truncate text-sm font-semibold leading-tight tracking-tight text-sidebar-foreground rtl:tracking-normal">
               SahelFlow
             </div>
-            <div className="mt-1.5 truncate text-xs text-muted-foreground">
+            <div className="truncate text-[11px] leading-tight text-muted-foreground">
               {t("nav.subtitle")}
             </div>
           </div>
@@ -264,7 +267,7 @@ export function Sidebar({
         <TooltipProvider delayDuration={0}>
           <nav
             ref={navRef}
-            className="flex flex-col gap-1 px-2.5 py-3"
+            className="flex flex-col gap-0.5 px-2.5 py-2.5"
             aria-label={t("nav.sidebarLabel")}
             data-seller-navigation="fixed-priority"
           >
@@ -282,8 +285,10 @@ export function Sidebar({
                   role="group"
                   aria-label={label}
                   className={cn(
-                    "flex flex-col gap-1",
-                    collapsed && "border-t border-sidebar-border pt-2 first:border-t-0 first:pt-0",
+                    "flex flex-col gap-0.5",
+                    collapsed
+                      ? "border-t border-sidebar-border pt-2 first:border-t-0 first:pt-0"
+                      : "mt-2.5 first:mt-0",
                   )}
                 >
                   {!collapsed && label ? (
@@ -294,24 +299,24 @@ export function Sidebar({
                         aria-expanded={open}
                         aria-controls={listId}
                         onClick={() => toggleGroup(group.id)}
-                        className="flex min-h-(--control-height) w-full items-center justify-between gap-2 px-3 pt-2 text-start text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                        className="flex h-7 min-h-(--sf-touch-target) w-full items-center justify-between gap-2 rounded-control px-2.5 text-start text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80 outline-none transition-colors hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring rtl:text-xs rtl:normal-case rtl:tracking-normal"
                       >
                         <span className="min-w-0 truncate">{label}</span>
                         <ChevronDown
-                          className={cn("size-3.5 shrink-0", !open && "-rotate-90 rtl:rotate-90")}
+                          className={cn("size-3 shrink-0 opacity-70 transition-transform duration-150", !open && "-rotate-90 rtl:rotate-90")}
                           aria-hidden="true"
                         />
                       </button>
                     ) : (
                       <div
                         data-nav-group-header={group.id}
-                        className="px-3 pt-2 pb-1 text-sm text-muted-foreground"
+                        className="px-2.5 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80 rtl:text-xs rtl:normal-case rtl:tracking-normal"
                       >
                         {label}
                       </div>
                     )
                   ) : null}
-                  <div id={listId} className="flex flex-col gap-1">
+                  <div id={listId} className="flex flex-col gap-0.5">
                     {items.map((item) => renderLink(item))}
                   </div>
                 </div>
@@ -321,14 +326,14 @@ export function Sidebar({
         </TooltipProvider>
       </ScrollArea>
 
-      <div className="shrink-0 border-t border-sidebar-border p-2.5">
+      <div className="shrink-0 border-t border-sidebar-border p-2">
         <TooltipProvider delayDuration={0}>
-          <div data-nav-group="footer" role="group" className="space-y-1">
+          <div data-nav-group="footer" role="group" className="space-y-0.5">
             {footerGroup?.items.map((item) => renderLink(item))}
           </div>
         </TooltipProvider>
 
-        <div className="mt-2 border-t border-sidebar-border pt-2">
+        <div className="mt-1.5 border-t border-sidebar-border pt-1.5">
           <Button
             variant="ghost"
             size="sm"

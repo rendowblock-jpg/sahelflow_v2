@@ -12,7 +12,7 @@
  * Changing any scope resets `page` to 1. Logical CSS utilities only (RTL-safe).
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 import { ListSearchInput } from "@/components/shared/list-search-input";
@@ -61,7 +61,7 @@ function presetRange(
   return { from: localDateString(start), to };
 }
 
-export function OrdersFilterBar() {
+export function OrdersFilterBar({ actions }: { actions?: ReactNode } = {}) {
   const { t, locale } = useI18n();
   // The phone hint is chosen by the media-query hook (server snapshot = desktop), never by a width read at render.
   const isPhone = useMobile();
@@ -195,6 +195,11 @@ export function OrdersFilterBar() {
               className="w-[9.5rem]"
             />
           </>
+        ) : null}
+        {actions ? (
+          <div className="flex shrink-0 items-center gap-2 ms-auto">
+            {actions}
+          </div>
         ) : null}
       </div>
 

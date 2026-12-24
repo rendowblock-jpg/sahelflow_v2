@@ -308,8 +308,7 @@ export function OrdersDataTable({
 
   return (
     <div className="space-y-3">
-      <OrdersFilterBar />
-      {fieldAccess.contact ? shippingList.button : null}
+      <OrdersFilterBar actions={fieldAccess.contact ? shippingList.button : null} />
       <ListStatusBanner
         offline={!online}
         error={error}

@@ -239,27 +239,24 @@
   --info: oklch(0.500 0.18 240);
   --info-foreground: oklch(0.985 0 0);  /* Was 150 (emerald) — moved to blue for distinction */
 
-  /* ── Named shadow system (Cal.com pattern) ── */
+  /* ── Named shadow system (crisp SaaS precision) ── */
   --shadow-btn-rested:
-    0px 1px 1px 0px oklch(0 0 0 / 0.06),
-    0px 2px 3px 0px oklch(0 0 0 / 0.08),
-    inset 0px 1px 0px oklch(1 0 0 / 0.12);
+    0px 1px 2px 0px oklch(0 0 0 / 0.08),
+    inset 0px 1px 0px oklch(1 0 0 / 0.16);
   --shadow-btn-hover:
-    0px 1px 1px 0px oklch(0 0 0 / 0.10),
-    0px 4px 8px 0px oklch(0 0 0 / 0.12),
-    inset 0px 1px 0px oklch(1 0 0 / 0.20);
+    0px 2px 6px 0px oklch(0 0 0 / 0.12),
+    inset 0px 1px 0px oklch(1 0 0 / 0.22);
   --shadow-btn-active:
-    inset 0px 2px 3px 0px oklch(0 0 0 / 0.25),
-    inset 0px 0px 2px 1px oklch(0 0 0 / 0.15);
+    inset 0px 1px 2px 0px oklch(0 0 0 / 0.18);
   --shadow-btn-focused:
     0 0 0 2px var(--background),
-    0 0 0 4px oklch(0.55 0.18 150 / 0.4);
+    0 0 0 4px color-mix(in oklch, var(--primary) 42%, transparent);
   --shadow-dropdown:
-    0px 5px 20px 0px oklch(0 0 0 / 0.10),
-    0px 10px 40px 0px oklch(0 0 0 / 0.03);
+    0px 4px 16px 0px oklch(0 0 0 / 0.09),
+    0px 12px 32px -4px oklch(0 0 0 / 0.06);
   --shadow-popover:
     0px 4px 16px 0px oklch(0 0 0 / 0.08),
-    0px 8px 32px 0px oklch(0 0 0 / 0.04);
+    0px 10px 28px -4px oklch(0 0 0 / 0.05);
 
   /* Elevation scale — one progressive shadow doctrine layered above the named
      interaction shadows. --elevation-2 mirrors the live .shadow-dropdown /
@@ -290,27 +287,24 @@
   --info-ink: var(--info);
   --primary-ink: var(--primary);
 
-  /* ── Named shadow system (dark mode) ── */
+  /* ── Named shadow system (dark mode — clean highlight, no muddy bevel) ── */
   --shadow-btn-rested:
-    0px 1px 1px 0px oklch(0 0 0 / 0.30),
-    0px 2px 3px 0px oklch(0 0 0 / 0.40),
-    inset 0px 1px 0px oklch(1 0 0 / 0.06);
+    0px 1px 2px 0px oklch(0 0 0 / 0.24),
+    inset 0px 1px 0px oklch(1 0 0 / 0.14);
   --shadow-btn-hover:
-    0px 1px 1px 0px oklch(0 0 0 / 0.40),
-    0px 4px 8px 0px oklch(0 0 0 / 0.50),
-    inset 0px 1px 0px oklch(1 0 0 / 0.10);
+    0px 2px 8px 0px oklch(0 0 0 / 0.34),
+    inset 0px 1px 0px oklch(1 0 0 / 0.18);
   --shadow-btn-active:
-    inset 0px 2px 3px 0px oklch(0 0 0 / 0.50),
-    inset 0px 0px 2px 1px oklch(0 0 0 / 0.30);
+    inset 0px 1px 2px 0px oklch(0 0 0 / 0.32);
   --shadow-btn-focused:
     0 0 0 2px var(--background),
     0 0 0 4px color-mix(in oklch, var(--primary) 50%, transparent);
   --shadow-dropdown:
-    0px 5px 20px 0px oklch(0 0 0 / 0.50),
-    0px 10px 40px 0px oklch(0 0 0 / 0.20);
+    0px 8px 24px -4px oklch(0 0 0 / 0.48),
+    0px 2px 8px 0px oklch(0 0 0 / 0.28);
   --shadow-popover:
-    0px 4px 16px 0px oklch(0 0 0 / 0.40),
-    0px 8px 32px 0px oklch(0 0 0 / 0.20);
+    0px 8px 24px -4px oklch(0 0 0 / 0.44),
+    0px 2px 8px 0px oklch(0 0 0 / 0.24);
 
   /* Elevation scale (dark) — deepens with the dark overlay doctrine;
      --elevation-2 mirrors the live dark dropdown/popover geometry. */
@@ -436,16 +430,16 @@
       0 16px 48px oklch(0 0 0 / 35%);
   }
 
-  /* Glow shadow for primary elements */
+  /* Glow shadow for primary elements — preset-aware */
   .shadow-glow {
     box-shadow:
-      0 0 0 1px oklch(0.55 0.18 150 / 15%),
-      0 4px 16px oklch(0.55 0.18 150 / 20%);
+      0 0 0 1px color-mix(in oklch, var(--primary) 18%, transparent),
+      0 4px 16px color-mix(in oklch, var(--primary) 16%, transparent);
   }
   .dark .shadow-glow {
     box-shadow:
-      0 0 0 1px oklch(0.65 0.2 150 / 20%),
-      0 4px 24px oklch(0.65 0.2 150 / 25%);
+      0 0 0 1px color-mix(in oklch, var(--primary) 24%, transparent),
+      0 4px 20px color-mix(in oklch, var(--primary) 18%, transparent);
   }
 
   /* Animate in — entrance */
@@ -660,10 +654,10 @@
   }
   .focus-ring:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px oklch(0.55 0.18 150 / 40%);
+    box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 42%, transparent);
   }
   .dark .focus-ring:focus-visible {
-    box-shadow: 0 0 0 2px oklch(0.65 0.2 150 / 40%);
+    box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 46%, transparent);
   }
 }
 

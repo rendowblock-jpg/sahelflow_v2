@@ -112,13 +112,15 @@ export function RiskView({
         title={t("risk.title")}
         description={riskCopy("subtitle")}
         actions={
-          <div className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-surface border bg-background p-1">
+          <div className="flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-surface border border-border/70 bg-surface-2/80 p-0.5 dark:bg-surface-1">
             {RANGES.map((range) => (
               <Link
                 key={range.days}
                 href={`/risk?days=${range.days}&tab=${activeTab}`}
-                className={`rounded-control px-3 py-1.5 text-xs font-medium max-sm:inline-flex max-sm:min-h-10 max-sm:min-w-10 max-sm:items-center max-sm:justify-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
-                  days === range.days ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                className={`rounded-control border px-3 py-1.5 text-xs font-medium max-sm:inline-flex max-sm:min-h-10 max-sm:min-w-10 max-sm:items-center max-sm:justify-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+                  days === range.days
+                    ? "border-border/70 bg-card text-foreground shadow-xs dark:border-border/80 dark:bg-surface-2"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {t(range.labelKey)}

@@ -344,10 +344,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         <div
           data-search-field="true"
           className={cn(
-            "flex h-8 min-h-(--sf-touch-target) items-center gap-2 rounded-surface border px-2.5 transition-[background-color,border-color,box-shadow]",
+            "flex h-8 min-h-(--sf-touch-target) items-center gap-2 rounded-control border px-2.5 transition-[background-color,border-color,box-shadow]",
             open
-              ? "border-ring bg-popover shadow-(--elevation-1) ring-3 ring-ring/50"
-              : "border-border/80 bg-muted/30 hover:border-border hover:bg-muted/55",
+              ? "border-ring bg-popover shadow-(--elevation-1) ring-3 ring-ring/40"
+              : "border-border/75 bg-card/85 hover:border-border hover:bg-card",
           )}
         >
           {searching ? (

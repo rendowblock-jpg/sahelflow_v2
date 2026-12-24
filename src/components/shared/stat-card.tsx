@@ -129,23 +129,23 @@ const toneClasses: Record<
 > = {
   neutral: {
     surface: "",
-    icon: "border-border/70 bg-muted/45 text-muted-foreground",
+    icon: "border-border/70 bg-surface-2/70 text-muted-foreground",
   },
   accent: {
-    surface: "border-primary/20 bg-primary-subtle",
-    icon: "border-primary/20 bg-primary-soft text-primary-ink",
+    surface: "border-primary/30",
+    icon: "border-primary/25 bg-primary-soft text-primary-ink",
   },
   success: {
-    surface: "border-success/20 bg-success-subtle",
-    icon: "border-success/20 bg-success-soft text-success-ink",
+    surface: "border-success/30",
+    icon: "border-success/25 bg-success-soft text-success-ink",
   },
   warning: {
-    surface: "border-warning/25 bg-warning-subtle",
-    icon: "border-warning/25 bg-warning-soft text-warning-ink",
+    surface: "border-warning/35",
+    icon: "border-warning/30 bg-warning-soft text-warning-ink",
   },
   danger: {
-    surface: "border-destructive/20 bg-destructive-subtle",
-    icon: "border-destructive/20 bg-destructive-soft text-destructive-ink",
+    surface: "border-destructive/30",
+    icon: "border-destructive/25 bg-destructive-soft text-destructive-ink",
   },
 };
 
@@ -235,9 +235,9 @@ export function StatCard({
         emphasis === "primary" ? "px-5 py-4" : "px-4 py-3.5",
         toneStyle.surface,
         actionable &&
-          "group/stat transition-[background-color,border-color,box-shadow] duration-150 hover:border-primary/35 hover:bg-primary-subtle focus-within:border-primary/45 focus-within:ring-2 focus-within:ring-ring/25 motion-reduce:transition-none",
+          "group/stat transition-[background-color,border-color,box-shadow] duration-150 hover:border-primary/45 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/25 motion-reduce:transition-none",
         selected &&
-          "border-primary/45 bg-primary-subtle ring-1 ring-primary/15",
+          "border-primary/55 ring-1 ring-primary/25",
         compactOnPhone && "max-md:px-2.5 max-md:py-2",
         className,
       )}
@@ -290,12 +290,12 @@ export function StatCard({
           ) : null}
           <div
             className={cn(
-              "flex shrink-0 items-center justify-center rounded-surface border [&_svg]:size-[18px]",
-              emphasis === "primary" ? "size-10" : "size-9",
+              "flex shrink-0 items-center justify-center rounded-control border [&_svg]:size-4",
+              emphasis === "primary" ? "size-9" : "size-8",
               compactOnPhone && "max-md:size-6 max-md:[&_svg]:size-3.5",
               toneStyle.icon,
               actionable &&
-                "transition-colors group-hover/stat:border-primary/30 group-hover/stat:bg-primary-soft group-hover/stat:text-primary",
+                "transition-colors group-hover/stat:border-primary/35 group-hover/stat:bg-primary-soft group-hover/stat:text-primary-ink",
             )}
           >
             {icon}

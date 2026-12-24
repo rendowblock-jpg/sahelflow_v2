@@ -45,7 +45,7 @@ describe("Scoped list search and filter contract", () => {
 
   it("wires the filter bar and honest empty states into the orders table", () => {
     const table = read("src/components/orders/orders-data-table.tsx");
-    expect(table).toContain("<OrdersFilterBar />");
+    expect(table).toContain("<OrdersFilterBar");
     expect(table).toContain("hasActiveFilters");
     expect(table).toContain("onClearFilters={clearFilters}");
     expect(table).toContain("<OrderFormDialog");

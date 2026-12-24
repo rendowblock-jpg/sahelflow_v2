@@ -80,7 +80,7 @@ export function AutomationsListClient({
             className="ps-9 max-sm:h-11"
           />
         </div>
-        <div role="radiogroup" aria-label={c("workspace.filterAll")} className="flex rounded-control border bg-muted/40 p-0.5">
+        <div role="radiogroup" aria-label={c("workspace.filterAll")} className="flex rounded-control border border-border/70 bg-surface-2/80 p-0.5 dark:bg-surface-1">
           {filters.map((item) => (
             <button
               key={item.id}
@@ -89,8 +89,10 @@ export function AutomationsListClient({
               aria-checked={filter === item.id}
               onClick={() => setFilter(item.id)}
               className={cn(
-                "flex h-8 max-sm:h-11 max-sm:px-2 items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-3 text-caption font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                filter === item.id ? "bg-background text-foreground shadow-(--elevation-1)" : "text-muted-foreground hover:text-foreground",
+                "flex h-8 max-sm:h-11 max-sm:px-2 items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] border px-3 text-caption font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                filter === item.id
+                  ? "border-border/70 bg-card text-foreground shadow-xs dark:border-border/80 dark:bg-surface-2"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
               {item.label}

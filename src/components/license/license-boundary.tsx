@@ -63,7 +63,7 @@ export function LicenseBoundary({
 
   if (isLoading || needsServerTreeRefresh) {
     return (
-      <main className="flex min-h-screen items-center justify-center p-6" role="status">
+      <main className="flex min-h-dvh items-center justify-center p-6" role="status">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
           {t("license.checking")}

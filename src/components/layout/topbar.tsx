@@ -335,7 +335,7 @@ export function Topbar({
   );
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-2.5 sm:px-3 lg:h-12 lg:px-3">
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border/80 bg-background/95 px-2.5 sm:px-3.5 lg:h-12 lg:px-4">
       <div className="flex min-w-0 items-center gap-2 max-md:flex-1">
         <div className="lg:hidden">
           <Sheet>
@@ -486,7 +486,7 @@ export function Topbar({
                 <span
                   data-slot="notification-count"
                   dir="ltr"
-                  className="pointer-events-none absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-caption font-semibold leading-none tabular-nums text-primary-foreground ring-2 ring-background"
+                  className="pointer-events-none absolute end-0 top-0 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold leading-none tabular-nums text-primary-foreground ring-2 ring-background"
                 >
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>

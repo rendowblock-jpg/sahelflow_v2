@@ -328,8 +328,7 @@ textarea {
 
 /* ── Analytical system ──────────────────────────────────────────────────── */
 [data-chart-card="true"] {
-  background:
-    linear-gradient(180deg, color-mix(in oklch, var(--card) 97%, var(--primary) 3%), var(--card));
+  background: var(--card);
   border-color: color-mix(in oklch, var(--border) 88%, transparent);
 }
 [data-chart-plot="true"] {

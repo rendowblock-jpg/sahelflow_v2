@@ -70,7 +70,7 @@ function AttentionRow({ item, quiet }: { item: AttentionItem; quiet?: boolean })
     <Link
       href={item.href}
       data-attention-row
-      className="group flex min-h-12 items-center gap-3 px-3 py-2.5 outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
+      className="group flex min-h-12 items-center gap-3 px-4 py-3 outline-none transition-colors hover:bg-surface-2/40 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
     >
       <span
         className={cn(
@@ -186,8 +186,8 @@ export function AttentionCenter({
   }
 
   return (
-    <section data-attention-center="true" className="rounded-control border border-border/80 bg-background">
-      <div className="flex items-center justify-between border-b border-border/70 px-3 py-2.5">
+    <section data-attention-center="true" className="overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground">
+      <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
         <h2 className="text-sm font-semibold text-foreground">{title}</h2>
         {active.length > 0 ? (
           <span className="rounded-control bg-muted px-1.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
