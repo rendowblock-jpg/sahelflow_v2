@@ -26,7 +26,7 @@ export function composerPlaceholderPercent(): number {
 export const COMPOSER_FIELD_CLASS = [
   // box: >= 44 px tall, grows with the text (the thread caps it with max-h-32)
   // phone: the field takes a whole line (max-sm:basis-full, first), the two button groups share the next one
-  "max-h-32 min-h-11 w-full flex-1 max-sm:order-first max-sm:basis-full resize-none rounded-control border bg-card px-3 py-2.5 text-start leading-6 shadow-none",
+  "max-h-32 min-h-11 w-full flex-1 max-sm:order-first max-sm:basis-full resize-none rounded-2xl border bg-card px-4 py-2.5 text-start leading-6 shadow-xs",
   // type: 16 px on the phone (no iOS zoom), 15 px on desktop
   "text-base md:text-[15px]",
   // the boundary: foreground mixed into the bar colour
@@ -35,7 +35,7 @@ export const COMPOSER_FIELD_CLASS = [
   // the placeholder
   "placeholder:text-[color-mix(in_oklab,var(--foreground)_70%,var(--card))]",
   // focus
-  "outline-none transition-[color,box-shadow,border-color] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/35",
+  "outline-none transition-[color,box-shadow,border-color] focus-visible:border-primary/70 focus-visible:ring-[3px] focus-visible:ring-ring/30",
   "disabled:cursor-not-allowed disabled:opacity-60",
 ].join(" ");
 

@@ -325,8 +325,8 @@ const SIDEBAR_GROUP_PLAN: readonly {
   { id: "sales", labelKey: "nav.groupSales", collapsible: true, itemIds: ["sell", "products", "customers", "risk", "storefront"] },
   { id: "delivery", labelKey: "nav.groupDelivery", collapsible: true, itemIds: ["fulfill", "returns"] },
   { id: "money", labelKey: "nav.groupMoney", collapsible: true, itemIds: ["grow", "money", "cod-reconciliation"] },
-  { id: "automation", labelKey: "nav.groupAutomation", collapsible: true, itemIds: ["automations", "agents"] },
-  { id: "footer", labelKey: null, collapsible: false, itemIds: ["imports", "settings"] },
+  { id: "automation", labelKey: "nav.groupAutomation", collapsible: true, itemIds: ["automations", "agents", "imports"] },
+  { id: "footer", labelKey: null, collapsible: false, itemIds: ["settings"] },
 ];
 
 export const sidebarNavigationGroups: readonly SidebarNavigationGroup[] = SIDEBAR_GROUP_PLAN.map((plan) => ({

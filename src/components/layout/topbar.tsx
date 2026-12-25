@@ -642,11 +642,11 @@ export function Topbar({
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              size="icon-sm"
-              className="ms-0.5 rounded-full"
+              size="sm"
+              className="ms-0.5 h-8 gap-2 rounded-full border border-border/65 bg-surface-1/75 px-1.5 pe-2.5 text-foreground transition-colors hover:border-border hover:bg-surface-2 max-md:size-8 max-md:justify-center max-md:p-0"
               aria-label={memberIdentity?.displayName ?? t("topbar.user")}
             >
-              <Avatar className="size-7 ring-1 ring-border">
+              <Avatar className="size-6 ring-1 ring-primary/30">
                 <AvatarFallback className="bg-primary-soft text-xs font-semibold text-primary-ink">
                   {memberIdentity?.displayName ? (
                     memberIdentity.displayName.charAt(0).toUpperCase()
@@ -655,25 +655,30 @@ export function Topbar({
                   )}
                 </AvatarFallback>
               </Avatar>
+              <span className="hidden max-w-28 truncate text-xs font-medium md:inline">
+                {memberIdentity?.displayName ?? (displayShopName(activeShop) || t("topbar.user"))}
+              </span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 shadow-dropdown">
-            <DropdownMenuLabel className="flex flex-col gap-0.5">
-              <span className="text-sm font-medium">
-                {memberIdentity?.displayName ?? t("topbar.user")}
+          <DropdownMenuContent align="end" className="w-60 shadow-dropdown">
+            <DropdownMenuLabel className="flex items-center gap-2.5 py-2">
+              <Avatar className="size-8 ring-1 ring-primary/30">
+                <AvatarFallback className="bg-primary-soft text-xs font-bold text-primary-ink">
+                  {memberIdentity?.displayName ? (
+                    memberIdentity.displayName.charAt(0).toUpperCase()
+                  ) : (
+                    <User className="size-4" aria-hidden="true" />
+                  )}
+                </AvatarFallback>
+              </Avatar>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="truncate text-sm font-semibold">
+                  {memberIdentity?.displayName ?? t("topbar.user")}
+                </span>
+                <span className="truncate text-xs font-normal text-muted-foreground">
+                  {displayShopName(activeShop) || memberIdentity?.loginId || "SahelFlow"}
+                </span>
               </span>
-              {memberIdentity?.displayName ? (
-                <span
-                  dir="ltr"
-                  className="truncate font-mono text-xs font-normal text-muted-foreground"
-                >
-                  {memberIdentity.loginId ?? "SahelFlow"}
-                </span>
-              ) : (
-                <span className="text-xs font-normal text-muted-foreground">
-                  {displayShopName(activeShop) || "SahelFlow"}
-                </span>
-              )}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
@@ -684,6 +689,12 @@ export function Topbar({
                 <Link href="/settings?group=profile">
                   <User className="me-2 size-4" aria-hidden="true" />
                   {t("topbar.profile")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/settings?group=appearance">
+                  <Sun className="me-2 size-4" aria-hidden="true" />
+                  {t("settings.appearance.title")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>

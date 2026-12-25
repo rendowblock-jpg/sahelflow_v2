@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 
 import { useWhatsAppSocket } from "@/hooks/use-whatsapp-socket";
+import { isTauriEnv } from "@/lib/env";
 import {
   listenForDesktopNotificationActions,
   sendDesktopNotification,
@@ -74,6 +75,7 @@ export interface NotificationCenterPreference {
   quietEndMinute: number | null;
   mutedUntil: string | null;
   retentionDays: number;
+  hasStoredPreference?: boolean;
 }
 
 interface NotificationCenterResponse {
@@ -199,6 +201,60 @@ export async function dismissNotifications(
   const computed = items.filter((item) => !item.durable);
   if (computed.length > 0) hideNow(computed);
 
+  // When clearing multiple items at once (e.g. "Clear all" in the bell), use
+  // the atomic server-side clear-all endpoint so every active durable row in
+  // the database is archived — even when there are more rows than one page.
+  if (items.length > 1 && durable.length > 0) {
+    const [clearAllResponse, computedSaved] = await Promise.all([
+      fetch(`${NOTIFICATIONS_SWR_PREFIX}/clear-all`, { method: "POST" }).catch(
+        () => null,
+      ),
+      computed.length > 0
+        ? postDismissals({
+            action: "dismiss",
+            items: computed.map(({ id, title, body }) => ({ id, title, body })),
+          })
+        : Promise.resolve(true),
+    ]);
+
+    let archivedIds: string[] = [];
+    if (clearAllResponse?.ok) {
+      try {
+        const payload = (await clearAllResponse.json()) as {
+          archivedIds?: string[];
+        };
+        archivedIds = Array.isArray(payload.archivedIds)
+          ? payload.archivedIds
+          : [];
+      } catch {
+        archivedIds = [];
+      }
+    }
+
+    const computedDone = computedSaved ? computed : [];
+    if (!computedSaved) showAgain(computed.map((item) => item.id));
+    await revalidateNotifications();
+
+    return {
+      dismissed: archivedIds.length + computedDone.length,
+      undo: async () => {
+        if (
+          computedDone.length > 0 &&
+          (await postDismissals({
+            action: "restore",
+            ids: computedDone.map((item) => item.id),
+          }))
+        ) {
+          showAgain(computedDone.map((item) => item.id));
+        }
+        await Promise.all(
+          archivedIds.map((id) => lifecycle(id, "recover").catch(() => null)),
+        );
+        await revalidateNotifications();
+      },
+    };
+  }
+
   const [archived, computedSaved] = await Promise.all([
     Promise.all(
       durable.map(async (item) => {
@@ -304,6 +360,27 @@ export function useNotificationCenter() {
   const unreadCount = Math.max(0, (data?.unreadCount ?? 0) - hiddenUnread);
 
   const nativeInFlightRef = useRef(new Set<string>());
+  const nativeInitAttemptedRef = useRef(false);
+
+  // Desktop-first experience: when a packaged desktop user has never saved
+  // notification preferences yet (hasStoredPreference === false), turn on
+  // native Windows desktop push notifications once in the shop database so new
+  // orders & alerts notify even while minimized in the system tray. If the
+  // seller later turns them off in /notifications, hasStoredPreference is true
+  // and their choice is respected permanently across restarts.
+  useEffect(() => {
+    if (nativeInitAttemptedRef.current) return;
+    if (!isTauriEnv() || !data?.preference) return;
+    if (data.preference.hasStoredPreference !== false) return;
+    nativeInitAttemptedRef.current = true;
+    void fetch(`${NOTIFICATIONS_SWR_PREFIX}/preferences`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ nativeEnabled: true, soundEnabled: true }),
+    })
+      .then(() => mutate())
+      .catch(() => undefined);
+  }, [data?.preference, mutate]);
 
   const completeNative = useCallback(
     async (

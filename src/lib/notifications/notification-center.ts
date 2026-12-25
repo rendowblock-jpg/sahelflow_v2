@@ -81,6 +81,7 @@ export async function getNotificationPreference(
       quietEndMinute: null,
       mutedUntil: null,
       retentionDays: 90,
+      hasStoredPreference: false,
     };
   }
   return {
@@ -92,6 +93,7 @@ export async function getNotificationPreference(
     quietEndMinute: preference.quietEndMinute,
     mutedUntil: preference.mutedUntil?.toISOString() ?? null,
     retentionDays: preference.retentionDays,
+    hasStoredPreference: true,
   };
 }
 
@@ -424,6 +426,30 @@ export async function readAllNotifications(context: TrustedActorContext) {
     data: { readAt: new Date() },
   });
   return { updated: result.count };
+}
+
+/**
+ * Archive every currently active (non-archived) durable notification for this
+ * member in one atomic database pass, returning the archived IDs so the caller
+ * can still offer Undo without paging through 50 rows at a time.
+ */
+export async function archiveAllNotifications(context: TrustedActorContext) {
+  const recipientMemberId = notificationRecipientId(context);
+  const now = new Date();
+  const visibleEvent = visibleEventFilter(context, { shopId: context.shop.shopId });
+  const active = await db.operationalNotification.findMany({
+    where: { recipientMemberId, archivedAt: null, event: visibleEvent },
+    select: { id: true },
+  });
+  if (active.length === 0) {
+    return { archivedIds: [] as string[], count: 0 };
+  }
+  const ids = active.map((row) => row.id);
+  await db.operationalNotification.updateMany({
+    where: { recipientMemberId, id: { in: ids }, archivedAt: null },
+    data: { archivedAt: now, readAt: now },
+  });
+  return { archivedIds: ids, count: ids.length };
 }
 
 function quietReason(

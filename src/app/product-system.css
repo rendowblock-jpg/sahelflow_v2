@@ -177,6 +177,102 @@ html[data-theme-preset="dune"] {
   --chart-5: oklch(0.59 0.15 235);
 }
 
+/* Sky — Glacial sky-mist porcelain + crisp cerulean-azure. */
+html[data-theme-preset="sky"] {
+  --surface-0: oklch(0.950 0.009 232);
+  --surface-1: oklch(1 0 0);
+  --surface-2: oklch(0.924 0.013 232);
+  --surface-3: oklch(0.896 0.017 232);
+  --background: oklch(0.950 0.009 232);
+  --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+  --secondary: oklch(0.924 0.013 232);
+  --muted: oklch(0.924 0.013 232);
+  --border: oklch(0.848 0.018 232);
+  --input: oklch(0.830 0.022 232);
+  --primary: oklch(0.495 0.165 240);
+  --primary-foreground: oklch(0.99 0.004 235);
+  --accent: oklch(0.922 0.032 234);
+  --accent-foreground: oklch(0.24 0.070 240);
+  --ring: var(--primary);
+  --sidebar: oklch(0.936 0.012 232);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.906 0.036 234);
+  --sidebar-accent-foreground: oklch(0.23 0.070 240);
+  --sidebar-border: oklch(0.848 0.018 232);
+  --sidebar-ring: var(--ring);
+  --chart-1: oklch(0.58 0.17 236);
+  --chart-2: oklch(0.60 0.16 196);
+  --chart-3: oklch(0.62 0.17 272);
+  --chart-4: oklch(0.64 0.16 62);
+  --chart-5: oklch(0.62 0.16 155);
+}
+
+/* Ruby — Alabaster rose porcelain + executive crimson-ruby. */
+html[data-theme-preset="ruby"] {
+  --surface-0: oklch(0.952 0.007 12);
+  --surface-1: oklch(1 0 0);
+  --surface-2: oklch(0.926 0.011 12);
+  --surface-3: oklch(0.900 0.015 12);
+  --background: oklch(0.952 0.007 12);
+  --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+  --secondary: oklch(0.926 0.011 12);
+  --muted: oklch(0.926 0.011 12);
+  --border: oklch(0.854 0.016 12);
+  --input: oklch(0.836 0.020 12);
+  --primary: oklch(0.495 0.185 16);
+  --primary-foreground: oklch(0.99 0.004 12);
+  --accent: oklch(0.924 0.030 14);
+  --accent-foreground: oklch(0.26 0.075 16);
+  --ring: var(--primary);
+  --sidebar: oklch(0.938 0.010 12);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.908 0.034 14);
+  --sidebar-accent-foreground: oklch(0.25 0.075 16);
+  --sidebar-border: oklch(0.854 0.016 12);
+  --sidebar-ring: var(--ring);
+  --chart-1: oklch(0.58 0.19 16);
+  --chart-2: oklch(0.62 0.16 320);
+  --chart-3: oklch(0.62 0.16 58);
+  --chart-4: oklch(0.59 0.15 240);
+  --chart-5: oklch(0.60 0.15 165);
+}
+
+/* Slate — Architectural neutral paper + monochrome obsidian graphite. */
+html[data-theme-preset="slate"] {
+  --surface-0: oklch(0.950 0.002 255);
+  --surface-1: oklch(1 0 0);
+  --surface-2: oklch(0.924 0.003 255);
+  --surface-3: oklch(0.896 0.004 255);
+  --background: oklch(0.950 0.002 255);
+  --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+  --secondary: oklch(0.924 0.003 255);
+  --muted: oklch(0.924 0.003 255);
+  --border: oklch(0.850 0.005 255);
+  --input: oklch(0.832 0.006 255);
+  --primary: oklch(0.320 0.014 255);
+  --primary-foreground: oklch(0.99 0.002 255);
+  --accent: oklch(0.916 0.006 255);
+  --accent-foreground: oklch(0.20 0.010 255);
+  --ring: var(--primary);
+  --sidebar: oklch(0.936 0.003 255);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.900 0.008 255);
+  --sidebar-accent-foreground: oklch(0.18 0.010 255);
+  --sidebar-border: oklch(0.850 0.005 255);
+  --sidebar-ring: var(--ring);
+  --chart-1: oklch(0.45 0.03 255);
+  --chart-2: oklch(0.58 0.15 240);
+  --chart-3: oklch(0.60 0.15 155);
+  --chart-4: oklch(0.64 0.15 62);
+  --chart-5: oklch(0.58 0.16 340);
+}
+
 /* ── Arabic product typography + bidi boundaries ─────────────────────────── */
 html[dir="rtl"] body {
   font-family: var(--font-arabic), "Segoe UI", Tahoma, Arial, sans-serif;

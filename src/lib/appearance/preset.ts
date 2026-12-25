@@ -11,7 +11,7 @@
  * The colour mode (light / dark / system) is never touched here.
  */
 
-export const PRESETS = ["sahel", "atlas", "oasis", "dune"] as const;
+export const PRESETS = ["sahel", "atlas", "oasis", "dune", "sky", "ruby", "slate"] as const;
 export type ThemePreset = (typeof PRESETS)[number];
 export const DEFAULT_PRESET: ThemePreset = "sahel";
 

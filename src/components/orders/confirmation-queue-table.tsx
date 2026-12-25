@@ -301,12 +301,12 @@ function QueueRiskFlag({
     <div
       data-testid="queue-risk-flag"
       title={all}
-      className="flex min-w-0 max-w-full flex-col items-start gap-1"
+      className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
     >
       <RiskLevelBadge level={risk.level} />
       <span
         data-testid="queue-risk-reason"
-        className="block max-w-full whitespace-normal break-words text-xs leading-snug text-muted-foreground"
+        className="max-w-[160px] whitespace-normal break-words text-xs leading-snug text-muted-foreground"
       >
         {t(top.key)}
       </span>
@@ -768,7 +768,7 @@ export function ConfirmationQueueTable({
       id: "status",
       header: () => t("confirmationQueue.col.status"),
       cell: ({ row }) => (
-        <div className="flex min-w-0 max-w-full flex-col items-start gap-1.5">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
           <OrderStatusBadge
             orderId={row.original.id}
             status="pending"

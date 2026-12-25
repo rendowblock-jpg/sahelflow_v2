@@ -53,6 +53,27 @@ const PRESET_PREVIEW: Record<
     rail: "oklch(0.172 0.011 58)",
     ground: "oklch(0.145 0.010 58)",
   },
+  sky: {
+    accent: "oklch(0.76 0.145 232)",
+    secondary: "oklch(0.74 0.13 196)",
+    canvas: "oklch(0.240 0.017 242)",
+    rail: "oklch(0.172 0.016 242)",
+    ground: "oklch(0.145 0.015 242)",
+  },
+  ruby: {
+    accent: "oklch(0.75 0.155 14)",
+    secondary: "oklch(0.73 0.14 320)",
+    canvas: "oklch(0.240 0.015 12)",
+    rail: "oklch(0.172 0.014 12)",
+    ground: "oklch(0.145 0.013 12)",
+  },
+  slate: {
+    accent: "oklch(0.84 0.012 255)",
+    secondary: "oklch(0.74 0.135 232)",
+    canvas: "oklch(0.240 0.004 255)",
+    rail: "oklch(0.172 0.003 255)",
+    ground: "oklch(0.145 0.003 255)",
+  },
 };
 
 function PresetPreview({ candidate }: { candidate: ThemePreset }) {

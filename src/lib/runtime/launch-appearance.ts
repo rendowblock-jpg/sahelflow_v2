@@ -28,7 +28,7 @@ export const LAUNCH_APPEARANCE_FILE = "launch-appearance.json";
 
 const LOCALES = ["ar", "fr", "en"] as const;
 const THEMES = ["light", "dark", "system"] as const;
-const PRESETS = ["sahel", "atlas", "oasis", "dune"] as const;
+const PRESETS = ["sahel", "atlas", "oasis", "dune", "sky", "ruby", "slate"] as const;
 
 export type LaunchAppearance = {
   locale: (typeof LOCALES)[number] | null;

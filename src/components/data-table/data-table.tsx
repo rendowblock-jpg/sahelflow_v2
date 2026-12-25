@@ -35,7 +35,7 @@ import { DataTableCards } from "./data-table-cards";
 
 const DENSITY_CLASSES: Record<UiDensity, { cell: string; head: string }> = {
   compact: { cell: "px-3 py-1.5", head: "px-3 py-2" },
-  comfortable: { cell: "px-4 py-3", head: "px-4 py-3" },
+  comfortable: { cell: "px-3 py-2.5", head: "px-3 py-2.5" },
 };
 
 const sortParser = {
@@ -152,7 +152,7 @@ export function DataTable<TData>({
   getRowId = (row) => (row as { id?: string }).id ?? "",
   getRowLabel,
   refreshing = false,
-  showDensityToggle = true,
+  showDensityToggle = false,
   skeletonRows = 8,
   className,
   layout = "auto",

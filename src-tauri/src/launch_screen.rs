@@ -174,13 +174,16 @@ impl Theme {
     }
 }
 
-/// The workspace's four colour presets. Sahel is the default.
+/// The workspace's seven colour presets. Sahel is the default.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Preset {
     Sahel,
     Atlas,
     Oasis,
     Dune,
+    Sky,
+    Ruby,
+    Slate,
 }
 
 impl Preset {
@@ -190,6 +193,9 @@ impl Preset {
             Preset::Atlas => "atlas",
             Preset::Oasis => "oasis",
             Preset::Dune => "dune",
+            Preset::Sky => "sky",
+            Preset::Ruby => "ruby",
+            Preset::Slate => "slate",
         }
     }
 }
@@ -232,6 +238,9 @@ pub(crate) fn preset_from_tag(tag: &str) -> Option<Preset> {
         "atlas" => Some(Preset::Atlas),
         "oasis" => Some(Preset::Oasis),
         "dune" => Some(Preset::Dune),
+        "sky" => Some(Preset::Sky),
+        "ruby" => Some(Preset::Ruby),
+        "slate" => Some(Preset::Slate),
         _ => None,
     }
 }
@@ -586,7 +595,15 @@ mod tests {
 
     #[test]
     fn renders_every_locale_without_placeholders_or_scripts() {
-        let presets = [Preset::Sahel, Preset::Atlas, Preset::Oasis, Preset::Dune];
+        let presets = [
+            Preset::Sahel,
+            Preset::Atlas,
+            Preset::Oasis,
+            Preset::Dune,
+            Preset::Sky,
+            Preset::Ruby,
+            Preset::Slate,
+        ];
         for locale in [Locale::Ar, Locale::Fr, Locale::En] {
             for theme in [Theme::Light, Theme::Dark] {
                 for preset in presets {

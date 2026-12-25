@@ -411,55 +411,74 @@ export function useInboxThread({
   useEffect(() => {
     const grew = messages.length > prevMessageCountRef.current;
     prevMessageCountRef.current = messages.length;
+    const viewport = messagesInnerRef.current?.closest(
+      '[data-slot="scroll-area-viewport"]',
+    ) as HTMLDivElement | null;
     if (isNearBottomRef.current) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      if (viewport) {
+        viewport.scrollTop = viewport.scrollHeight;
+      } else {
+        messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+      }
       return;
     }
     if (grew) setMissedMessageCount((current) => current + 1);
   }, [messages]);
 
-  // Open-at-first-unread (WhatsApp behavior): when a conversation opened with
-  // unread messages loads its first page, anchor the viewport on the first
-  // unread message instead of forcing the tail. Later arrivals follow the
-  // normal stick-to-bottom rule.
+  // Always open a conversation cleanly at the latest message (bottom), and keep
+  // it pinned through initial image/link-preview layout settling unless the user
+  // scrolls away manually.
   useEffect(() => {
-    const unread = activeChatInitialUnreadRef.current;
-    if (
-      initialUnreadScrollDoneRef.current ||
-      unread <= 0 ||
-      loadingMessages ||
-      messages.length === 0
-    ) {
-      return;
-    }
+    if (loadingMessages || messages.length === 0) return;
+    if (initialUnreadScrollDoneRef.current) return;
     initialUnreadScrollDoneRef.current = true;
-    const targetIndex = Math.min(
-      messages.length - 1,
-      Math.max(0, messages.length - unread),
-    );
-    // The unread window may already be the tail — in that case stay pinned.
-    if (targetIndex >= messages.length - 1) {
-      isNearBottomRef.current = true;
-      setIsAwayFromBottom(false);
-      return;
+    isNearBottomRef.current = true;
+    setIsAwayFromBottom(false);
+    setMissedMessageCount(0);
+
+    const inner = messagesInnerRef.current;
+    const viewport = inner?.closest(
+      '[data-slot="scroll-area-viewport"]',
+    ) as HTMLDivElement | null;
+    if (!viewport || !inner) return;
+
+    const snapBottom = () => {
+      if (!isNearBottomRef.current) return;
+      viewport.scrollTop = viewport.scrollHeight;
+    };
+
+    snapBottom();
+    const raf = requestAnimationFrame(snapBottom);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(snapBottom);
+      observer.observe(inner);
     }
-    isNearBottomRef.current = false;
-    setIsAwayFromBottom(true);
-    const targetId = messages[targetIndex]?.id;
-    if (!targetId) return;
-    requestAnimationFrame(() => {
-      const element = messagesInnerRef.current?.querySelector(
-        `[data-message-id="${CSS.escape(targetId)}"]`,
-      );
-      element?.scrollIntoView({ block: "center" });
-    });
-  }, [messages, loadingMessages]);
+    const settleTimer = window.setTimeout(() => {
+      observer?.disconnect();
+      observer = null;
+    }, 900);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(settleTimer);
+      observer?.disconnect();
+    };
+  }, [activeChatId, messages.length, loadingMessages]);
 
   const scrollToLatestMessages = useCallback(() => {
     isNearBottomRef.current = true;
     setIsAwayFromBottom(false);
     setMissedMessageCount(0);
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const viewport = messagesInnerRef.current?.closest(
+      '[data-slot="scroll-area-viewport"]',
+    ) as HTMLDivElement | null;
+    if (viewport) {
+      viewport.scrollTo({ top: viewport.scrollHeight, behavior: "smooth" });
+    } else {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, []);
 
   const dismissUnreadDivider = useCallback(() => {

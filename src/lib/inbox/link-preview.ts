@@ -132,6 +132,28 @@ async function resolveHost(
   }
 }
 
+function decodeHtmlEntities(raw: string): string {
+  return raw
+    .replace(/&#x([0-9a-fA-F]+);/g, (_match, hex: string) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : "";
+    })
+    .replace(/&#(\d+);/g, (_match, dec: string) => {
+      const code = Number.parseInt(dec, 10);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : "";
+    })
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&nbsp;/g, " ");
+}
+
 function metaContent(html: string, property: string): string | null {
   const patterns = [
     new RegExp(
@@ -146,13 +168,9 @@ function metaContent(html: string, property: string): string | null {
   for (const pattern of patterns) {
     const match = pattern.exec(html);
     if (match?.[1]) {
-      const value = match[1]
-        .replace(/&amp;/g, "&")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&quot;/g, '"')
-        .replace(/&#0?39;/g, "'")
-        .replace(/&nbsp;/g, " ")
+      // Decode twice so double-encoded Facebook metadata (`&amp;#x639;`) also
+      // resolves cleanly to readable Arabic/Latin text.
+      const value = decodeHtmlEntities(decodeHtmlEntities(match[1]))
         .trim()
         .slice(0, 300);
       if (value) return value;
