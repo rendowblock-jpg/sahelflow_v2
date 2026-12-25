@@ -152,3 +152,90 @@ html.dark[data-theme-preset="dune"] {
   --chart-4: oklch(0.71 0.13 178);
   --chart-5: oklch(0.70 0.13 235);
 }
+
+/* Sky — Stratosphere midnight navy + luminous sky-blue azure. */
+html.dark[data-theme-preset="sky"] {
+  --surface-0: oklch(0.145 0.015 242);
+  --surface-1: oklch(0.240 0.017 242);
+  --surface-2: oklch(0.288 0.018 242);
+  --surface-3: oklch(0.330 0.019 242);
+  --sidebar: oklch(0.172 0.016 242);
+  --foreground: oklch(0.960 0.008 232);
+  --muted-foreground: oklch(0.798 0.012 236);
+  --border: oklch(0.93 0.016 236 / 0.155);
+  --input: oklch(0.93 0.016 236 / 0.155);
+  --sidebar-border: oklch(0.93 0.016 236 / 0.105);
+  --primary: oklch(0.76 0.145 232);
+  --primary-foreground: oklch(0.14 0.028 242);
+  --ring: var(--primary);
+  --accent: oklch(0.316 0.036 236);
+  --accent-foreground: oklch(0.96 0.018 232);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.278 0.032 236);
+  --sidebar-accent-foreground: oklch(0.96 0.018 232);
+  --sidebar-ring: var(--ring);
+  --chart-1: oklch(0.76 0.145 232);
+  --chart-2: oklch(0.74 0.13 196);
+  --chart-3: oklch(0.75 0.135 272);
+  --chart-4: oklch(0.77 0.13 62);
+  --chart-5: oklch(0.74 0.14 155);
+}
+
+/* Ruby — Smoked velvet plum-obsidian + luminous rose-crimson. */
+html.dark[data-theme-preset="ruby"] {
+  --surface-0: oklch(0.145 0.013 12);
+  --surface-1: oklch(0.240 0.015 12);
+  --surface-2: oklch(0.288 0.016 12);
+  --surface-3: oklch(0.330 0.017 12);
+  --sidebar: oklch(0.172 0.014 12);
+  --foreground: oklch(0.962 0.008 14);
+  --muted-foreground: oklch(0.798 0.010 14);
+  --border: oklch(0.94 0.012 14 / 0.155);
+  --input: oklch(0.94 0.012 14 / 0.155);
+  --sidebar-border: oklch(0.94 0.012 14 / 0.105);
+  --primary: oklch(0.75 0.155 14);
+  --primary-foreground: oklch(0.14 0.025 12);
+  --ring: var(--primary);
+  --accent: oklch(0.316 0.036 14);
+  --accent-foreground: oklch(0.96 0.018 14);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.278 0.032 14);
+  --sidebar-accent-foreground: oklch(0.96 0.018 14);
+  --sidebar-ring: var(--ring);
+  --chart-1: oklch(0.75 0.155 14);
+  --chart-2: oklch(0.73 0.14 320);
+  --chart-3: oklch(0.77 0.13 58);
+  --chart-4: oklch(0.74 0.13 240);
+  --chart-5: oklch(0.73 0.14 165);
+}
+
+/* Slate — Pure carbon-graphite studio + crisp platinum silver. */
+html.dark[data-theme-preset="slate"] {
+  --surface-0: oklch(0.145 0.003 255);
+  --surface-1: oklch(0.240 0.004 255);
+  --surface-2: oklch(0.288 0.004 255);
+  --surface-3: oklch(0.330 0.005 255);
+  --sidebar: oklch(0.172 0.003 255);
+  --foreground: oklch(0.962 0.002 255);
+  --muted-foreground: oklch(0.80 0.004 255);
+  --border: oklch(0.94 0.003 255 / 0.155);
+  --input: oklch(0.94 0.003 255 / 0.155);
+  --sidebar-border: oklch(0.94 0.003 255 / 0.105);
+  --primary: oklch(0.84 0.012 255);
+  --primary-foreground: oklch(0.14 0.005 255);
+  --ring: var(--primary);
+  --accent: oklch(0.316 0.008 255);
+  --accent-foreground: oklch(0.96 0.004 255);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.278 0.008 255);
+  --sidebar-accent-foreground: oklch(0.96 0.004 255);
+  --sidebar-ring: var(--ring);
+  --chart-1: oklch(0.82 0.02 255);
+  --chart-2: oklch(0.74 0.135 232);
+  --chart-3: oklch(0.74 0.14 155);
+  --chart-4: oklch(0.77 0.13 62);
+  --chart-5: oklch(0.73 0.14 340);
+}

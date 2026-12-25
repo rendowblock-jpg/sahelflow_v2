@@ -27,8 +27,8 @@ const EXPECTED = [
   ["sales", "nav.groupSales", true, ["sell", "products", "customers", "risk", "storefront"]],
   ["delivery", "nav.groupDelivery", true, ["fulfill", "returns"]],
   ["money", "nav.groupMoney", true, ["grow", "money", "cod-reconciliation"]],
-  ["automation", "nav.groupAutomation", true, ["automations", "agents"]],
-  ["footer", null, false, ["imports", "settings"]],
+  ["automation", "nav.groupAutomation", true, ["automations", "agents", "imports"]],
+  ["footer", null, false, ["settings"]],
 ] as const;
 
 const FLAT_ORDER = [...sellerSidebarNavigationItems, ...utilityNavigationItems].map((item) => item.id);

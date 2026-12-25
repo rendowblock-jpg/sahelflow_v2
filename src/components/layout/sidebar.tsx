@@ -243,24 +243,45 @@ export function Sidebar({
     >
       <div
         className={cn(
-          "flex h-14 shrink-0 items-center gap-2.5 border-b border-sidebar-border bg-[linear-gradient(180deg,color-mix(in_oklab,var(--primary)_8%,transparent)_0%,transparent_100%)] px-3.5 lg:h-12",
+          "flex h-14 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border bg-[linear-gradient(180deg,color-mix(in_oklab,var(--primary)_8%,transparent)_0%,transparent_100%)] px-3 lg:h-12",
           collapsed && "justify-center px-0",
         )}
       >
-        <SahelFlowMark
-          className="size-7 shrink-0"
-          accessibleTitle={collapsed ? "SahelFlow" : undefined}
-        />
-        {!collapsed && (
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold leading-tight tracking-tight text-sidebar-foreground rtl:tracking-normal">
-              SahelFlow
-            </div>
-            <div className="truncate text-[11px] leading-tight text-muted-foreground">
-              {t("nav.subtitle")}
+        {!collapsed ? (
+          <div className="flex min-w-0 items-center gap-2.5">
+            <SahelFlowMark className="size-7 shrink-0" />
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold leading-tight tracking-tight text-sidebar-foreground rtl:tracking-normal">
+                SahelFlow
+              </div>
+              <div className="truncate text-[11px] leading-tight text-muted-foreground">
+                {t("nav.subtitle")}
+              </div>
             </div>
           </div>
-        )}
+        ) : null}
+        <TooltipProvider delayDuration={0}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={toggleSidebar}
+                className="size-8 shrink-0 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                aria-label={t("nav.collapse")}
+                aria-pressed={collapsed}
+              >
+                <CollapseIcon
+                  className={cn("size-4", isRtl && "icon-rtl-flip")}
+                  aria-hidden="true"
+                />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side={isRtl ? "left" : "right"} sideOffset={8}>
+              {t("nav.collapse")}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </div>
 
       <ScrollArea className="min-h-0 flex-1">
@@ -332,28 +353,6 @@ export function Sidebar({
             {footerGroup?.items.map((item) => renderLink(item))}
           </div>
         </TooltipProvider>
-
-        <div className="mt-1.5 border-t border-sidebar-border pt-1.5">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={toggleSidebar}
-            className={cn(
-              "min-h-(--control-height) w-full text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-              collapsed ? "justify-center px-0" : "justify-start px-3",
-            )}
-            aria-label={t("nav.collapse")}
-            aria-pressed={collapsed}
-          >
-            <CollapseIcon
-              className={cn("size-4", isRtl && "icon-rtl-flip")}
-              aria-hidden="true"
-            />
-            {!collapsed && (
-              <span className="ms-2 text-sm">{t("nav.collapse")}</span>
-            )}
-          </Button>
-        </div>
       </div>
     </aside>
   );

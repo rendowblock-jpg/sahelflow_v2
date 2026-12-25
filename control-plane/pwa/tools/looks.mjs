@@ -12,7 +12,7 @@
 // Out-of-gamut colours are clipped to sRGB, as Chrome (the engine under the desktop app) does, so a value here equals
 // the pixel the desktop paints, to within one step per channel (checked against Chrome 149).
 
-export const LOOKS = ["sahel", "atlas", "oasis", "dune"];
+export const LOOKS = ["sahel", "atlas", "oasis", "dune", "sky", "ruby", "slate"];
 export const MODES = ["light", "dark"];
 
 /* ---------- colour maths ---------- */

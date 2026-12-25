@@ -59,6 +59,7 @@ fn compiled_license_configuration() -> [(&'static str, &'static str); 3] {
 }
 mod startup_recovery;
 mod startup_trace_history;
+mod tray;
 mod update_progress;
 mod warm_set;
 
@@ -358,10 +359,17 @@ pub fn run() {
             #[cfg(not(debug_assertions))]
             if _window.label() == "main" {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = _event {
+                    api.prevent_close();
+                    if tray::should_minimize_to_tray() {
+                        // Keep WhatsApp sync and native desktop notifications
+                        // running silently in the taskbar tray; Quit in the
+                        // tray menu triggers `begin_normal_close`.
+                        let _ = _window.hide();
+                        return;
+                    }
                     // Keep the WebView and event loop alive while the contained
                     // trees stop off-thread. Repeated close requests share the
                     // same coordinator and cannot start competing shutdowns.
-                    api.prevent_close();
                     // Remove the workspace from interaction synchronously so a
                     // seller cannot begin another mutation while the shutdown
                     // worker flushes the cache and stops the contained trees.
@@ -383,6 +391,9 @@ pub fn run() {
                 app.manage(std::sync::Mutex::new(SpawnedChildren::new()));
                 app.manage(std::sync::Mutex::new(SidecarRespawnState::default()));
                 app.manage(ShutdownCoordinator::default());
+                if !rotate_installation_root {
+                    tray::setup(app, &app_data_dir);
+                }
                 let app_handle = app.handle().clone();
                 // Keep the last launch's trace before this launch overwrites it.
                 // A second copy of the app never reaches this line: the

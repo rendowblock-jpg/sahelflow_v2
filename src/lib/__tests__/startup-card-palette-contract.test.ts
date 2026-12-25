@@ -102,7 +102,7 @@ function near(a: string, b: string, tolerance = 1): boolean {
   return x.every((channel, index) => Math.abs(channel - (y[index] ?? Number.POSITIVE_INFINITY)) <= tolerance);
 }
 
-const PRESETS = ["sahel", "atlas", "oasis", "dune"] as const;
+const PRESETS = ["sahel", "atlas", "oasis", "dune", "sky", "ruby", "slate"] as const;
 const MODES = ["light", "dark"] as const;
 
 type Expected = {

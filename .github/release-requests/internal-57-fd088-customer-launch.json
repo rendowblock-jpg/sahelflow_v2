@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "request": "Internal.57 FD-088 customer launch publication",
+  "sourcePolicy": "exact-protected-main",
+  "version": "1.0.0-internal.57",
+  "windowsMsiVersion": "1.0.0.57",
+  "channel": "internal",
+  "releaseMode": "customer-online",
+  "ownedHostSuffix": "sahelflow.com",
+  "authorityDecision": "FD-088",
+  "licenseServiceUrl": "https://license.sahelflow.com|https://activate.sahelflow.com",
+  "certification": {
+    "productSha": "a716e5e26def15df8f4f4fe63a83cd8208d45027",
+    "phase5RunId": 51685321721,
+    "phase67RunId": 51685321665,
+    "ciRunId": 51685321816
+  },
+  "reason": "Signed customer launch successor 1.0.0-internal.57 / MSI 1.0.0.57 under FD-088 (mode customer-online, owned host sahelflow.com): native Windows system tray (minimize-to-tray on close with Open/Quit tray menu) and default-on Windows desktop push notifications; atomic bulk clear-all notifications and zero-count WhatsApp notification spam elimination; executive PIN input and universal 58-wilaya Algeria network visual; upgraded Topbar account menu and sidebar header collapse button with scrollable Import/Export and pinned Settings; unified single-density DataTables without the Normal/Compact switcher; cleaner Confirmation Queue and Orders KPI strip; single-frame Inbox composer, reliable bottom scroll anchoring, HTML entity decoding for Arabic link previews, clear Trash icon for chat deletion, and untruncated queue tabs; professional Modern Standard Arabic AI Agent responses with Darija comprehension, truthful active AI provider indicator, and floating studio composer; plus 3 new Light & Dark atmospheric theme worlds (Sky, Ruby, Slate)."
+}

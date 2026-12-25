@@ -34,14 +34,17 @@ export function OrdersKpiItem({
     <Link
       href={href}
       data-orders-kpi-item
-      className="flex min-w-0 flex-col gap-1 bg-card px-3.5 py-3 outline-none transition-colors hover:bg-surface-2/45 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset md:px-5 md:py-4"
+      className="group relative flex min-w-0 flex-col justify-between gap-1 bg-card px-3.5 py-2.5 outline-none transition-colors hover:bg-surface-2/50 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset md:flex-row md:items-center md:gap-3 md:px-4 md:py-3"
     >
-      <span data-orders-kpi-label className="line-clamp-2 text-xs font-medium text-muted-foreground md:text-sm">
+      <span
+        data-orders-kpi-label
+        className="min-w-0 truncate text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground md:text-[13px]"
+      >
         {label}
       </span>
       <span
         data-orders-kpi-figure
-        className="mt-auto break-words text-base font-semibold leading-tight tracking-tight text-foreground tabular-nums md:text-2xl"
+        className="mt-auto shrink-0 text-base font-semibold leading-tight tracking-tight text-foreground tabular-nums md:mt-0 md:text-2xl"
       >
         {value}
       </span>

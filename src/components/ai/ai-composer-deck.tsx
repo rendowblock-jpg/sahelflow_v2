@@ -181,9 +181,9 @@ export function AiComposerDeck({
               tray.addFiles(files);
             }}
             className={cn(
-              "relative rounded-surface border bg-card shadow-(--elevation-1) transition-[border-color,box-shadow]",
-              "focus-within:border-ring/60 focus-within:shadow-(--elevation-2)",
-              dragging ? "border-primary border-dashed" : "border-border",
+              "relative rounded-2xl border bg-card/95 shadow-layer backdrop-blur-md transition-[border-color,box-shadow,background-color] duration-150",
+              "focus-within:border-ring/60 focus-within:bg-card focus-within:shadow-elevated",
+              dragging ? "border-primary border-dashed bg-primary-subtle" : "border-border/80",
             )}
           >
             <input
@@ -275,11 +275,11 @@ export function AiComposerDeck({
               maxLength={AI_CHAT_MESSAGE_MAX_LENGTH}
               disabled={inputLocked}
               className={cn(
-                "w-full resize-none rounded-none border-0 bg-transparent px-4 pb-1 text-body shadow-none outline-none dark:bg-transparent focus-visible:border-transparent focus-visible:ring-0",
-                hero ? "max-h-80 min-h-20 pt-4" : "max-h-60 min-h-12 pt-3",
+                "w-full resize-none rounded-none border-0 bg-transparent px-4 pb-2 text-body leading-relaxed shadow-none outline-none placeholder:text-muted-foreground/75 dark:bg-transparent focus-visible:border-transparent focus-visible:ring-0",
+                hero ? "max-h-80 min-h-20 pt-4" : "max-h-60 min-h-[52px] pt-3.5",
               )}
             />
-            <div className="flex items-center gap-1 px-2 pb-2">
+            <div className="flex items-center gap-1.5 border-t border-border/45 px-2.5 py-2">
               <Button
                 type="button"
                 size="icon-sm"
@@ -289,7 +289,7 @@ export function AiComposerDeck({
                 data-ai-composer-attach="true"
                 disabled={inputLocked || editing || tray.full}
                 onClick={() => imageInputRef.current?.click()}
-                className="text-muted-foreground hover:text-foreground"
+                className="size-8 rounded-full text-muted-foreground hover:bg-surface-2 hover:text-foreground"
               >
                 <ImagePlus className="size-4" aria-hidden="true" />
               </Button>
@@ -312,7 +312,7 @@ export function AiComposerDeck({
                   }
                   composerRef.current?.focus();
                 }}
-                className="text-muted-foreground hover:text-foreground"
+                className="size-8 rounded-full text-muted-foreground hover:bg-surface-2 hover:text-foreground"
               >
                 <Slash className="size-4" aria-hidden="true" />
               </Button>
@@ -342,7 +342,7 @@ export function AiComposerDeck({
                   variant="outline"
                   aria-label={copy("stop")}
                   title={copy("stop")}
-                  className="size-8 rounded-full"
+                  className="size-9 rounded-full border-destructive/40 text-destructive hover:bg-destructive-soft"
                   onClick={stop}
                 >
                   <Square className="size-3 fill-current" aria-hidden="true" />
@@ -355,7 +355,7 @@ export function AiComposerDeck({
                   title={copy("send")}
                   data-ai-send="true"
                   disabled={sendDisabled}
-                  className="size-8 rounded-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+                  className="size-9 rounded-full shadow-xs transition-transform active:scale-95 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
                   onClick={() => void submit()}
                 >
                   {startingAnalysis ? (

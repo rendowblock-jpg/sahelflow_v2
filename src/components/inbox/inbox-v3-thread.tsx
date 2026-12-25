@@ -851,12 +851,12 @@ export function InboxV3Thread({
 
             <div
               className={cn(
-                // The reply field carries its own visible boundary
-                // (COMPOSER_FIELD_CLASS); this wrapper frames the floating
-                // composer dock, reply chip, voice UI and drag highlight.
-                "rounded-xl border border-border/60 bg-surface-0/65 p-1.5 transition-colors data-[drag-active=true]:bg-primary-subtle data-[drag-active=true]:ring-2 data-[drag-active=true]:ring-primary",
+                // Single unified composer dock: the reply field itself carries
+                // the crisp pill boundary (COMPOSER_FIELD_CLASS), avoiding a
+                // clunky box-inside-a-box frame while keeping drag & voice highlights.
+                "rounded-2xl transition-colors data-[drag-active=true]:bg-primary-subtle data-[drag-active=true]:p-1.5 data-[drag-active=true]:ring-2 data-[drag-active=true]:ring-primary",
                 voiceRecorder.state !== "idle" &&
-                  "border-border/80 bg-surface-2/40 p-2",
+                  "border border-border/80 bg-surface-2/50 p-2",
                 // Drafts can still be written while WhatsApp is offline, but
                 // the composer must not read as ready to send.
                 !canSend &&
@@ -1311,7 +1311,7 @@ export function InboxV3Thread({
                   <Button
                     type="button"
                     size="icon"
-                    className="size-11 rounded-lg shadow-xs max-sm:size-11"
+                    className="size-10 rounded-full shadow-xs max-sm:size-11"
                     onClick={dispatchReply}
                     disabled={sending || !canSend || !replyText.trim()}
                     aria-label={t("inbox.send")}

@@ -58,7 +58,7 @@ describe("production licensing authority inventory", () => {
     expect(build).toContain("std::net::IpAddr");
     expect(build).toContain("public DNS hostnames, not IP/reserved/private-style destinations");
     expect(build).toContain("provisioned SahelFlow-owned host suffix");
-    expect(versionAuthority).toContain('\"version\": \"1.0.0-internal.56\"');
+    expect(versionAuthority).toContain('\"version\": \"1.0.0-internal.57\"');
     expect(versionAuthority).toContain('\"releaseMode\": \"customer-online\"');
     expect(versionAuthority).toContain('\"authorityDecision\": \"FD-088\"');
     expect(versionAuthority).toContain('\"ownedHostSuffix\": \"sahelflow.com\"');

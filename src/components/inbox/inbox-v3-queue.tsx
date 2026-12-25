@@ -1014,15 +1014,15 @@ export function InboxV3Queue({
           {canDeleteChats && chats.length > 0 && !selectMode ? (
             <button
               type="button"
-              aria-label={copy("selectChats")}
-              title={copy("selectChats")}
+              aria-label={copy("deleteChats")}
+              title={copy("deleteChats")}
               data-inbox-chat-select-mode="true"
               onClick={() => {
                 setSelectMode(true);
               }}
-              className="inline-flex size-8 max-sm:size-10 shrink-0 items-center justify-center rounded-full border border-border/65 bg-background text-muted-foreground outline-none transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex size-8 max-sm:size-10 shrink-0 items-center justify-center rounded-full border border-border/65 bg-background text-muted-foreground outline-none transition-colors hover:border-destructive/45 hover:bg-destructive-soft hover:text-destructive-ink focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <ListChecks className="size-3.5" aria-hidden="true" />
+              <Trash2 className="size-3.5" aria-hidden="true" />
             </button>
           ) : null}
           </div>
@@ -1158,13 +1158,13 @@ export function InboxV3Queue({
                   onClick={() => onQueueFilterChange(filter)}
                   className={cn(
                     styles.tab,
-                    "inline-flex h-8 max-sm:h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-[5px] px-1.5 text-caption font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                    "inline-flex h-8 max-sm:h-10 shrink-0 grow items-center justify-center gap-1 rounded-[5px] px-2 text-caption font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                     selected
                       ? "bg-card text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <span className="truncate">{queueLabel(filter, copy)}</span>
+                  <span>{queueLabel(filter, copy)}</span>
                   <span
                     className={cn(
                       "shrink-0 tabular-nums",

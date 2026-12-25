@@ -73,10 +73,28 @@ export const GET = withErrorHandler(async (request?: NextRequest) => {
   // remembers them (see operational-dismissals.ts). One whose text has
   // changed since is a different situation and is shown again.
   const compatibleLegacy = filterDismissedAlerts(visibleLegacy, dismissed);
+  // Hide resolved zero-count WhatsApp rows ("No new messages.") from active/unread
+  // lists so cleared chats never spam the notification bell.
+  const activeDurable =
+    query.state === "archived"
+      ? result.notifications
+      : result.notifications.filter(
+          (notification) =>
+            !(notification.kind === "whatsapp.received" && notification.count === 0),
+        );
+  const hiddenZeroUnread =
+    query.state === "archived"
+      ? 0
+      : result.notifications.filter(
+          (notification) =>
+            !notification.read &&
+            notification.kind === "whatsapp.received" &&
+            notification.count === 0,
+        ).length;
   return NextResponse.json({
     ...result,
     notifications: [
-      ...result.notifications.map((notification) => ({
+      ...activeDurable.map((notification) => ({
         ...notification,
         title: t(notification.titleKey),
         body: notification.count === null ? t(notification.bodyKey) : t(bodyKeyForCount(notification.kind, notification.bodyKey, notification.count), { count: notification.count }),
@@ -90,8 +108,10 @@ export const GET = withErrorHandler(async (request?: NextRequest) => {
       })),
       ...compatibleLegacy,
     ],
-    unreadCount:
-      result.unreadCount +
-      compatibleLegacy.filter((notification) => !notification.read).length,
+    unreadCount: Math.max(
+      0,
+      result.unreadCount - hiddenZeroUnread +
+        compatibleLegacy.filter((notification) => !notification.read).length,
+    ),
   });
 }, "GET /api/notifications");

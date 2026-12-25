@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 
 import { useWhatsAppSocket } from "@/hooks/use-whatsapp-socket";
+import { isTauriEnv } from "@/lib/env";
 import {
   listenForDesktopNotificationActions,
   sendDesktopNotification,
@@ -240,6 +241,67 @@ export async function dismissNotifications(
 }
 
 /**
+ * Clear EVERY active notification (all durable rows via one atomic server pass,
+ * even when more than one page exists, plus all visible computed operational
+ * alerts). Returns total cleared count and an `undo` handler.
+ */
+export async function dismissAllNotifications(
+  items: readonly NotificationCenterItem[],
+): Promise<{ dismissed: number; undo: () => Promise<void> }> {
+  const computed = items.filter((item) => !item.durable);
+  if (computed.length > 0) hideNow(computed);
+
+  const [clearAllResponse, computedSaved] = await Promise.all([
+    fetch(`${NOTIFICATIONS_SWR_PREFIX}/clear-all`, { method: "POST" }).catch(
+      () => null,
+    ),
+    computed.length > 0
+      ? postDismissals({
+          action: "dismiss",
+          items: computed.map(({ id, title, body }) => ({ id, title, body })),
+        })
+      : Promise.resolve(true),
+  ]);
+
+  let archivedIds: string[] = [];
+  if (clearAllResponse?.ok) {
+    try {
+      const payload = (await clearAllResponse.json()) as {
+        archivedIds?: string[];
+      };
+      archivedIds = Array.isArray(payload.archivedIds)
+        ? payload.archivedIds
+        : [];
+    } catch {
+      archivedIds = [];
+    }
+  }
+
+  const computedDone = computedSaved ? computed : [];
+  if (!computedSaved) showAgain(computed.map((item) => item.id));
+  await revalidateNotifications();
+
+  return {
+    dismissed: archivedIds.length + computedDone.length,
+    undo: async () => {
+      if (
+        computedDone.length > 0 &&
+        (await postDismissals({
+          action: "restore",
+          ids: computedDone.map((item) => item.id),
+        }))
+      ) {
+        showAgain(computedDone.map((item) => item.id));
+      }
+      await Promise.all(
+        archivedIds.map((id) => lifecycle(id, "recover").catch(() => null)),
+      );
+      await revalidateNotifications();
+    },
+  };
+}
+
+/**
  * Remove one notification from the center. Returns an `undo` that restores it
  * (server recover for durable rows, server restore for computed alerts).
  */
@@ -304,6 +366,31 @@ export function useNotificationCenter() {
   const unreadCount = Math.max(0, (data?.unreadCount ?? 0) - hiddenUnread);
 
   const nativeInFlightRef = useRef(new Set<string>());
+  const nativeInitAttemptedRef = useRef(false);
+
+  // Desktop-first experience: enable native Windows desktop notifications once
+  // automatically for packaged Tauri installs so new orders & alerts notify
+  // even while SahelFlow is minimized to the system tray. Sellers can disable
+  // them anytime in /notifications and that preference is always respected.
+  useEffect(() => {
+    if (nativeInitAttemptedRef.current) return;
+    if (!isTauriEnv() || !data?.preference) return;
+    nativeInitAttemptedRef.current = true;
+    try {
+      const initKey = "sf_desktop_native_notifications_v1";
+      if (window.localStorage.getItem(initKey) === "1") return;
+      window.localStorage.setItem(initKey, "1");
+      if (!data.preference.nativeEnabled) {
+        void fetch(`${NOTIFICATIONS_SWR_PREFIX}/preferences`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ nativeEnabled: true, soundEnabled: true }),
+        }).then(() => mutate());
+      }
+    } catch {
+      // localStorage may be unavailable; ignore silently.
+    }
+  }, [data?.preference, mutate]);
 
   const completeNative = useCallback(
     async (

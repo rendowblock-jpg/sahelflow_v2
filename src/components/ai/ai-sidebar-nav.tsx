@@ -214,6 +214,19 @@ export function AiSidebarSearch({
  * setup probe — consent + key — never a provider heartbeat. While setup is
  * unresolved the dot is neutral and nothing is claimed.
  */
+function activeProviderLabel(setup: AiSetupState | null): string {
+  if (!setup) return "AI";
+  const groq = setup.providers?.groq?.configured === true;
+  const gemini =
+    setup.providers?.gemini?.configured ?? setup.keyConfigured === true;
+  if (groq && gemini) {
+    return setup.order === "groq-first" ? "Groq · Gemini" : "Gemini · Groq";
+  }
+  if (groq) return "Groq";
+  if (gemini) return "Gemini";
+  return "AI";
+}
+
 export function AiSidebarStatus({
   collapsed,
   setup,
@@ -225,6 +238,7 @@ export function AiSidebarStatus({
   statusLabel: string;
   setupLabel: string;
 }) {
+  const providerName = activeProviderLabel(setup);
   return (
     <div
       className={cn(
@@ -236,12 +250,14 @@ export function AiSidebarStatus({
         data-ai-status-dot={!setup ? undefined : setup.ready ? "ready" : "attention"}
         aria-hidden="true"
         className={cn("size-2 shrink-0 rounded-full", !setup && "bg-muted-foreground")}
-        title={statusLabel}
+        title={`${providerName} · ${statusLabel}`}
       />
       {!collapsed ? (
         <>
           <p className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
-            <span className="font-medium text-foreground">Gemini</span>
+            <span className="font-medium text-foreground" dir="ltr">
+              {providerName}
+            </span>
             {setup && !setup.ready ? null : (
               <>
                 {" · "}

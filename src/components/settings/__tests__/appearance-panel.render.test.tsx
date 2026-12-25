@@ -68,9 +68,17 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("appearance panel: the colour presets", () => {
-  it("lists the four presets, Sahel first", () => {
+  it("lists the seven presets, Sahel first", () => {
     mount();
-    expect(options().map((button) => button.dataset.themePresetOption)).toEqual(["sahel", "atlas", "oasis", "dune"]);
+    expect(options().map((button) => button.dataset.themePresetOption)).toEqual([
+      "sahel",
+      "atlas",
+      "oasis",
+      "dune",
+      "sky",
+      "ruby",
+      "slate",
+    ]);
   });
 
   it("shows Sahel as the chosen preset on a new install", () => {

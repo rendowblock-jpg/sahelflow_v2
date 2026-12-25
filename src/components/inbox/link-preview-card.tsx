@@ -132,7 +132,7 @@ export function InboxLinkPreview({
         </span>
         {preview.title ? (
           <span
-            className="mt-2 line-clamp-2 block px-3 text-[13px] font-medium leading-5"
+            className="mt-2 line-clamp-2 block break-words px-3 text-[13px] font-medium leading-5"
             dir="auto"
           >
             {preview.title}
@@ -140,7 +140,7 @@ export function InboxLinkPreview({
         ) : null}
         {preview.description ? (
           <span
-            className="mt-1 line-clamp-2 block px-3 pb-2 text-caption leading-4 text-muted-foreground"
+            className="mt-1 line-clamp-2 block break-words px-3 pb-2 text-caption leading-4 text-muted-foreground"
             dir="auto"
           >
             {preview.description}
