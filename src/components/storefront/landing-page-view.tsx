@@ -431,7 +431,7 @@ function LandingPageBody({
                     type="button"
                     onClick={() => setQuantity(qty)}
                     className={cn(
-                      "relative flex flex-col items-start rounded-xl border p-3 text-start transition-all",
+                      "relative flex flex-col items-start rounded-xl border p-3 text-start transition-colors",
                       selected ? "ring-2" : "border-border hover:border-foreground/30",
                     )}
                     style={
@@ -493,7 +493,7 @@ function LandingPageBody({
                       type="button"
                       onClick={() => setVariantId(candidate.id)}
                       className={cn(
-                        "min-h-11 rounded-xl border px-3.5 py-2 text-sm font-medium transition-all",
+                        "min-h-11 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors",
                         selected ? "font-semibold" : "border-border hover:border-foreground/30",
                       )}
                       style={
@@ -579,7 +579,7 @@ function LandingPageBody({
                     type="button"
                     onClick={() => updateForm("deliveryMode", id)}
                     className={cn(
-                      "flex min-h-11 flex-col items-start gap-1 rounded-xl border p-3 text-start transition-all",
+                      "flex min-h-11 flex-col items-start gap-1 rounded-xl border p-3 text-start transition-colors",
                       selected ? "font-semibold" : "border-border hover:border-foreground/30",
                     )}
                     style={

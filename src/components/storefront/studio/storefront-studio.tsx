@@ -93,7 +93,10 @@ export function StorefrontStudio({
   const [panelChoice, setPanelCollapsed] = useState<boolean | null>(null);
   const isPhone = usePhoneViewport();
   const panelCollapsed = panelChoice ?? isPhone;
-  const [inspectorOpen, setInspectorOpen] = useState(false);
+  // null = default (docked open on >=xl desktop, closed sheet on <xl); explicit false collapses on desktop too.
+  const [inspectorChoice, setInspectorOpen] = useState<boolean | null>(null);
+  const inspectorOpen = inspectorChoice === true;
+  const inspectorHiddenOnDesktop = inspectorChoice === false;
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(
     initialDraft.theme.builder.composition.sections[0]?.id ?? null,
   );
@@ -447,8 +450,12 @@ export function StorefrontStudio({
         publishing={publishBusy}
         publishLine={publishStatusView(publishPhase, t)}
         activeWaitsForPublish={activeWaitsForPublish({ published: publishedActive, current: draft.isActive })}
-        inspectorOpen={inspectorOpen}
-        onToggleInspector={() => setInspectorOpen((open) => !open)}
+        inspectorOpen={!inspectorHiddenOnDesktop}
+        onToggleInspector={() =>
+          setInspectorOpen((current) =>
+            current === null ? window.innerWidth < 1280 : !current,
+          )
+        }
       />
 
       {conflict ? (
@@ -610,10 +617,10 @@ export function StorefrontStudio({
           aria-label={t("storefront.studio.inspector")}
           data-studio-inspector="true"
           className={cn(
-            "min-h-0 w-[308px] shrink-0 overflow-y-auto border-s bg-background p-4",
+            "min-h-0 w-[300px] shrink-0 overflow-y-auto border-s bg-background p-4",
             "max-xl:absolute max-xl:inset-y-0 max-xl:end-0 max-xl:z-20 max-xl:shadow-(--elevation-3)",
             "max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:max-h-[70%] max-md:w-full max-md:border-s-0 max-md:border-t",
-            !inspectorOpen && "hidden",
+            inspectorHiddenOnDesktop ? "hidden" : !inspectorOpen && "max-xl:hidden",
           )}
         >
           <button

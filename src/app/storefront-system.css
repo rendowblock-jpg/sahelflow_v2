@@ -182,15 +182,23 @@
   }
 
   [data-storefront-root] .sf-celebrate-pop {
-    animation: sf-celebrate-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: sf-celebrate-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   [data-storefront-root] .sf-confetti-dot {
-    animation: sf-confetti-burst 950ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: sf-confetti-burst 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   [data-storefront-root] .sf-urgency-dot {
     animation: sf-urgency-dot 1.6s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-storefront-root] .sf-cta-shimmer::after,
+  [data-storefront-root] .sf-cta-pulse,
+  [data-storefront-root] .sf-urgency-dot {
+    animation: none;
   }
 }
 

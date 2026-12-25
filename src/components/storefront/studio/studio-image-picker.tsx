@@ -159,7 +159,7 @@ export function StudioImagePicker({
                   title={item.name}
                   onClick={() => onChange(item.url)}
                   className={cn(
-                    "relative aspect-square overflow-hidden rounded-control border bg-muted/40 outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring",
+                    "relative aspect-square overflow-hidden rounded-control border bg-muted/40 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                     selected
                       ? "border-primary ring-2 ring-primary/40"
                       : "border-border/70 hover:border-primary/40",

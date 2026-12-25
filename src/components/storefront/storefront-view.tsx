@@ -807,7 +807,7 @@ function StorefrontViewBody({
                         aria-pressed={selected}
                         onClick={() => changeForm("deliveryMode", id)}
                         className={cn(
-                          "flex min-h-11 flex-col items-start gap-1 rounded-control border p-3 text-start text-sm transition-all",
+                          "flex min-h-11 flex-col items-start gap-1 rounded-control border p-3 text-start text-sm transition-colors",
                           selected ? "font-semibold" : "border-border hover:border-foreground/30",
                         )}
                         style={

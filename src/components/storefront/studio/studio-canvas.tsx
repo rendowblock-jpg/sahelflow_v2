@@ -217,10 +217,23 @@ export function StudioCanvas({
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex h-7 items-center gap-1 rounded-full bg-primary-subtle px-2.5 text-xs font-medium text-primary-ink outline-none transition-colors hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={
+                      lang === "ar"
+                        ? "إدراج قسم جديد"
+                        : lang === "fr"
+                          ? "Insérer une section"
+                          : "Insert section"
+                    }
+                    title={
+                      lang === "ar"
+                        ? "إدراج قسم جديد"
+                        : lang === "fr"
+                          ? "Insérer une section"
+                          : "Insert section"
+                    }
+                    className="inline-flex size-7 items-center justify-center rounded-full bg-primary-subtle text-primary-ink outline-none transition-colors hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Plus className="size-3.5" aria-hidden="true" />
-                    <span className="max-sm:hidden">{t("storefront.studio.addSection")}</span>
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="center" sideOffset={8} className="max-h-72 min-w-52 overflow-y-auto">
@@ -337,7 +350,7 @@ export function StudioCanvas({
               </>
             ) : null}
             <span dir="ltr" className="px-1 font-mono text-[11px] tabular-nums text-muted-foreground">
-              {width}px · {Math.round(scale * 100)}%
+              {`${width}px · ${Math.round(scale * 100)}%`}
             </span>
             {fitScale < 0.99 ? (
               <button
