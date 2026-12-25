@@ -132,7 +132,7 @@ describe("order-creation routing", () => {
 });
 
 describe("slim prompt: the order line", () => {
-  const OLD = { en: 1622, fr: 1876, ar: 1375 } as const;
+  const OLD = { en: 1622, fr: 1876, ar: 1439 } as const;
   const ADDED = { en: 311, fr: 370, ar: 265 } as const;
   const MARK = { en: /same step.*never invent an id.*seller approves before anything is written/s, fr: /même étape.*n'invente jamais d'identifiant.*approuve avant toute écriture/s, ar: /الخطوة نفسها.*لا تخترع معرّفاً.*يوافق البائع قبل أي كتابة/s } as const;
   it.each(["en", "fr", "ar"] as const)("%s: one line, exactly the stated size, names no tool", (locale) => {

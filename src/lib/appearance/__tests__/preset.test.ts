@@ -37,8 +37,8 @@ const TABLE: Row[] = [
 ];
 
 describe("preset: the pure decision", () => {
-  it("offers the four presets, Sahel first and the default", () => {
-    expect([...PRESETS]).toEqual(["sahel", "atlas", "oasis", "dune"]);
+  it("offers the seven presets, Sahel first and the default", () => {
+    expect([...PRESETS]).toEqual(["sahel", "atlas", "oasis", "dune", "sky", "ruby", "slate"]);
     expect(DEFAULT_PRESET).toBe("sahel");
     expect(PRESET_KEY).toBe("sahelflow-theme-preset");
   });

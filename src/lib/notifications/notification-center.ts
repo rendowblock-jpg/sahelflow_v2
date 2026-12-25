@@ -81,6 +81,7 @@ export async function getNotificationPreference(
       quietEndMinute: null,
       mutedUntil: null,
       retentionDays: 90,
+      hasStoredPreference: false,
     };
   }
   return {
@@ -92,6 +93,7 @@ export async function getNotificationPreference(
     quietEndMinute: preference.quietEndMinute,
     mutedUntil: preference.mutedUntil?.toISOString() ?? null,
     retentionDays: preference.retentionDays,
+    hasStoredPreference: true,
   };
 }
 

@@ -47,8 +47,8 @@ import { UpdateChip } from "@/components/updater/update-chip";
 import { useI18n } from "@/hooks/use-i18n";
 import { useMobile } from "@/hooks/use-mobile";
 import {
-  dismissAllNotifications,
   dismissNotification,
+  dismissNotifications,
   useNotificationCenter,
   type NotificationCenterItem,
 } from "@/hooks/use-notification-center";
@@ -156,7 +156,7 @@ export function Topbar({
   };
 
   const dismissAll = async () => {
-    const { dismissed, undo } = await dismissAllNotifications(notifications);
+    const { dismissed, undo } = await dismissNotifications(notifications);
     if (dismissed === 0) {
       toast.error(t("notifications.dismissFailed"));
       return;
@@ -647,7 +647,7 @@ export function Topbar({
               aria-label={memberIdentity?.displayName ?? t("topbar.user")}
             >
               <Avatar className="size-6 ring-1 ring-primary/30">
-                <AvatarFallback className="bg-primary-soft text-[11px] font-bold text-primary-ink">
+                <AvatarFallback className="bg-primary-soft text-xs font-semibold text-primary-ink">
                   {memberIdentity?.displayName ? (
                     memberIdentity.displayName.charAt(0).toUpperCase()
                   ) : (

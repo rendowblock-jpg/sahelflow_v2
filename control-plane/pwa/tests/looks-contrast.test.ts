@@ -24,7 +24,16 @@ const CONTROL: Array<[string, string, string]> = [
 ];
 
 describe("looks: every pair the phone paints", () => {
-  it("covers all 8 combinations", () => expect(Object.keys(L).sort()).toEqual(["atlas/dark", "atlas/light", "dune/dark", "dune/light", "oasis/dark", "oasis/light", "sahel/dark", "sahel/light"]));
+  it("covers all 14 combinations", () =>
+    expect(Object.keys(L).sort()).toEqual([
+      "atlas/dark", "atlas/light",
+      "dune/dark", "dune/light",
+      "oasis/dark", "oasis/light",
+      "ruby/dark", "ruby/light",
+      "sahel/dark", "sahel/light",
+      "sky/dark", "sky/light",
+      "slate/dark", "slate/light",
+    ]));
   for (const [fg, bg, where] of TEXT) {
     it(`text ${fg} on ${bg} (${where}) is at least 4.5:1`, () => {
       for (const [k, t] of Object.entries(L)) expect(contrast(t[fg] ?? "#000000", t[bg] ?? "#FFFFFF"), `${k}: ${t[fg]} on ${t[bg]}`).toBeGreaterThanOrEqual(4.5);

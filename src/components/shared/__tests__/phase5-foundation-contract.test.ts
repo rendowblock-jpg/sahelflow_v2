@@ -59,7 +59,7 @@ describe("Phase 5 experience foundation source contract", () => {
     expect(appearance).toContain('from "@/components/theme-provider"');
     expect(appearance).not.toContain('from "next-themes"');
     expect(provider).toContain("type ThemePreset");
-    expect(read("src/lib/appearance/preset.ts")).toContain('export const PRESETS = ["sahel", "atlas", "oasis", "dune"] as const');
+    expect(read("src/lib/appearance/preset.ts")).toContain('export const PRESETS = ["sahel", "atlas", "oasis", "dune", "sky", "ruby", "slate"] as const');
     expect(provider).toContain("sahelflow-theme-preset");
     expect(provider).toContain("let runtimeThemeOverride: ThemeMode | null = null");
     expect(provider).toContain("let runtimePresetOverride: ThemePreset | null = null");
@@ -157,7 +157,7 @@ describe("Phase 5 experience foundation source contract", () => {
     expect(sidebar).toContain("nested={item.sidebarNested}");
     expect(sidebar).toContain('data-seller-navigation="fixed-priority"');
     expect(sidebar).toContain("group relative flex min-h-(--control-height) items-center");
-    expect(sidebar).toContain("min-h-(--control-height) w-full text-muted-foreground");
+    expect(sidebar).toContain("size-8 shrink-0 text-muted-foreground");
     expect(sidebar).not.toContain("domainSelected && domain.children?.length");
     expect(sidebar).not.toContain("data-navigation-children={domain.id}");
     expect(navigation).toContain("sidebarNested?: boolean");

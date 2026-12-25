@@ -75,6 +75,7 @@ export interface NotificationCenterPreference {
   quietEndMinute: number | null;
   mutedUntil: string | null;
   retentionDays: number;
+  hasStoredPreference?: boolean;
 }
 
 interface NotificationCenterResponse {
@@ -200,6 +201,60 @@ export async function dismissNotifications(
   const computed = items.filter((item) => !item.durable);
   if (computed.length > 0) hideNow(computed);
 
+  // When clearing multiple items at once (e.g. "Clear all" in the bell), use
+  // the atomic server-side clear-all endpoint so every active durable row in
+  // the database is archived — even when there are more rows than one page.
+  if (items.length > 1 && durable.length > 0) {
+    const [clearAllResponse, computedSaved] = await Promise.all([
+      fetch(`${NOTIFICATIONS_SWR_PREFIX}/clear-all`, { method: "POST" }).catch(
+        () => null,
+      ),
+      computed.length > 0
+        ? postDismissals({
+            action: "dismiss",
+            items: computed.map(({ id, title, body }) => ({ id, title, body })),
+          })
+        : Promise.resolve(true),
+    ]);
+
+    let archivedIds: string[] = [];
+    if (clearAllResponse?.ok) {
+      try {
+        const payload = (await clearAllResponse.json()) as {
+          archivedIds?: string[];
+        };
+        archivedIds = Array.isArray(payload.archivedIds)
+          ? payload.archivedIds
+          : [];
+      } catch {
+        archivedIds = [];
+      }
+    }
+
+    const computedDone = computedSaved ? computed : [];
+    if (!computedSaved) showAgain(computed.map((item) => item.id));
+    await revalidateNotifications();
+
+    return {
+      dismissed: archivedIds.length + computedDone.length,
+      undo: async () => {
+        if (
+          computedDone.length > 0 &&
+          (await postDismissals({
+            action: "restore",
+            ids: computedDone.map((item) => item.id),
+          }))
+        ) {
+          showAgain(computedDone.map((item) => item.id));
+        }
+        await Promise.all(
+          archivedIds.map((id) => lifecycle(id, "recover").catch(() => null)),
+        );
+        await revalidateNotifications();
+      },
+    };
+  }
+
   const [archived, computedSaved] = await Promise.all([
     Promise.all(
       durable.map(async (item) => {
@@ -234,67 +289,6 @@ export async function dismissNotifications(
       }
       await Promise.all(
         durableDone.map((item) => lifecycle(item.id, "recover").catch(() => null)),
-      );
-      await revalidateNotifications();
-    },
-  };
-}
-
-/**
- * Clear EVERY active notification (all durable rows via one atomic server pass,
- * even when more than one page exists, plus all visible computed operational
- * alerts). Returns total cleared count and an `undo` handler.
- */
-export async function dismissAllNotifications(
-  items: readonly NotificationCenterItem[],
-): Promise<{ dismissed: number; undo: () => Promise<void> }> {
-  const computed = items.filter((item) => !item.durable);
-  if (computed.length > 0) hideNow(computed);
-
-  const [clearAllResponse, computedSaved] = await Promise.all([
-    fetch(`${NOTIFICATIONS_SWR_PREFIX}/clear-all`, { method: "POST" }).catch(
-      () => null,
-    ),
-    computed.length > 0
-      ? postDismissals({
-          action: "dismiss",
-          items: computed.map(({ id, title, body }) => ({ id, title, body })),
-        })
-      : Promise.resolve(true),
-  ]);
-
-  let archivedIds: string[] = [];
-  if (clearAllResponse?.ok) {
-    try {
-      const payload = (await clearAllResponse.json()) as {
-        archivedIds?: string[];
-      };
-      archivedIds = Array.isArray(payload.archivedIds)
-        ? payload.archivedIds
-        : [];
-    } catch {
-      archivedIds = [];
-    }
-  }
-
-  const computedDone = computedSaved ? computed : [];
-  if (!computedSaved) showAgain(computed.map((item) => item.id));
-  await revalidateNotifications();
-
-  return {
-    dismissed: archivedIds.length + computedDone.length,
-    undo: async () => {
-      if (
-        computedDone.length > 0 &&
-        (await postDismissals({
-          action: "restore",
-          ids: computedDone.map((item) => item.id),
-        }))
-      ) {
-        showAgain(computedDone.map((item) => item.id));
-      }
-      await Promise.all(
-        archivedIds.map((id) => lifecycle(id, "recover").catch(() => null)),
       );
       await revalidateNotifications();
     },
@@ -368,28 +362,24 @@ export function useNotificationCenter() {
   const nativeInFlightRef = useRef(new Set<string>());
   const nativeInitAttemptedRef = useRef(false);
 
-  // Desktop-first experience: enable native Windows desktop notifications once
-  // automatically for packaged Tauri installs so new orders & alerts notify
-  // even while SahelFlow is minimized to the system tray. Sellers can disable
-  // them anytime in /notifications and that preference is always respected.
+  // Desktop-first experience: when a packaged desktop user has never saved
+  // notification preferences yet (hasStoredPreference === false), turn on
+  // native Windows desktop push notifications once in the shop database so new
+  // orders & alerts notify even while minimized in the system tray. If the
+  // seller later turns them off in /notifications, hasStoredPreference is true
+  // and their choice is respected permanently across restarts.
   useEffect(() => {
     if (nativeInitAttemptedRef.current) return;
     if (!isTauriEnv() || !data?.preference) return;
+    if (data.preference.hasStoredPreference !== false) return;
     nativeInitAttemptedRef.current = true;
-    try {
-      const initKey = "sf_desktop_native_notifications_v1";
-      if (window.localStorage.getItem(initKey) === "1") return;
-      window.localStorage.setItem(initKey, "1");
-      if (!data.preference.nativeEnabled) {
-        void fetch(`${NOTIFICATIONS_SWR_PREFIX}/preferences`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ nativeEnabled: true, soundEnabled: true }),
-        }).then(() => mutate());
-      }
-    } catch {
-      // localStorage may be unavailable; ignore silently.
-    }
+    void fetch(`${NOTIFICATIONS_SWR_PREFIX}/preferences`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ nativeEnabled: true, soundEnabled: true }),
+    })
+      .then(() => mutate())
+      .catch(() => undefined);
   }, [data?.preference, mutate]);
 
   const completeNative = useCallback(
