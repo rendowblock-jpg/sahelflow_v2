@@ -447,6 +447,8 @@ export function StorefrontStudio({
         publishing={publishBusy}
         publishLine={publishStatusView(publishPhase, t)}
         activeWaitsForPublish={activeWaitsForPublish({ published: publishedActive, current: draft.isActive })}
+        inspectorOpen={inspectorOpen}
+        onToggleInspector={() => setInspectorOpen((open) => !open)}
       />
 
       {conflict ? (
@@ -555,6 +557,26 @@ export function StorefrontStudio({
             selectedSectionId={selectedSectionId}
             revealSectionId={reveal}
             onInspectSection={(id) => selectSection(id, "canvas")}
+            onMoveSection={(id, direction) => commitDraft(moveStorefrontSection(draft, id, direction))}
+            onDuplicateSection={(id) => {
+              const nextId = generatedEntityId("section");
+              commitDraft(duplicateStorefrontSection(draft, id, nextId));
+              setSelectedSectionId(nextId);
+            }}
+            onToggleSection={(id) => commitDraft(toggleStorefrontSection(draft, id))}
+            onDeleteSection={(id) => {
+              const next = deleteStorefrontSection(draft, id);
+              commitDraft(next);
+              if (selectedSectionId === id) {
+                setSelectedSectionId(next.theme.builder.composition.sections[0]?.id ?? null);
+              }
+            }}
+            onAddSection={(type) => {
+              const id = generatedEntityId(type);
+              commitDraft(addStorefrontSection(draft, id, type));
+              selectSection(id, "tree");
+            }}
+            onModeChange={(mode) => commitDraft({ ...draft, theme: { ...draft.theme, mode } })}
           />
           {notice ? (
             <div
@@ -588,17 +610,17 @@ export function StorefrontStudio({
           aria-label={t("storefront.studio.inspector")}
           data-studio-inspector="true"
           className={cn(
-            "min-h-0 w-[300px] shrink-0 overflow-y-auto border-s bg-background p-4",
+            "min-h-0 w-[308px] shrink-0 overflow-y-auto border-s bg-background p-4",
             "max-xl:absolute max-xl:inset-y-0 max-xl:end-0 max-xl:z-20 max-xl:shadow-(--elevation-3)",
             "max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:max-h-[70%] max-md:w-full max-md:border-s-0 max-md:border-t",
-            !inspectorOpen && "max-xl:hidden",
+            !inspectorOpen && "hidden",
           )}
         >
           <button
             type="button"
             aria-label={t("common.close")}
             onClick={() => setInspectorOpen(false)}
-            className="float-end -me-1 -mt-1 flex size-8 max-md:size-11 items-center justify-center rounded-control text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring xl:hidden"
+            className="float-end -me-1 -mt-1 flex size-8 max-md:size-11 items-center justify-center rounded-control text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -607,6 +629,7 @@ export function StorefrontStudio({
             selectedSection={selectedSection}
             commit={commitDraft}
             createId={generatedEntityId}
+            products={products}
           />
         </aside>
       </div>

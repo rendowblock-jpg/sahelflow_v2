@@ -301,12 +301,12 @@ function QueueRiskFlag({
     <div
       data-testid="queue-risk-flag"
       title={all}
-      className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
+      className="flex min-w-0 max-w-full flex-col items-start gap-0.5"
     >
       <RiskLevelBadge level={risk.level} />
       <span
         data-testid="queue-risk-reason"
-        className="max-w-[160px] whitespace-normal break-words text-xs leading-snug text-muted-foreground"
+        className="max-w-[180px] whitespace-normal break-words text-[11px] leading-tight text-muted-foreground"
       >
         {t(top.key)}
       </span>
@@ -679,37 +679,30 @@ export function ConfirmationQueueTable({
             accessorKey: "customerName",
             header: () => t("confirmationQueue.col.customer"),
             cell: ({ row }: { row: { original: ConfirmationQueueItem } }) => (
-              <span className="block max-w-44 truncate text-sm">
-                {row.original.customerName ?? "—"}
-              </span>
+              <div className="min-w-0 max-w-48">
+                <span className="block truncate text-sm font-medium text-foreground">
+                  {row.original.customerName ?? "—"}
+                </span>
+                {row.original.phone ? (
+                  <a
+                    href={`tel:${row.original.phone}`}
+                    className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    data-no-row-click
+                  >
+                    <Phone className="size-3 shrink-0" aria-hidden="true" />
+                    <TechnicalValue>{row.original.phone}</TechnicalValue>
+                  </a>
+                ) : null}
+              </div>
             ),
             meta: { mobile: { slot: "subtitle" as const } },
-            enableSorting: false,
-          } satisfies ColumnDef<ConfirmationQueueItem, unknown>,
-          {
-            accessorKey: "phone",
-            header: () => t("confirmationQueue.col.phone"),
-            cell: ({ row }: { row: { original: ConfirmationQueueItem } }) =>
-              row.original.phone ? (
-                <a
-                  href={`tel:${row.original.phone}`}
-                  className="inline-flex items-center gap-1 text-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                  data-no-row-click
-                >
-                  <Phone className="size-3 text-muted-foreground" aria-hidden="true" />
-                  <TechnicalValue>{row.original.phone}</TechnicalValue>
-                </a>
-              ) : (
-                "—"
-              ),
-            meta: { mobile: { slot: "field" as const }, hideOn: "sm" as const },
             enableSorting: false,
           } satisfies ColumnDef<ConfirmationQueueItem, unknown>,
           {
             accessorKey: "wilaya",
             header: () => t("confirmationQueue.col.wilaya"),
             cell: ({ row }: { row: { original: ConfirmationQueueItem } }) => (
-              <span className="text-sm">{displayWilaya(row.original.wilaya, locale) || "—"}</span>
+              <span className="whitespace-nowrap text-sm">{displayWilaya(row.original.wilaya, locale) || "—"}</span>
             ),
             meta: { mobile: { slot: "field" as const }, hideOn: "md" as const },
             enableSorting: false,
@@ -768,13 +761,15 @@ export function ConfirmationQueueTable({
       id: "status",
       header: () => t("confirmationQueue.col.status"),
       cell: ({ row }) => (
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
-          <OrderStatusBadge
-            orderId={row.original.id}
-            status="pending"
-            size="sm"
-            disabled
-          />
+        <div className="flex min-w-0 items-start gap-2">
+          <div className="shrink-0">
+            <OrderStatusBadge
+              orderId={row.original.id}
+              status="pending"
+              size="sm"
+              disabled
+            />
+          </div>
           {row.original.risk ? <QueueRiskFlag risk={row.original.risk} /> : null}
         </div>
       ),
@@ -915,7 +910,6 @@ export function ConfirmationQueueTable({
         data={queue}
         isLoading={isLoading}
         pagination={pagination}
-        showDensityToggle
         getRowId={(row) => row.id}
         activeRowId={activeRowId}
         bulkActions={canSelectRows ? bulkActions : undefined}

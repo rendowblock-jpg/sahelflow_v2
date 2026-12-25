@@ -3177,6 +3177,7 @@
   "topbar.shopSwitchBlocked": "تبديل المتجر محظور: {{shop}}",
   "topbar.shopSwitchPending": "تبديل المتجر قيد الانتظار: {{shop}}",
   "topbar.user": "المستخدم",
+  "topbar.owner": "المالك",
   "topbar.viewAllNotifications": "عرض جميع الإشعارات",
   "updater.autoUpdateEnabled": "التحديث التلقائي مُفعّل",
   "updater.available": "تحديث متوفر",

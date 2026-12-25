@@ -34,7 +34,7 @@ export function OrdersKpiItem({
     <Link
       href={href}
       data-orders-kpi-item
-      className="group relative flex min-w-0 flex-col justify-between gap-1 bg-card px-3.5 py-2.5 outline-none transition-colors hover:bg-surface-2/50 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset md:flex-row md:items-center md:gap-3 md:px-4 md:py-3"
+      className="group relative flex min-w-0 flex-col justify-between gap-1 bg-card px-3.5 py-2.5 outline-none transition-colors hover:bg-surface-2/50 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset md:flex-row md:items-baseline md:justify-start md:gap-3 md:px-5 md:py-3.5"
     >
       <span
         data-orders-kpi-label

@@ -1,6 +1,6 @@
 "use client";
 
-import { MousePointerClick, Plus, Trash2 } from "lucide-react";
+import { MousePointerClick, Plus, Sparkles, Trash2 } from "lucide-react";
 
 import { useI18n } from "@/hooks/use-i18n";
 import type { StorefrontSection } from "@/lib/storefront/studio-sections";
@@ -22,6 +22,8 @@ import {
   TextField,
   ToggleRow,
 } from "./studio-controls";
+import { StudioImagePicker } from "./studio-image-picker";
+import type { StorefrontStudioProduct } from "./studio-types";
 
 type Commit = (draft: StorefrontStudioDraft) => void;
 
@@ -31,13 +33,16 @@ export function SectionInspector({
   selectedSection,
   commit,
   createId,
+  products = [],
 }: {
   draft: StorefrontStudioDraft;
   selectedSection: StorefrontSection | null;
   commit: Commit;
   createId: (type?: string) => string;
+  products?: readonly StorefrontStudioProduct[];
 }) {
   const { t, locale } = useI18n();
+  const lang = locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en";
   const c = useStorefrontContentCopy(locale);
   const theme = draft.theme;
 
@@ -55,11 +60,18 @@ export function SectionInspector({
     const value = section.settings[key];
     return typeof value === "string" ? value : "";
   };
+  const boolSetting = (key: string, fallback = false) => {
+    const value = section.settings[key];
+    return typeof value === "boolean" ? value : fallback;
+  };
   const patchSection = (patch: StorefrontSection["settings"]) =>
     commit(patchStorefrontSectionSettings(draft, section.id, patch));
   const patchTheme = (patch: Partial<StorefrontStudioDraft["theme"]>) =>
     commit({ ...draft, theme: { ...theme, ...patch } });
   const option = (value: string) => ({ value, label: t(`storefront.studio.option.${value}`) });
+
+  const ui = (ar: string, fr: string, en: string) =>
+    lang === "ar" ? ar : lang === "fr" ? fr : en;
 
   return (
     <div className="space-y-5" data-studio-inspector-section={section.type}>
@@ -83,22 +95,91 @@ export function SectionInspector({
             maxLength={160}
             onChange={(text) => patchTheme({ announcement: { ...theme.announcement, text } })}
           />
+          <SegmentedField
+            label={ui("عداد العرض (الاستعجال)", "Compte à rebours", "Urgency countdown")}
+            value={(setting("urgencyTimer") || "off") as "off" | "15" | "30" | "60"}
+            options={[
+              { value: "off", label: ui("إيقاف", "Off", "Off") },
+              { value: "15", label: "15m" },
+              { value: "30", label: "30m" },
+              { value: "60", label: "60m" },
+            ]}
+            onChange={(urgencyTimer) => patchSection({ urgencyTimer })}
+          />
+          <ToggleRow
+            label={ui("نبض عرض حي", "Badge offre en direct", "Live flash indicator")}
+            checked={boolSetting("livePulse", false)}
+            onChange={(livePulse) => patchSection({ livePulse })}
+          />
+        </InspectorGroup>
+      ) : null}
+
+      {section.type === "navbar" ? (
+        <InspectorGroup title={t(SECTION_LABEL_KEYS.navbar)}>
+          <StudioImagePicker
+            label={ui("شعار المتجر (Logo)", "Logo de la boutique", "Store logo")}
+            value={setting("logoUrl")}
+            onChange={(logoUrl) => patchSection({ logoUrl })}
+            products={products}
+          />
+          <ToggleRow
+            label={ui("زر طلب سريع في الشريط العلوي", "Bouton commander dans l'en-tête", "Show quick order CTA button")}
+            checked={boolSetting("showCta", true)}
+            onChange={(showCta) => patchSection({ showCta })}
+          />
+          {boolSetting("showCta", true) ? (
+            <TextField
+              label={ui("نص زر الشريط العلوي", "Texte du bouton", "Header CTA label")}
+              value={setting("ctaLabel")}
+              maxLength={40}
+              placeholder={ui("اطلب الآن", "Commander", "Order now")}
+              onChange={(ctaLabel) => patchSection({ ctaLabel })}
+            />
+          ) : null}
         </InspectorGroup>
       ) : null}
 
       {section.type === "hero" ? (
-        <InspectorGroup title={t("storefront.studio.section.hero")}>
-          <SegmentedField
-            label={t("storefront.studio.heroLayout")}
-            value={theme.hero.style}
-            options={["editorial", "split", "centered"].map(option) as Array<{ value: typeof theme.hero.style; label: string }>}
-            onChange={(style) => patchTheme({ hero: { ...theme.hero, style } })}
-          />
-          <TextField label={t("storefront.studio.eyebrow")} value={theme.hero.eyebrow} maxLength={80} onChange={(eyebrow) => patchTheme({ hero: { ...theme.hero, eyebrow } })} />
-          <TextField label={t("storefront.studio.headline")} value={theme.hero.headline} maxLength={140} onChange={(headline) => patchTheme({ hero: { ...theme.hero, headline } })} />
-          <TextAreaField label={t("storefront.studio.body")} value={theme.hero.body} maxLength={320} rows={4} onChange={(body) => patchTheme({ hero: { ...theme.hero, body } })} />
-          <TextField label={t("storefront.studio.ctaLabel")} value={theme.hero.ctaLabel} maxLength={60} onChange={(ctaLabel) => patchTheme({ hero: { ...theme.hero, ctaLabel } })} />
-        </InspectorGroup>
+        <>
+          <InspectorGroup title={t("storefront.studio.section.hero")}>
+            <SegmentedField
+              label={t("storefront.studio.heroLayout")}
+              value={theme.hero.style}
+              options={["editorial", "split", "centered"].map(option) as Array<{ value: typeof theme.hero.style; label: string }>}
+              onChange={(style) => patchTheme({ hero: { ...theme.hero, style } })}
+            />
+            <TextField label={t("storefront.studio.eyebrow")} value={theme.hero.eyebrow} maxLength={80} onChange={(eyebrow) => patchTheme({ hero: { ...theme.hero, eyebrow } })} />
+            <TextField label={t("storefront.studio.headline")} value={theme.hero.headline} maxLength={140} onChange={(headline) => patchTheme({ hero: { ...theme.hero, headline } })} />
+            <TextAreaField label={t("storefront.studio.body")} value={theme.hero.body} maxLength={320} rows={4} onChange={(body) => patchTheme({ hero: { ...theme.hero, body } })} />
+            <TextField label={t("storefront.studio.ctaLabel")} value={theme.hero.ctaLabel} maxLength={60} onChange={(ctaLabel) => patchTheme({ hero: { ...theme.hero, ctaLabel } })} />
+          </InspectorGroup>
+
+          <InspectorGroup title={ui("الصورة والجاذبية البصرية", "Visuel & conversion", "Visuals & conversion")}>
+            <StudioImagePicker
+              label={ui("صورة غلاف مخصصة (اختياري)", "Image bannière personnalisée", "Custom hero banner (optional)")}
+              value={setting("bannerUrl")}
+              onChange={(bannerUrl) => patchSection({ bannerUrl })}
+              products={products}
+            />
+            <TextField
+              label={ui("شارة الثقة / التقييم", "Badge preuve sociale", "Social proof pill")}
+              value={setting("socialProof")}
+              maxLength={120}
+              placeholder={ui("★ 4.9/5 · توصيل سريع لـ 58 ولاية", "★ 4.9/5 · Livraison 58 wilayas", "★ 4.9/5 · Fast 58-wilaya COD")}
+              onChange={(socialProof) => patchSection({ socialProof })}
+            />
+            <SegmentedField
+              label={ui("حركة زر الطلب", "Animation du bouton", "CTA button motion")}
+              value={(setting("ctaMotion") || "shimmer") as "none" | "shimmer" | "pulse"}
+              options={[
+                { value: "none", label: ui("ثابت", "Fixe", "Static") },
+                { value: "shimmer", label: ui("بريق", "Reflet", "Shimmer") },
+                { value: "pulse", label: ui("نبض", "Pulsation", "Pulse") },
+              ]}
+              onChange={(ctaMotion) => patchSection({ ctaMotion })}
+            />
+          </InspectorGroup>
+        </>
       ) : null}
 
       {section.type === "featured-products" || section.type === "product-grid" || section.type === "categories" ? (
@@ -108,6 +189,11 @@ export function SectionInspector({
             <>
               <ToggleRow label={t("storefront.builder.showPrices")} checked={theme.showPrices} onChange={(showPrices) => patchTheme({ showPrices })} />
               <ToggleRow label={t("storefront.builder.showStock")} checked={theme.showStock} onChange={(showStock) => patchTheme({ showStock })} />
+              <ToggleRow
+                label={ui("إظهار شارة التوصيل COD على البطاقات", "Badge COD sur les cartes", "Show COD badge on cards")}
+                checked={boolSetting("showCodTag", true)}
+                onChange={(showCodTag) => patchSection({ showCodTag })}
+              />
             </>
           ) : null}
         </InspectorGroup>
@@ -115,10 +201,15 @@ export function SectionInspector({
 
       {section.type === "media" ? (
         <InspectorGroup title={t(SECTION_LABEL_KEYS.media)}>
+          <StudioImagePicker
+            label={c("mediaImageUrl")}
+            value={setting("imageUrl")}
+            onChange={(imageUrl) => patchSection({ imageUrl })}
+            products={products}
+          />
           <TextField label={c("mediaEyebrow")} value={setting("eyebrow")} maxLength={80} onChange={(eyebrow) => patchSection({ eyebrow })} />
           <TextField label={c("mediaTitle")} value={setting("title")} maxLength={140} onChange={(title) => patchSection({ title })} />
           <TextAreaField label={c("mediaBody")} value={setting("body")} maxLength={1000} rows={5} onChange={(body) => patchSection({ body })} />
-          <TextField label={c("mediaImageUrl")} type="url" dir="ltr" value={setting("imageUrl")} maxLength={2000} placeholder="https://" onChange={(imageUrl) => patchSection({ imageUrl })} />
           <TextField label={c("mediaImageAlt")} value={setting("imageAlt")} maxLength={240} onChange={(imageAlt) => patchSection({ imageAlt })} />
           <SegmentedField
             label={c("mediaAlignment")}
@@ -159,7 +250,7 @@ export function SectionInspector({
                     <>
                       <TextAreaField label={c("testimonialQuote")} value={blockString(block.settings.quote)} maxLength={1000} onChange={(quote) => patchBlock({ quote })} />
                       <TextField label={c("testimonialName")} value={blockString(block.settings.name)} maxLength={120} onChange={(name) => patchBlock({ name })} />
-                      <TextField label={c("testimonialRole")} value={blockString(block.settings.role)} maxLength={160} onChange={(role) => patchBlock({ role })} />
+                      <TextField label={c("testimonialRole")} value={blockString(block.settings.role)} maxLength={160} placeholder={ui("الجزائر · مشتري موثّق", "Alger · Acheteur vérifié", "Algiers · Verified buyer")} onChange={(role) => patchBlock({ role })} />
                     </>
                   ) : (
                     <>
@@ -194,21 +285,80 @@ export function SectionInspector({
       ) : null}
 
       {section.type === "cod-checkout" ? (
-        <InspectorGroup title={t("storefront.studio.section.codCheckout")}>
-          <SegmentedField
-            label={t("storefront.studio.checkoutLayout")}
-            value={theme.checkout.layout}
-            options={["inline", "sticky", "drawer"].map(option) as Array<{ value: typeof theme.checkout.layout; label: string }>}
-            onChange={(layout) => patchTheme({ checkout: { ...theme.checkout, layout } })}
-          />
-          <ToggleRow label={t("storefront.studio.showCodPromise")} checked={theme.checkout.showCodPromise} onChange={(showCodPromise) => patchTheme({ checkout: { ...theme.checkout, showCodPromise } })} />
-          <TextAreaField label={t("storefront.studio.codPromise")} value={theme.checkout.codPromiseText} maxLength={180} onChange={(codPromiseText) => patchTheme({ checkout: { ...theme.checkout, codPromiseText } })} />
-          <ToggleRow label={t("storefront.studio.orderNotes")} checked={theme.checkout.showOrderNotes} onChange={(showOrderNotes) => patchTheme({ checkout: { ...theme.checkout, showOrderNotes } })} />
-        </InspectorGroup>
+        <>
+          <InspectorGroup title={t("storefront.studio.section.codCheckout")}>
+            <SegmentedField
+              label={t("storefront.studio.checkoutLayout")}
+              value={theme.checkout.layout}
+              options={["inline", "sticky", "drawer"].map(option) as Array<{ value: typeof theme.checkout.layout; label: string }>}
+              onChange={(layout) => patchTheme({ checkout: { ...theme.checkout, layout } })}
+            />
+            <ToggleRow label={t("storefront.studio.showCodPromise")} checked={theme.checkout.showCodPromise} onChange={(showCodPromise) => patchTheme({ checkout: { ...theme.checkout, showCodPromise } })} />
+            <TextAreaField label={t("storefront.studio.codPromise")} value={theme.checkout.codPromiseText} maxLength={180} onChange={(codPromiseText) => patchTheme({ checkout: { ...theme.checkout, codPromiseText } })} />
+            <ToggleRow label={t("storefront.studio.orderNotes")} checked={theme.checkout.showOrderNotes} onChange={(showOrderNotes) => patchTheme({ checkout: { ...theme.checkout, showOrderNotes } })} />
+          </InspectorGroup>
+
+          <InspectorGroup title={ui("محفزات التحويل والمشاعر", "Conversion & émotions COD", "COD conversion & emotion")}>
+            <ToggleRow
+              label={ui("بطاقات باقات الكمية (1× / 2× / 3×)", "Cartes offres par quantité", "Quantity bundle cards")}
+              checked={boolSetting("showBundles", true)}
+              onChange={(showBundles) => patchSection({ showBundles })}
+            />
+            <ToggleRow
+              label={ui("مؤشر ندرة المخزون المباشر", "Barre d'urgence stock limité", "Live stock scarcity indicator")}
+              checked={boolSetting("showScarcity", true)}
+              onChange={(showScarcity) => patchSection({ showScarcity })}
+            />
+            {boolSetting("showScarcity", true) ? (
+              <TextField
+                label={ui("رسالة ندرة المخزون", "Message stock limité", "Scarcity message")}
+                value={setting("scarcityText")}
+                maxLength={120}
+                placeholder={ui("تبقّت 7 قطع فقط بالسعر الترويجي اليوم", "Plus que 7 pièces à ce prix aujourd'hui", "Only 7 left at today's offer price")}
+                onChange={(scarcityText) => patchSection({ scarcityText })}
+              />
+            ) : null}
+            <ToggleRow
+              label={ui("شريط طلب ثابت أسفل شاشة الهاتف", "Barre d'achat fixe sur mobile", "Sticky mobile order bar")}
+              checked={boolSetting("stickyMobileCta", true)}
+              onChange={(stickyMobileCta) => patchSection({ stickyMobileCta })}
+            />
+            <SegmentedField
+              label={ui("حركة زر تأكيد الطلب", "Animation bouton commander", "Order button motion")}
+              value={(setting("ctaMotion") || "shimmer") as "shimmer" | "pulse" | "none"}
+              options={[
+                { value: "shimmer", label: ui("بريق", "Reflet", "Shimmer") },
+                { value: "pulse", label: ui("نبض", "Pulsation", "Pulse") },
+                { value: "none", label: ui("ثابت", "Fixe", "Static") },
+              ]}
+              onChange={(ctaMotion) => patchSection({ ctaMotion })}
+            />
+            <div className="flex items-center gap-2 rounded-control border border-primary/20 bg-primary-subtle/50 px-3 py-2 text-xs text-muted-foreground">
+              <Sparkles className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span>
+                {ui(
+                  "الاحتفال التلقائي بتأكيد الطلب مفعّل تلقائيًا لرفع رضا المشتري وتقليل الإلغاء.",
+                  "La confirmation animée rassure l'acheteur et réduit les annulations COD.",
+                  "Celebratory confirmation animation is built in to delight buyers and cut COD cancellations.",
+                )}
+              </span>
+            </div>
+          </InspectorGroup>
+        </>
       ) : null}
 
       {section.type === "trust" ? (
         <InspectorGroup title={t("storefront.studio.section.trust")}>
+          <SegmentedField
+            label={ui("أسلوب العرض", "Style d'affichage", "Visual layout")}
+            value={(setting("style") || "strip") as "strip" | "cards" | "pills"}
+            options={[
+              { value: "strip", label: ui("شريط", "Bandeau", "Strip") },
+              { value: "cards", label: ui("بطاقات", "Cartes", "Cards") },
+              { value: "pills", label: ui("شارات", "Pastilles", "Pills") },
+            ]}
+            onChange={(style) => patchSection({ style })}
+          />
           <ToggleRow label={t("storefront.studio.cashOnDelivery")} checked={theme.trust.showCodBadge} onChange={(showCodBadge) => patchTheme({ trust: { ...theme.trust, showCodBadge } })} />
           <ToggleRow label={t("storefront.studio.phoneConfirmation")} checked={theme.trust.showPhoneConfirmationBadge} onChange={(showPhoneConfirmationBadge) => patchTheme({ trust: { ...theme.trust, showPhoneConfirmationBadge } })} />
           <ToggleRow label={t("storefront.studio.delivery")} checked={theme.trust.showDeliveryBadge} onChange={(showDeliveryBadge) => patchTheme({ trust: { ...theme.trust, showDeliveryBadge } })} />
@@ -222,12 +372,6 @@ export function SectionInspector({
         <InspectorGroup title={t(SECTION_LABEL_KEYS.footer)}>
           <TextField label={c("footerTagline")} value={setting("tagline")} maxLength={240} onChange={(tagline) => patchSection({ tagline })} />
         </InspectorGroup>
-      ) : null}
-
-      {section.type === "navbar" ? (
-        <p className="rounded-surface border border-dashed p-3 text-body-sm leading-5 text-muted-foreground">
-          {c("contentHint")}
-        </p>
       ) : null}
     </div>
   );

@@ -25,21 +25,22 @@ describe("public store: phone tap targets", () => {
     for (const main of mains) expect(main).toContain("max-sm:[--control-height:2.75rem]");
   });
 
-  it("landing-page native selects are 44 px high with a 16 px font on a phone", () => {
+  it("landing-page variant and delivery selectors keep a 44 px tap target on a phone", () => {
     const source = read("landing-page-view.tsx");
     const selects = source.match(/<select[\s\S]*?<\/select>/g) ?? [];
-    expect(selects.length).toBeGreaterThanOrEqual(2);
     for (const select of selects) {
       expect(select).toContain("max-sm:h-11");
       expect(select).toContain("max-sm:text-base");
     }
+    expect((source.match(/min-h-11/g) ?? []).length).toBeGreaterThanOrEqual(2);
   });
 
-  it("checkout native selects have a 16 px font on a phone (no iOS zoom)", () => {
+  it("checkout native selects have a 16 px font on a phone (no iOS zoom) and delivery cards keep a 44 px floor", () => {
     const source = read("storefront-view.tsx");
     const selects = source.match(/<select[\s\S]*?<\/select>/g) ?? [];
-    expect(selects.length).toBeGreaterThanOrEqual(3);
+    expect(selects.length).toBeGreaterThanOrEqual(2);
     for (const select of selects) expect(select).toContain("max-sm:text-base");
+    expect(source).toContain("min-h-11");
   });
 
   it("the header logo link is at least 44 px high", () => {

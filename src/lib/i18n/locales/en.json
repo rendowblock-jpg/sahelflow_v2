@@ -3177,6 +3177,7 @@
   "topbar.shopSwitchBlocked": "Switch blocked: {{shop}}",
   "topbar.shopSwitchPending": "Switch pending: {{shop}}",
   "topbar.user": "User",
+  "topbar.owner": "Owner",
   "topbar.viewAllNotifications": "View all notifications",
   "updater.autoUpdateEnabled": "Auto-update enabled",
   "updater.available": "Update available",

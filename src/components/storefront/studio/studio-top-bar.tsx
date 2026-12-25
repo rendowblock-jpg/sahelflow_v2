@@ -6,12 +6,14 @@ import {
   ArrowLeft,
   CheckCircle2,
   ExternalLink,
+  FileStack,
   History,
   Loader2,
   Monitor,
   MoreHorizontal,
   Redo2,
   ShieldCheck,
+  SlidersHorizontal,
   Smartphone,
   Tablet,
   Undo2,
@@ -74,6 +76,8 @@ export function StudioTopBar({
   publishing,
   publishLine,
   activeWaitsForPublish = false,
+  inspectorOpen,
+  onToggleInspector,
 }: {
   storefrontId: string;
   draft: StorefrontStudioDraft;
@@ -97,6 +101,8 @@ export function StudioTopBar({
   publishLine: { text: string; role: "status" | "alert"; retry?: boolean } | null;
   /** The active/paused switch differs from what is online (or that is unknown). */
   activeWaitsForPublish?: boolean;
+  inspectorOpen?: boolean;
+  onToggleInspector?: () => void;
 }) {
   const { t } = useI18n();
   const storeHref = `/storefront/${encodeURIComponent(liveSlug)}`;
@@ -193,6 +199,28 @@ export function StudioTopBar({
           <span>{t("storefront.studio.visibleToBuyers")}</span>
         </label>
 
+        {onToggleInspector ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-pressed={Boolean(inspectorOpen)}
+                aria-label={t("storefront.studio.inspector")}
+                onClick={onToggleInspector}
+                className={cn(
+                  "flex size-9 max-sm:size-11 shrink-0 items-center justify-center rounded-control border outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  inspectorOpen
+                    ? "border-primary/40 bg-primary-subtle text-primary-ink"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <SlidersHorizontal className="size-4" aria-hidden="true" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{t("storefront.studio.inspector")}</TooltipContent>
+          </Tooltip>
+        ) : null}
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -210,6 +238,12 @@ export function StudioTopBar({
                 <ExternalLink className="size-4" aria-hidden="true" />
                 {t("storefront.studio.viewStore")}
               </a>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/storefronts?tab=landing">
+                <FileStack className="size-4" aria-hidden="true" />
+                {t("storefronts.tabs.landing")}
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href={`/storefronts/${encodeURIComponent(storefrontId)}/history`}>

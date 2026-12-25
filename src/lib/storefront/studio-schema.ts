@@ -164,8 +164,10 @@ const storefrontSectionSchema = z
 
       const imageUrl = settingText(section.settings, "imageUrl");
       if (imageUrl && imageUrl.trim()) {
-        const parsed = httpsUrl.safeParse(imageUrl.trim());
-        if (!parsed.success) {
+        const trimmed = imageUrl.trim();
+        const isLocalUpload = trimmed.startsWith("/uploads/");
+        const parsed = httpsUrl.safeParse(trimmed);
+        if (!isLocalUpload && !parsed.success) {
           context.addIssue({
             code: "custom",
             path: ["settings", "imageUrl"],

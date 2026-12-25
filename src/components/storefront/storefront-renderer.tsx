@@ -1,6 +1,17 @@
 "use client";
 
-import { BadgeCheck, ChevronDown, Quote } from "lucide-react";
+import {
+  BadgeCheck,
+  Check,
+  ChevronDown,
+  Clock,
+  Flame,
+  Home,
+  Quote,
+  Star,
+  Store,
+  Truck,
+} from "lucide-react";
 
 import { UserText } from "@/components/i18n/user-text";
 import { useStorefrontI18n } from "@/components/storefront/storefront-locale-provider";
@@ -21,9 +32,10 @@ import {
   type InspectProps,
 } from "@/components/storefront/storefront-parts";
 import { StorefrontProductGrid } from "@/components/storefront/storefront-product-grid";
+import { isStorefrontStyleId } from "@/lib/storefront/presentation-types";
 import type { StorefrontSection } from "@/lib/storefront/studio-sections";
 import { storefrontScheme, storefrontThemeStyle } from "@/lib/storefront/storefront-tokens";
-import { cn } from "@/lib/utils";
+import { cn, formatDZD } from "@/lib/utils";
 import type {
   StorefrontPreviewProps,
   StorefrontStudioProduct,
@@ -66,8 +78,13 @@ export function StorefrontRenderer({
   renderHeaderActions,
   emptyCatalog,
 }: StorefrontRendererProps) {
-  const { t } = useStorefrontI18n();
+  const { t, locale } = useStorefrontI18n();
+  const lang = locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en";
+  const ui = (ar: string, fr: string, en: string) =>
+    lang === "ar" ? ar : lang === "fr" ? fr : en;
   const theme = draft.theme;
+  const isLandingMode =
+    isStorefrontStyleId(theme.template) && (theme.mode ?? "landing") === "landing";
   const productMap = new Map(products.map((product) => [product.id, product]));
   const selectedProducts = draft.selectedProductIds
     .map((id) => productMap.get(id))
@@ -76,9 +93,6 @@ export function StorefrontRenderer({
     typeof maxProducts === "number"
       ? selectedProducts.slice(0, maxProducts)
       : selectedProducts;
-  // Studio/bootstrap callers bound the preview with maxProducts while the
-  // customer StorefrontView does not; `embeddedPreview` overrides explicitly so
-  // a limited customer render never inherits preview heading semantics.
   const isEmbeddedPreview = embeddedPreview ?? typeof maxProducts === "number";
   const space = sectionSpace(theme.density);
   const bodySections = theme.builder.composition.sections.filter(
@@ -88,6 +102,10 @@ export function StorefrontRenderer({
     (section) => section.type === "footer",
   );
   const storeName = draft.name || t("storefront.studio.storeFallback");
+  const leadProduct = visibleProducts[0] ?? null;
+  const checkoutSection = bodySections.find((section) => section.type === "cod-checkout");
+  const stickyMobileCta =
+    checkoutSection?.settings.stickyMobileCta !== false && Boolean(onInspectSection);
 
   function inspect(section: StorefrontSection): InspectProps {
     if (!onInspectSection) return {};
@@ -108,24 +126,42 @@ export function StorefrontRenderer({
     const props = inspect(section);
 
     switch (section.type) {
-      case "announcement":
+      case "announcement": {
         if (!theme.announcement.enabled) return null;
+        const urgencyTimer = textSetting(section, "urgencyTimer");
+        const livePulse = section.settings.livePulse === true;
         return (
           <div
             key={section.id}
             {...props}
-            className={cn(props.className, "px-4 py-2.5 text-center text-[13px] font-medium")}
+            className={cn(
+              props.className,
+              "flex flex-wrap items-center justify-center gap-2.5 px-4 py-2.5 text-center text-[13px] font-medium",
+            )}
             style={
               theme.template === "oasis"
                 ? { background: "var(--sf-accent)", color: "var(--sf-on-accent)" }
                 : { background: "var(--primary)", color: "var(--primary-foreground)" }
             }
           >
+            {livePulse ? (
+              <span className="sf-urgency-dot size-2 rounded-full bg-current" aria-hidden="true" />
+            ) : null}
             <span dir="auto">
               {theme.announcement.text || t("storefront.studio.freePhoneConfirmation")}
             </span>
+            {urgencyTimer && urgencyTimer !== "off" ? (
+              <span
+                dir="ltr"
+                className="inline-flex items-center gap-1 rounded-full bg-black/20 px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums"
+              >
+                <Clock className="size-3" aria-hidden="true" />
+                {urgencyTimer}:00
+              </span>
+            ) : null}
           </div>
         );
+      }
 
       case "navbar":
         return (
@@ -136,6 +172,9 @@ export function StorefrontRenderer({
             storeName={storeName}
             sticky={!isEmbeddedPreview}
             actions={renderHeaderActions}
+            logoUrl={textSetting(section, "logoUrl")}
+            showCta={section.settings.showCta !== false}
+            ctaLabel={textSetting(section, "ctaLabel")}
           />
         );
       case "hero":
@@ -149,15 +188,28 @@ export function StorefrontRenderer({
             products={visibleProducts}
             embedded={isEmbeddedPreview}
             inspectProps={props}
+            bannerUrl={textSetting(section, "bannerUrl")}
+            socialProof={textSetting(section, "socialProof")}
+            ctaMotion={textSetting(section, "ctaMotion") || "shimmer"}
           />
         );
 
       case "trust":
-        return <StorefrontTrustStrip key={section.id} inspectProps={props} theme={theme} />;
+        return (
+          <StorefrontTrustStrip
+            key={section.id}
+            inspectProps={props}
+            theme={theme}
+            styleVariant={textSetting(section, "style") || "strip"}
+          />
+        );
       case "featured-products":
       case "product-grid": {
-        const catalogProducts =
-          section.type === "featured-products" ? visibleProducts.slice(0, 4) : visibleProducts;
+        const catalogProducts = isLandingMode && onInspectSection
+          ? visibleProducts.slice(0, 1)
+          : section.type === "featured-products"
+            ? visibleProducts.slice(0, 4)
+            : visibleProducts;
         const title = textSetting(section, "title");
         return (
           <section
@@ -168,7 +220,7 @@ export function StorefrontRenderer({
           >
             <Container>
               <SectionHeading
-                title={title || t("storefront.view.navProducts")}
+                title={title || (isLandingMode ? ui("المنتج المميز", "Produit vedette", "Featured Offer") : t("storefront.view.navProducts"))}
                 embedded={isEmbeddedPreview}
                 aside={
                   catalogProducts.length > 0 ? (
@@ -226,7 +278,7 @@ export function StorefrontRenderer({
         const imageUrl = textSetting(section, "imageUrl");
         const imageAlt = textSetting(section, "imageAlt");
         const align = textSetting(section, "align");
-        const hasImage = /^https:\/\//i.test(imageUrl);
+        const hasImage = /^https:\/\//i.test(imageUrl) || imageUrl.startsWith("/uploads/");
         if (!(eyebrow || title || body || hasImage)) {
           return onInspectSection ? (
             <EmptyStudioSection key={section.id} section={section} props={props} label={t("storefront.studio.section.media")} />
@@ -278,15 +330,25 @@ export function StorefrontRenderer({
                   const name = blockText(entry, "name");
                   const role = blockText(entry, "role");
                   return (
-                    <figure key={entry.id} className={cn(radius(theme.radius), "flex flex-col border bg-card p-6")}>
-                      <Quote className="size-6" style={{ color: "var(--sf-brand-text-on-surface)" }} aria-hidden="true" />
+                    <figure key={entry.id} className={cn(radius(theme.radius), "flex flex-col border bg-card p-6 shadow-xs")}>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-0.5 text-amber-400" aria-hidden="true">
+                          {[0, 1, 2, 3, 4].map((star) => (
+                            <Star key={star} className="size-3.5 fill-current" />
+                          ))}
+                        </div>
+                        <Quote className="size-5 opacity-40" style={{ color: "var(--sf-brand-text-on-surface)" }} aria-hidden="true" />
+                      </div>
                       <blockquote dir="auto" className="mt-3 flex-1 text-base leading-7">
                         “{blockText(entry, "quote")}”
                       </blockquote>
                       {name || role ? (
-                        <figcaption className="mt-5 text-sm">
-                          {name ? <strong dir="auto" className="block font-semibold">{name}</strong> : null}
-                          {role ? <span dir="auto" className="text-muted-foreground">{role}</span> : null}
+                        <figcaption className="mt-5 flex items-center justify-between gap-2 border-t pt-3 text-sm">
+                          <div>
+                            {name ? <strong dir="auto" className="block font-semibold">{name}</strong> : null}
+                            {role ? <span dir="auto" className="text-xs text-muted-foreground">{role}</span> : null}
+                          </div>
+                          <BadgeCheck className="size-4 shrink-0 text-emerald-500" aria-hidden="true" />
                         </figcaption>
                       ) : null}
                     </figure>
@@ -330,10 +392,32 @@ export function StorefrontRenderer({
         );
       }
 
-      case "cod-checkout":
+      case "cod-checkout": {
+        const showBundles = section.settings.showBundles !== false;
+        const showScarcity = section.settings.showScarcity !== false;
+        const scarcityText =
+          textSetting(section, "scarcityText") ||
+          ui(
+            "عرض اليوم: تبقّت 7 قطع فقط بالسعر الترويجي",
+            "Offre du jour : plus que 7 pièces à ce prix",
+            "Today's deal: only 7 left at offer price",
+          );
+        const ctaMotion = textSetting(section, "ctaMotion") || "shimmer";
+        const ctaMotionClass =
+          ctaMotion === "pulse"
+            ? "sf-cta-pulse"
+            : ctaMotion === "none"
+              ? ""
+              : "sf-cta-shimmer";
+        const unitPrice = leadProduct?.price ?? 4500;
+        const sampleHomeFee =
+          theme.builder.shippingRules.find((r) => r.deliveryMode === "home")?.feeDzd ?? 600;
+        const sampleDeskFee =
+          theme.builder.shippingRules.find((r) => r.deliveryMode === "desk")?.feeDzd ?? 400;
+
         return (
           <section key={section.id} {...props} id="storefront-checkout" className={cn(props.className, space, "scroll-mt-20")}>
-            <Container>
+            <Container className={isLandingMode ? "max-w-3xl" : undefined}>
               <SectionHeading
                 title={t("storefront.view.completeOrder")}
                 embedded={isEmbeddedPreview}
@@ -347,11 +431,124 @@ export function StorefrontRenderer({
                 }
               />
               {renderCheckout ?? (
-                <p className="text-sm text-muted-foreground">{t("storefront.view.completeOrderHint")}</p>
+                <div
+                  className={cn(
+                    radius(theme.radius),
+                    "space-y-5 border-2 bg-card p-5 shadow-md @min-[40rem]:p-7",
+                  )}
+                  style={{ borderColor: "color-mix(in srgb, var(--primary) 30%, var(--border))" }}
+                >
+                  {showScarcity ? (
+                    <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs font-semibold">
+                      <Flame className="sf-urgency-dot size-4 shrink-0 text-amber-500" aria-hidden="true" />
+                      <span dir="auto">{scarcityText}</span>
+                    </div>
+                  ) : null}
+
+                  {showBundles ? (
+                    <div className="grid gap-2.5 @min-[40rem]:grid-cols-3">
+                      {[
+                        { qty: 1, title: ui("قطعة واحدة", "1 Pièce", "1 Piece"), price: unitPrice, badge: null, active: false },
+                        { qty: 2, title: ui("قطعتان · وفر 15%", "2 Pièces · -15%", "2 Pieces · Save 15%"), price: Math.round(unitPrice * 1.7), badge: ui("الأكثر طلبًا", "Populaire", "Most popular"), active: true },
+                        { qty: 3, title: ui("3 قطع · توصيل مجاني", "3 Pièces · Livraison offerte", "3 Pieces · Free shipping"), price: Math.round(unitPrice * 2.4), badge: ui("أفضل قيمة", "Meilleur choix", "Best value"), active: false },
+                      ].map((tier) => (
+                        <div
+                          key={tier.qty}
+                          className={cn(radius(theme.radius), "relative border p-3.5")}
+                          style={
+                            tier.active
+                              ? {
+                                  borderColor: "var(--primary)",
+                                  background: "color-mix(in srgb, var(--primary) 8%, var(--card))",
+                                  boxShadow: "0 0 0 1px var(--primary)",
+                                }
+                              : undefined
+                          }
+                        >
+                          {tier.badge ? (
+                            <span
+                              className="absolute -top-2.5 end-3 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                              style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
+                            >
+                              {tier.badge}
+                            </span>
+                          ) : null}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold">{tier.title}</span>
+                            <span
+                              className="flex size-4 items-center justify-center rounded-full border"
+                              style={
+                                tier.active
+                                  ? { background: "var(--primary)", borderColor: "var(--primary)", color: "var(--primary-foreground)" }
+                                  : undefined
+                              }
+                            >
+                              {tier.active ? <Check className="size-2.5" aria-hidden="true" /> : null}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-sm font-bold tabular-nums">
+                            {formatDZD(tier.price, locale)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  <div className="grid gap-3 @min-[40rem]:grid-cols-2">
+                    <div className={cn(radius(theme.radius), "border bg-background px-3.5 py-2.5 text-xs text-muted-foreground")}>
+                      {t("storefront.view.fullName")}
+                    </div>
+                    <div dir="ltr" className={cn(radius(theme.radius), "border bg-background px-3.5 py-2.5 text-xs text-muted-foreground")}>
+                      05 55 12 34 56
+                    </div>
+                    <div className={cn(radius(theme.radius), "border bg-background px-3.5 py-2.5 text-xs text-muted-foreground")}>
+                      {t("storefront.view.wilaya")} · 16 {ui("الجزائر", "Alger", "Algiers")}
+                    </div>
+                    <div className={cn(radius(theme.radius), "border bg-background px-3.5 py-2.5 text-xs text-muted-foreground")}>
+                      {t("storefront.view.commune")}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div
+                      className={cn(radius(theme.radius), "flex items-center justify-between gap-2 border p-3 text-xs font-semibold")}
+                      style={{
+                        borderColor: "var(--primary)",
+                        background: "color-mix(in srgb, var(--primary) 8%, var(--card))",
+                      }}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <Home className="size-4" aria-hidden="true" />
+                        {t("storefront.view.deliveryHome")}
+                      </span>
+                      <span className="tabular-nums">{formatDZD(sampleHomeFee, locale)}</span>
+                    </div>
+                    <div className={cn(radius(theme.radius), "flex items-center justify-between gap-2 border p-3 text-xs font-medium text-muted-foreground")}>
+                      <span className="flex items-center gap-1.5">
+                        <Store className="size-4" aria-hidden="true" />
+                        {t("storefront.view.deliveryDesk")}
+                      </span>
+                      <span className="tabular-nums">{formatDZD(sampleDeskFee, locale)}</span>
+                    </div>
+                  </div>
+
+                  <div
+                    className={cn(
+                      radius(theme.radius),
+                      ctaMotionClass,
+                      "flex min-h-12 w-full items-center justify-center gap-2 px-5 py-3 text-sm font-bold shadow-md",
+                    )}
+                    style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
+                  >
+                    <Truck className="size-4" aria-hidden="true" />
+                    <span>{t("storefront.view.confirmOrder")}</span>
+                  </div>
+                </div>
               )}
             </Container>
           </section>
         );
+      }
 
       case "support": {
         const authoredSupport = hasContact(theme.builder.contact) ? (
@@ -396,6 +593,23 @@ export function StorefrontRenderer({
           the seller authoring surface. */}
       {renderReviews ? <Container className={space}>{renderReviews}</Container> : null}
       {footerSections.map(renderSection)}
+      {stickyMobileCta && leadProduct ? (
+        <div
+          className="sticky bottom-0 z-20 flex items-center justify-between gap-3 border-t px-4 py-3 backdrop-blur-md @min-[40rem]:hidden"
+          style={{ background: "color-mix(in srgb, var(--background) 92%, transparent)" }}
+        >
+          <div className="min-w-0">
+            <p className="truncate text-xs font-medium text-muted-foreground">{leadProduct.name}</p>
+            <p className="text-sm font-bold tabular-nums">{formatDZD(leadProduct.price, locale)}</p>
+          </div>
+          <span
+            className={cn(radius(theme.radius), "sf-cta-shimmer shrink-0 px-4 py-2 text-xs font-bold shadow-sm")}
+            style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
+          >
+            {t("storefront.studio.orderNow")}
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }

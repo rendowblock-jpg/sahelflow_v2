@@ -266,21 +266,28 @@ export function EmptyStudioSection({
   );
 }
 
-/** The store header: monogram and name, section links, header actions. */
+/** The store header: logo or monogram, name, section links, optional quick CTA & header actions. */
 export function StorefrontHeader({
   inspectProps,
   theme,
   storeName,
   sticky,
   actions,
+  logoUrl,
+  showCta = true,
+  ctaLabel,
 }: {
   inspectProps: InspectProps;
   theme: StorefrontTheme;
   storeName: string;
   sticky: boolean;
   actions?: ReactNode;
+  logoUrl?: string;
+  showCta?: boolean;
+  ctaLabel?: string;
 }) {
   const { t } = useStorefrontI18n();
+  const hasLogo = Boolean(logoUrl && (/^https:\/\//i.test(logoUrl) || logoUrl.startsWith("/uploads/")));
   return (
     <header
       {...inspectProps}
@@ -289,13 +296,22 @@ export function StorefrontHeader({
     >
       <Container className="flex h-16 items-center justify-between gap-4">
         <a href="#" className="flex min-h-11 min-w-0 items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className={cn(radius(theme.radius), "flex size-9 shrink-0 items-center justify-center text-sm font-bold")}
-            style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
-          >
-            {storeName.trim().charAt(0).toUpperCase()}
-          </span>
+          {hasLogo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- seller-authored store logo
+            <img
+              src={logoUrl}
+              alt={storeName}
+              className={cn(radius(theme.radius), "size-9 shrink-0 object-cover ring-1 ring-border/60")}
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className={cn(radius(theme.radius), "flex size-9 shrink-0 items-center justify-center text-sm font-bold")}
+              style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
+            >
+              {storeName.trim().charAt(0).toUpperCase()}
+            </span>
+          )}
           <b
             dir="auto"
             className={cn(
@@ -306,13 +322,25 @@ export function StorefrontHeader({
             {storeName}
           </b>
         </a>
-        <nav className="flex items-center gap-1 text-sm font-medium">
+        <nav className="flex items-center gap-1.5 text-sm font-medium">
           <a href="#storefront-catalog" className="hidden min-h-11 items-center rounded-full px-3 py-2 text-muted-foreground hover:text-foreground @min-[40rem]:inline-flex">
             {t("storefront.view.navProducts")}
           </a>
           {hasContact(theme.builder.contact) ? (
             <a href="#storefront-contact" className="hidden min-h-11 items-center rounded-full px-3 py-2 text-muted-foreground hover:text-foreground @min-[40rem]:inline-flex">
               {t("storefront.view.navContact")}
+            </a>
+          ) : null}
+          {showCta ? (
+            <a
+              href="#storefront-checkout"
+              className={cn(
+                radius(theme.radius),
+                "hidden min-h-9 items-center px-3.5 py-1.5 text-xs font-semibold shadow-xs transition-transform hover:-translate-y-px @min-[40rem]:inline-flex",
+              )}
+              style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
+            >
+              {ctaLabel || t("storefront.studio.orderNow")}
             </a>
           ) : null}
           {actions}
@@ -326,9 +354,11 @@ export function StorefrontHeader({
 export function StorefrontTrustStrip({
   inspectProps,
   theme,
+  styleVariant = "strip",
 }: {
   inspectProps: InspectProps;
   theme: StorefrontTheme;
+  styleVariant?: string;
 }) {
   const { t } = useStorefrontI18n();
   const badges = [
@@ -338,6 +368,62 @@ export function StorefrontTrustStrip({
     theme.trust.showSupportBadge && { icon: <Headphones />, label: t("storefront.studio.sellerSupport") },
   ].filter(Boolean) as Array<{ icon: ReactNode; label: string }>;
   if (badges.length === 0) return null;
+
+  if (styleVariant === "pills") {
+    return (
+      <section {...inspectProps} className={cn(inspectProps.className, "py-4")}>
+        <Container>
+          <ul className="flex flex-wrap items-center justify-center gap-2.5">
+            {badges.map((badge) => (
+              <li
+                key={badge.label}
+                className="inline-flex items-center gap-2 rounded-full border bg-card px-4 py-2 text-xs font-semibold shadow-xs"
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full [&_svg]:size-3.5"
+                  style={{ color: "var(--sf-brand-text-on-surface)" }}
+                >
+                  {badge.icon}
+                </span>
+                <span>{badge.label}</span>
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+    );
+  }
+
+  if (styleVariant === "cards") {
+    return (
+      <section {...inspectProps} className={cn(inspectProps.className, "py-5")}>
+        <Container>
+          <ul className="grid grid-cols-2 gap-3 @min-[40rem]:grid-cols-4">
+            {badges.map((badge) => (
+              <li
+                key={badge.label}
+                className={cn(
+                  radius(theme.radius),
+                  "flex flex-col items-center gap-2.5 border bg-card p-4 text-center shadow-xs",
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full [&_svg]:size-5"
+                  style={{ background: "var(--accent)", color: "var(--sf-brand-text-on-surface)" }}
+                >
+                  {badge.icon}
+                </span>
+                <span className="text-xs font-semibold leading-5">{badge.label}</span>
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+    );
+  }
+
   return (
     <section {...inspectProps} className={cn(inspectProps.className, "py-4")}>
       <Container>

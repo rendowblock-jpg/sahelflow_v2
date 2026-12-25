@@ -3,7 +3,7 @@
 import { ReauthFailureMessage } from "@/components/auth/reauth-failure-message";
 import { reauthenticateWithPin, type ReauthFailure } from "@/lib/auth/reauthenticate-client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { KeyRound, MonitorSmartphone, RefreshCw, ShieldCheck } from "lucide-react";
+import { ChevronDown, ChevronUp, KeyRound, LogOut, MonitorSmartphone, RefreshCw, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,9 +47,27 @@ type AuthorityResponse = {
 };
 
 type ApiError = { error?: string; code?: string };
+type SecuritySession = AuthorityResponse["authority"]["sessions"][number];
+
+const ACTIVE_PAGE_SIZE = 5;
+const HISTORY_PAGE_SIZE = 8;
 
 function shortId(value: string): string {
   return value.length <= 12 ? value : `…${value.slice(-12)}`;
+}
+
+function isSessionRevokedOrStale(session: SecuritySession): boolean {
+  return (
+    session.controlRevokedAt !== null ||
+    session.databaseState === "revoked" ||
+    session.databaseState === "missing"
+  );
+}
+
+function sessionTimestamp(session: SecuritySession): number {
+  const raw = session.databaseLastSeenAt ?? session.databaseIssuedAt ?? session.boundAt;
+  const parsed = Date.parse(raw);
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 export function SecurityAuthorityPanel() {
@@ -60,9 +78,15 @@ export function SecurityAuthorityPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busySessionId, setBusySessionId] = useState<string | null>(null);
-  const [reauthSessionId, setReauthSessionId] = useState<string | null>(null);
+  const [revokingAll, setRevokingAll] = useState(false);
+  const [reauthAction, setReauthAction] = useState<
+    { kind: "single"; sessionId: string } | { kind: "all"; sessionIds: string[] } | null
+  >(null);
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState<ReauthFailure | null>(null);
+  const [activeLimit, setActiveLimit] = useState(ACTIVE_PAGE_SIZE);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyLimit, setHistoryLimit] = useState(HISTORY_PAGE_SIZE);
 
   const dateFormatter = useMemo(
     () =>
@@ -123,6 +147,29 @@ export function SecurityAuthorityPanel() {
     };
   }, [t, requestAuthority]);
 
+  const { activeSessions, otherActiveSessions, pastSessions } = useMemo(() => {
+    const all = authority?.sessions ?? [];
+    const active: SecuritySession[] = [];
+    const past: SecuritySession[] = [];
+    for (const session of all) {
+      if (session.current || !isSessionRevokedOrStale(session)) {
+        active.push(session);
+      } else {
+        past.push(session);
+      }
+    }
+    active.sort((a, b) => {
+      if (a.current !== b.current) return a.current ? -1 : 1;
+      return sessionTimestamp(b) - sessionTimestamp(a);
+    });
+    past.sort((a, b) => sessionTimestamp(b) - sessionTimestamp(a));
+    return {
+      activeSessions: active,
+      otherActiveSessions: active.filter((session) => !session.current),
+      pastSessions: past,
+    };
+  }, [authority]);
+
   const revokeSession = useCallback(
     async (sessionId: string, proofAlreadyRefreshed = false) => {
       setBusySessionId(sessionId);
@@ -138,13 +185,13 @@ export function SecurityAuthorityPanel() {
           body.code === "REAUTHENTICATION_REQUIRED" &&
           !proofAlreadyRefreshed
         ) {
-          setReauthSessionId(sessionId);
+          setReauthAction({ kind: "single", sessionId });
           setPin("");
           setPinError(null);
           return;
         }
         if (!response.ok) throw new Error(body.error ?? t("settings.security.revokeError"));
-        setReauthSessionId(null);
+        setReauthAction(null);
         setPin("");
         await loadAuthority();
       } catch (caught) {
@@ -156,9 +203,49 @@ export function SecurityAuthorityPanel() {
     [t, loadAuthority],
   );
 
+  const revokeAllOtherSessions = useCallback(
+    async (sessionIds: string[], proofAlreadyRefreshed = false) => {
+      if (sessionIds.length === 0) return;
+      setRevokingAll(true);
+      setError(null);
+      try {
+        for (let index = 0; index < sessionIds.length; index += 1) {
+          const id = sessionIds[index]!;
+          const response = await fetch(
+            `/api/auth/sessions/${encodeURIComponent(id)}/revoke`,
+            { method: "POST" },
+          );
+          const body = (await response.json().catch(() => ({}))) as ApiError;
+          if (
+            response.status === 403 &&
+            body.code === "REAUTHENTICATION_REQUIRED" &&
+            !proofAlreadyRefreshed
+          ) {
+            setReauthAction({ kind: "all", sessionIds: sessionIds.slice(index) });
+            setPin("");
+            setPinError(null);
+            return;
+          }
+          if (!response.ok) {
+            throw new Error(body.error ?? t("settings.security.revokeError"));
+          }
+        }
+        setReauthAction(null);
+        setPin("");
+        await loadAuthority();
+      } catch (caught) {
+        setError(caught instanceof Error ? localizeServerMessage(caught.message) : t("settings.security.revokeError"));
+      } finally {
+        setRevokingAll(false);
+      }
+    },
+    [t, loadAuthority],
+  );
+
   const verifyPinAndRevoke = useCallback(async () => {
-    if (!reauthSessionId || !pin.trim()) return;
-    setBusySessionId(reauthSessionId);
+    if (!reauthAction || !pin.trim()) return;
+    if (reauthAction.kind === "single") setBusySessionId(reauthAction.sessionId);
+    else setRevokingAll(true);
     setPinError(null);
     try {
       const result = await reauthenticateWithPin(pin);
@@ -166,16 +253,24 @@ export function SecurityAuthorityPanel() {
         setPinError(result);
         return;
       }
-      const target = reauthSessionId;
-      setReauthSessionId(null);
+      const pending = reauthAction;
+      setReauthAction(null);
       setPin("");
-      await revokeSession(target, true);
+      if (pending.kind === "single") {
+        await revokeSession(pending.sessionId, true);
+      } else {
+        await revokeAllOtherSessions(pending.sessionIds, true);
+      }
     } catch {
       setPinError({ kind: "unavailable" });
     } finally {
       setBusySessionId(null);
+      setRevokingAll(false);
     }
-  }, [pin, reauthSessionId, revokeSession]);
+  }, [pin, reauthAction, revokeAllOtherSessions, revokeSession]);
+
+  const visibleActive = activeSessions.slice(0, activeLimit);
+  const visiblePast = pastSessions.slice(0, historyLimit);
 
   return (
     <section className="space-y-5" aria-labelledby="security-authority-title">
@@ -259,65 +354,175 @@ export function SecurityAuthorityPanel() {
             </div>
           </div>
 
-          <div className="rounded-surface border">
-            <div className="border-b px-4 py-3">
-              <h4 className="text-sm font-semibold">{t("settings.security.sessions")}</h4>
+          <div className="overflow-hidden rounded-surface border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+              <div className="flex items-center gap-2">
+                <h4 className="text-sm font-semibold">{t("settings.security.activeSessions")}</h4>
+                <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-primary-ink">
+                  {activeSessions.length}
+                </span>
+              </div>
+              {otherActiveSessions.length > 0 ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={revokingAll || busySessionId !== null}
+                  onClick={() =>
+                    void revokeAllOtherSessions(
+                      otherActiveSessions.map((session) => session.sessionId),
+                    )
+                  }
+                  className="text-destructive hover:text-destructive"
+                >
+                  <LogOut className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  {revokingAll
+                    ? t("settings.security.revokingAll")
+                    : t("settings.security.revokeAllOthers")}
+                </Button>
+              ) : null}
             </div>
-            {authority.sessions.length === 0 ? (
+            {activeSessions.length === 0 ? (
               <p className="p-4 text-sm text-muted-foreground">{t("settings.security.noSessions")}</p>
             ) : (
-              <ul className="divide-y">
-                {authority.sessions.map((session) => {
-                  const revoked =
-                    session.controlRevokedAt !== null ||
-                    session.databaseState === "revoked";
-                  const status =
-                    session.databaseState === "missing"
-                      ? t("settings.security.missing")
-                      : revoked
-                        ? t("settings.security.revoked")
-                        : t("settings.security.active");
-                  return (
-                    <li key={session.sessionId} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <>
+                <ul className="divide-y">
+                  {visibleActive.map((session) => (
+                    <li
+                      key={session.sessionId}
+                      className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                    >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          {/* Sessions are told apart by their dates; the raw
-                              id stays available on hover for support. */}
-                          <span className="text-sm font-medium" title={shortId(session.sessionId)}>
-                            {t("settings.security.otherSession")}
+                          <span
+                            className="text-sm font-medium"
+                            title={shortId(session.sessionId)}
+                          >
+                            {session.current
+                              ? t("settings.security.currentSessionLabel")
+                              : t("settings.security.otherSession")}
                           </span>
                           {session.current ? (
                             <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary-ink">
                               {t("settings.security.current")}
                             </span>
                           ) : null}
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                            {status}
+                          <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-medium text-success-ink">
+                            {t("settings.security.active")}
                           </span>
                         </div>
-                        <p className="mt-2 text-xs text-muted-foreground">
+                        <p className="mt-1.5 text-xs text-muted-foreground">
                           {t("settings.security.bound")}: {formatDate(session.databaseIssuedAt ?? session.boundAt)} · {t("settings.security.lastSeen")}: {formatDate(session.databaseLastSeenAt)}
                         </p>
                       </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={session.current || revoked || busySessionId === session.sessionId}
-                        onClick={() => void revokeSession(session.sessionId)}
-                      >
-                        {t("settings.security.revoke")}
-                      </Button>
+                      {!session.current ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={revokingAll || busySessionId === session.sessionId}
+                          onClick={() => void revokeSession(session.sessionId)}
+                        >
+                          {t("settings.security.revoke")}
+                        </Button>
+                      ) : null}
                     </li>
-                  );
-                })}
-              </ul>
+                  ))}
+                </ul>
+                {activeSessions.length === 1 ? (
+                  <p className="border-t bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
+                    {t("settings.security.noOtherActive")}
+                  </p>
+                ) : null}
+                {activeSessions.length > activeLimit ? (
+                  <div className="border-t px-4 py-2.5 text-center">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setActiveLimit((current) => current + ACTIVE_PAGE_SIZE)}
+                    >
+                      {t("settings.security.showMore")} ({activeSessions.length - activeLimit})
+                    </Button>
+                  </div>
+                ) : null}
+              </>
             )}
+
+            {pastSessions.length > 0 ? (
+              <div className="border-t bg-muted/15">
+                <button
+                  type="button"
+                  aria-expanded={historyOpen}
+                  onClick={() => setHistoryOpen((open) => !open)}
+                  className="flex w-full items-center justify-between gap-2 px-4 py-3 text-start text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+                >
+                  <span className="flex items-center gap-2">
+                    <span>{t("settings.security.historyTitle")}</span>
+                    <span className="rounded-full bg-muted px-2 py-0.5 tabular-nums text-muted-foreground">
+                      {pastSessions.length}
+                    </span>
+                  </span>
+                  {historyOpen ? (
+                    <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+                {historyOpen ? (
+                  <>
+                    <ul className="divide-y border-t">
+                      {visiblePast.map((session) => {
+                        const status =
+                          session.databaseState === "missing"
+                            ? t("settings.security.missing")
+                            : t("settings.security.revoked");
+                        return (
+                          <li
+                            key={session.sessionId}
+                            className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs text-muted-foreground"
+                          >
+                            <div className="min-w-0">
+                              <span
+                                className="font-medium text-foreground/80"
+                                title={shortId(session.sessionId)}
+                              >
+                                {t("settings.security.otherSession")}
+                              </span>
+                              <span className="mx-1.5">·</span>
+                              <span>
+                                {formatDate(session.databaseIssuedAt ?? session.boundAt)}
+                              </span>
+                            </div>
+                            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                              {status}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {pastSessions.length > historyLimit ? (
+                      <div className="border-t px-4 py-2 text-center">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 text-xs"
+                          onClick={() => setHistoryLimit((current) => current + HISTORY_PAGE_SIZE)}
+                        >
+                          {t("settings.security.showMore")} ({pastSessions.length - historyLimit})
+                        </Button>
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </>
       ) : null}
 
-      {reauthSessionId ? (
+      {reauthAction ? (
         <div className="rounded-surface border p-4" role="dialog" aria-modal="false" aria-labelledby="session-reauth-title">
           <div className="flex items-center gap-2">
             <KeyRound className="h-4 w-4" aria-hidden="true" />
@@ -345,7 +550,7 @@ export function SecurityAuthorityPanel() {
             <Button
               type="button"
               onClick={() => void verifyPinAndRevoke()}
-              disabled={!pin.trim() || busySessionId !== null}
+              disabled={!pin.trim() || busySessionId !== null || revokingAll}
             >
               {t("settings.security.confirm")}
             </Button>
@@ -353,7 +558,7 @@ export function SecurityAuthorityPanel() {
               type="button"
               variant="ghost"
               onClick={() => {
-                setReauthSessionId(null);
+                setReauthAction(null);
                 setPin("");
                 setPinError(null);
               }}

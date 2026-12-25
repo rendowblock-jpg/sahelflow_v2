@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "request": "Internal.58 FD-088 customer launch publication",
+  "sourcePolicy": "exact-protected-main",
+  "version": "1.0.0-internal.58",
+  "windowsMsiVersion": "1.0.0.58",
+  "channel": "internal",
+  "releaseMode": "customer-online",
+  "ownedHostSuffix": "sahelflow.com",
+  "authorityDecision": "FD-088",
+  "licenseServiceUrl": "https://license.sahelflow.com|https://activate.sahelflow.com",
+  "certification": {
+    "productSha": "a716e5e26def15df8f4f4fe63a83cd8208d45027",
+    "phase5RunId": 51685321721,
+    "phase67RunId": 51685321665,
+    "ciRunId": 51685321816
+  },
+  "reason": "Signed customer launch successor 1.0.0-internal.58 / MSI 1.0.0.58 under FD-088 (mode customer-online, owned host sahelflow.com): Store Studio V3 overhaul with direct-manipulation floating canvas toolbar, zoom/mode bar, collapsible inspector, direct StudioImagePicker (upload + product picker), live interactive COD checkout preview (quantity bundle tiers, stock scarcity indicator, Home vs Stop-Desk delivery cards, shimmer/pulse CTA motion, sticky mobile order bar), live announcement urgency countdown, custom store logo & hero banner support, live landing-vs-store mode transformation, and 9 curated brand palettes; split-screen Visual COD Landing Page Studio with drag-and-drop multi-upload, live image-spacing slider, and real-time 390px mobile funnel preview; branded YouCan-grade public COD landing pages and storefront checkout with clickable Home/Stop-Desk cards, tactile variant pills, sticky mobile CTA, WhatsApp quick-order, and celebratory order confirmation; Settings Security Sessions overhaul with pinned current session, bulk revoke-all-others, and collapsed paginated history; plus .57 UI fixes for Confirmation Queue layout & density toggle removal, Orders KPI pairing, Topbar owner identity (removing duplicate store name), and single active AI provider status."
+}
