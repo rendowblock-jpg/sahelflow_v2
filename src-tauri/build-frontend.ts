@@ -138,6 +138,16 @@ if (existsSync(publicDir)) {
   ok("Copied public → standalone");
 }
 
+// Copy control-plane storefront edge assets (fonts, template CSS, 69-wilaya communes, JS)
+// so Store Studio renders pixel-for-pixel production storefronts 100% offline.
+const storefrontAssetsDir = resolve(ROOT, "control-plane", "storefront", "public", "_sf");
+if (existsSync(storefrontAssetsDir)) {
+  const standaloneSfDir = resolve(standaloneDir, "public", "_sf");
+  mkdirSync(resolve(standaloneDir, "public"), { recursive: true });
+  cpSync(storefrontAssetsDir, standaloneSfDir, { recursive: true });
+  ok("Copied storefront _sf assets → standalone/public/_sf");
+}
+
 // Copy src/lib/i18n/locales → .next/standalone/src/lib/i18n/locales.
 //
 // i18n-server.ts resolves the seller dictionaries at runtime via

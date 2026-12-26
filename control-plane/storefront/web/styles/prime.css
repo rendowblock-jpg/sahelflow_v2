@@ -22,6 +22,7 @@ body[data-voice=prime] ::selection{background:var(--primary);color:var(--primary
 
 /* ---- chrome: a quiet bar over the stage ---- */
 body[data-voice=prime] .sf-head{position:absolute;inset-inline:0;background:transparent;border-block-end:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-voice=prime] .sf-ann+.sf-head{top:auto}
 body[data-voice=prime] .sf-mono{display:none}
 body[data-voice=prime] .sf-brand b{font-size:14px;font-weight:500;letter-spacing:.34em;text-transform:uppercase}
 body[data-voice=prime] .sf-lang{background:none;padding:0}

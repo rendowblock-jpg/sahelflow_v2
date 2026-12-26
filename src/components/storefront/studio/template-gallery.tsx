@@ -10,61 +10,109 @@ const TEMPLATES: readonly {
   id: StorefrontTemplateId;
   nameKey: string;
   roleKey: string;
+  group: "signature" | "classic";
+  badgeAr: string;
+  badgeFr: string;
+  badgeEn: string;
 }[] = [
   {
     id: "noir",
     nameKey: "storefront.studio.template.noir",
     roleKey: "storefront.studio.template.noirRole",
+    group: "signature",
+    badgeAr: "فخامة وعطور",
+    badgeFr: "Luxe & Parfum",
+    badgeEn: "Luxury",
   },
   {
     id: "lumen",
     nameKey: "storefront.studio.template.lumen",
     roleKey: "storefront.studio.template.lumenRole",
+    group: "signature",
+    badgeAr: "إلكترونيات",
+    badgeFr: "Tech & Gadgets",
+    badgeEn: "Tech",
   },
   {
     id: "atelier",
     nameKey: "storefront.studio.template.atelier",
     roleKey: "storefront.studio.template.atelierRole",
+    group: "signature",
+    badgeAr: "حرفي وموضة",
+    badgeFr: "Mode & Artisanat",
+    badgeEn: "Editorial",
   },
   {
     id: "pulse",
     nameKey: "storefront.studio.template.pulse",
     roleKey: "storefront.studio.template.pulseRole",
+    group: "signature",
+    badgeAr: "تخفيضات COD",
+    badgeFr: "Drop COD",
+    badgeEn: "High-COD",
   },
   {
     id: "bloom",
     nameKey: "storefront.studio.template.bloom",
     roleKey: "storefront.studio.template.bloomRole",
+    group: "signature",
+    badgeAr: "تجميل وعناية",
+    badgeFr: "Beauté & Soin",
+    badgeEn: "Beauty",
   },
   {
     id: "atlas",
     nameKey: "storefront.studio.template.atlas",
     roleKey: "storefront.studio.template.atlasRole",
+    group: "classic",
+    badgeAr: "متجر متعدد",
+    badgeFr: "Multi-produits",
+    badgeEn: "Store",
   },
   {
     id: "sahara",
     nameKey: "storefront.studio.template.sahara",
     roleKey: "storefront.studio.template.saharaRole",
+    group: "classic",
+    badgeAr: "صفحة هبوط",
+    badgeFr: "Landing COD",
+    badgeEn: "Landing",
   },
   {
     id: "oasis",
     nameKey: "storefront.studio.template.oasis",
     roleKey: "storefront.studio.template.oasisRole",
+    group: "classic",
+    badgeAr: "ناعم وحديث",
+    badgeFr: "Doux & moderne",
+    badgeEn: "Modern",
   },
   {
     id: "prime",
     nameKey: "storefront.studio.template.prime",
     roleKey: "storefront.studio.template.primeRole",
+    group: "classic",
+    badgeAr: "منتج رائد",
+    badgeFr: "Produit phare",
+    badgeEn: "Flagship",
   },
   {
     id: "souk",
     nameKey: "storefront.studio.template.souk",
     roleKey: "storefront.studio.template.soukRole",
+    group: "classic",
+    badgeAr: "كتالوج سوق",
+    badgeFr: "Catalogue Souk",
+    badgeEn: "Catalog",
   },
   {
     id: "reel",
     nameKey: "storefront.studio.template.reel",
     roleKey: "storefront.studio.template.reelRole",
+    group: "classic",
+    badgeAr: "بصري جريء",
+    badgeFr: "Visuel fort",
+    badgeEn: "Visual",
   },
 ] as const;
 
@@ -206,49 +254,87 @@ export function TemplateGallery({
   value: StorefrontTemplateId;
   onChange: (value: StorefrontTemplateId) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const lang = locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en";
+  const signature = TEMPLATES.filter((item) => item.group === "signature");
+  const classic = TEMPLATES.filter((item) => item.group === "classic");
 
-  return (
-    <div className="space-y-2.5">
-      {TEMPLATES.map(({ id, nameKey, roleKey }) => {
-        const selected = value === id;
-        return (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={selected}
-            data-storefront-template-card={id}
-            onClick={() => onChange(id)}
-            className={cn(
-              "group w-full rounded-surface border p-2.5 text-start outline-none transition-[border-color,background-color,box-shadow,transform]",
-              "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-              selected
-                ? "border-primary/45 bg-primary-subtle shadow-sm"
-                : "border-border/80 bg-card hover:-translate-y-px hover:border-primary/25 hover:bg-muted/30",
-            )}
-          >
-            <TemplatePreview id={id} />
-            <span className="mt-2.5 flex items-start gap-2">
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">{t(nameKey)}</span>
-                <span className="mt-0.5 block text-caption leading-4 text-muted-foreground">
-                  {t(roleKey)}
+  const renderGroup = (
+    heading: string,
+    items: readonly (typeof TEMPLATES)[number][],
+  ) => (
+    <div className="space-y-2">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {heading}
+      </p>
+      <div className="space-y-2">
+        {items.map(({ id, nameKey, roleKey, badgeAr, badgeFr, badgeEn }) => {
+          const selected = value === id;
+          const badge = lang === "ar" ? badgeAr : lang === "fr" ? badgeFr : badgeEn;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={selected}
+              data-storefront-template-card={id}
+              onClick={() => onChange(id)}
+              className={cn(
+                "group w-full rounded-surface border p-2.5 text-start outline-none transition-[border-color,background-color,box-shadow,transform]",
+                "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                selected
+                  ? "border-primary/45 bg-primary-subtle shadow-sm"
+                  : "border-border/80 bg-card hover:-translate-y-px hover:border-primary/25 hover:bg-muted/30",
+              )}
+            >
+              <TemplatePreview id={id} />
+              <span className="mt-2.5 flex items-start gap-2">
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="truncate text-sm font-semibold">{t(nameKey)}</span>
+                    <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                      {badge}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block text-caption leading-4 text-muted-foreground">
+                    {t(roleKey)}
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                    selected
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border text-transparent group-hover:border-primary/35",
+                  )}
+                >
+                  <Check className="size-3" />
                 </span>
               </span>
-              <span
-                className={cn(
-                  "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors",
-                  selected
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border text-transparent group-hover:border-primary/35",
-                )}
-              >
-                <Check className="size-3" />
-              </span>
-            </span>
-          </button>
-        );
-      })}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-5">
+      {renderGroup(
+        lang === "ar"
+          ? "الأنماط الفاخرة (متجر + صفحة هبوط)"
+          : lang === "fr"
+            ? "Styles Signature (Landing & Boutique)"
+            : "Signature Styles (Landing & Store)",
+        signature,
+      )}
+      {renderGroup(
+        lang === "ar"
+          ? "قوالب الكتالوج الكلاسيكية"
+          : lang === "fr"
+            ? "Modèles Catalogue & Classiques"
+            : "Classic & Catalog Templates",
+        classic,
+      )}
     </div>
   );
 }

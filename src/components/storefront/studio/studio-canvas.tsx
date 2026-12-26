@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
   Copy,
   Eye,
   EyeOff,
+  Loader2,
   Lock,
   Maximize2,
   Minimize2,
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/hooks/use-i18n";
 import { isStorefrontStyleId, type StorefrontPageMode } from "@/lib/storefront/presentation-types";
+import type { StudioPreviewPageKind } from "@/lib/storefront/preview-renderer";
 import {
   STOREFRONT_SECTION_TYPES,
   type StorefrontSection,
@@ -43,12 +45,21 @@ const DEVICE_WIDTH: Record<StorefrontStudioDevice, number> = {
   tablet: 768,
   mobile: 390,
 };
-const GUTTER = 40;
+const DEVICE_MIN_HEIGHT: Record<StorefrontStudioDevice, number> = {
+  desktop: 760,
+  tablet: 820,
+  mobile: 740,
+};
+const GUTTER = 36;
+
+export type PreviewLocale = "ar" | "fr" | "en";
 
 /**
- * The live page, at the device's true width and scaled to fit, so a desktop
- * layout is judged as a desktop layout (not a squeezed one). Clicking any
- * section selects it and exposes direct canvas manipulation controls.
+ * Unified Store Studio Canvas:
+ * Renders the EXACT production Cloudflare Worker storefront engine inside a
+ * true isolated <iframe> (via POST /api/storefront/preview) with bidirectional
+ * window.postMessage inspection, hover outlines, product navigation, and
+ * double-click inline text editing — matching Shopify Online Store 2.0.
  */
 export function StudioCanvas({
   draft,
@@ -56,6 +67,12 @@ export function StudioCanvas({
   device,
   selectedSectionId = null,
   revealSectionId = null,
+  previewPage = "home",
+  previewProductId = null,
+  previewLegalKind = null,
+  previewLocale,
+  landingImages,
+  landingImageGap,
   onInspectSection,
   onMoveSection,
   onDuplicateSection,
@@ -63,6 +80,11 @@ export function StudioCanvas({
   onDeleteSection,
   onAddSection,
   onModeChange,
+  onPreviewLocaleChange,
+  onNavigateHome,
+  onNavigateProduct,
+  onNavigateLegal,
+  onInlineEdit,
 }: {
   draft: StorefrontStudioDraft;
   products: readonly StorefrontStudioProduct[];
@@ -70,6 +92,12 @@ export function StudioCanvas({
   selectedSectionId?: string | null;
   /** Changes when the selection came from outside the canvas (scroll to it). */
   revealSectionId?: { id: string; nonce: number } | null;
+  previewPage?: StudioPreviewPageKind;
+  previewProductId?: string | null;
+  previewLegalKind?: "terms" | "returns" | "privacy" | null;
+  previewLocale?: PreviewLocale;
+  landingImages?: readonly { url: string; altText?: string | null }[];
+  landingImageGap?: number;
   /** Omit for a read-only preview (sections are not selectable). */
   onInspectSection?: (id: string) => void;
   onMoveSection?: (id: string, direction: -1 | 1) => void;
@@ -78,16 +106,34 @@ export function StudioCanvas({
   onDeleteSection?: (id: string) => void;
   onAddSection?: (type: StorefrontSectionType) => void;
   onModeChange?: (mode: StorefrontPageMode) => void;
+  onPreviewLocaleChange?: (locale: PreviewLocale) => void;
+  onNavigateHome?: () => void;
+  onNavigateProduct?: (productId: string) => void;
+  onNavigateLegal?: (kind: "terms" | "returns" | "privacy") => void;
+  onInlineEdit?: (field: string, value: string) => void;
 }) {
   const { t, dir, locale } = useI18n();
-  const lang = locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en";
+  const lang: PreviewLocale = locale.startsWith("ar")
+    ? "ar"
+    : locale.startsWith("fr")
+      ? "fr"
+      : "en";
+  const activePreviewLocale: PreviewLocale = previewLocale ?? lang;
+
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const pageRef = useRef<HTMLDivElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const lastScrollYRef = useRef<number>(0);
+
   const width = DEVICE_WIDTH[device];
-  const [available, setAvailable] = useState(width);
-  const [height, setHeight] = useState(0);
+  const minHeight = DEVICE_MIN_HEIGHT[device];
+  const [availableWidth, setAvailableWidth] = useState(width);
+  const [availableHeight, setAvailableHeight] = useState(minHeight);
   const [actualSize, setActualSize] = useState(false);
-  const fitScale = Math.min(1, Math.max(0.25, available / width));
+  const [html, setHtml] = useState<string | null>(null);
+  const [rendering, setRendering] = useState(false);
+  const [fallbackMode, setFallbackMode] = useState(false);
+
+  const fitScale = Math.min(1, Math.max(0.28, availableWidth / width));
   const scale = actualSize ? 1 : fitScale;
   const mobile = device === "mobile";
 
@@ -100,45 +146,207 @@ export function StudioCanvas({
   const isStyle = isStorefrontStyleId(draft.theme.template);
   const activeMode: StorefrontPageMode = draft.theme.mode ?? "landing";
 
+  const sectionLabels = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const type of STOREFRONT_SECTION_TYPES) {
+      map[type] = t(SECTION_LABEL_KEYS[type]);
+    }
+    return map;
+  }, [t]);
+
+  // Measure outer canvas pane so desktop/tablet frames scale smoothly and mobile sits 1:1
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
-    const page = pageRef.current;
-    if (!viewport || !page) return;
+    if (!viewport) return;
     const measure = () => {
-      setAvailable(Math.max(0, viewport.clientWidth - GUTTER));
-      setHeight(page.offsetHeight);
+      setAvailableWidth(Math.max(240, viewport.clientWidth - GUTTER));
+      setAvailableHeight(Math.max(540, viewport.clientHeight - (mobile ? 110 : 124)));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(viewport);
-    observer.observe(page);
     return () => observer.disconnect();
-  }, []);
+  }, [mobile]);
+
+  // Fetch true production edge HTML from POST /api/storefront/preview (debounced, zero flicker)
+  const payloadKey = useMemo(
+    () =>
+      JSON.stringify({
+        draft,
+        products: products.map((p) => ({
+          id: p.id,
+          name: p.name,
+          price: p.price,
+          sku: p.sku,
+          stock: p.stock,
+          images: p.images,
+        })),
+        locale: activePreviewLocale,
+        page: previewPage,
+        productId: previewProductId,
+        legalKind: previewLegalKind,
+        landingImages,
+        landingImageGap,
+      }),
+    [
+      activePreviewLocale,
+      draft,
+      landingImageGap,
+      landingImages,
+      previewLegalKind,
+      previewPage,
+      previewProductId,
+      products,
+    ],
+  );
 
   useEffect(() => {
-    if (!revealSectionId) return;
-    const target = viewportRef.current?.querySelector<HTMLElement>(
-      `[data-studio-section="${CSS.escape(revealSectionId.id)}"]`,
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setRendering(true);
+      try {
+        const response = await fetch("/api/storefront/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            draft,
+            products,
+            locale: activePreviewLocale,
+            page: previewPage,
+            productId: previewProductId,
+            legalKind: previewLegalKind,
+            selectedSectionType: selectedSection?.type ?? null,
+            sectionLabels,
+            restoreScrollY: lastScrollYRef.current,
+            landingImages,
+            landingImageGap,
+          }),
+        });
+        if (!response.ok) throw new Error(`Preview HTTP ${response.status}`);
+        const data = (await response.json()) as { html?: string };
+        if (typeof data.html === "string" && data.html.length > 0) {
+          setHtml(data.html);
+          setFallbackMode(false);
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name === "AbortError") return;
+        // Graceful fallback in non-server test environments
+        setFallbackMode(true);
+      } finally {
+        if (!controller.signal.aborted) setRendering(false);
+      }
+    }, html === null ? 0 : 140);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- payloadKey captures all draft/preview inputs deterministically
+  }, [payloadKey]);
+
+  // Inject <base href="..."> and host origin so about:srcdoc resolves /_sf/* assets,
+  // local /uploads/* photos, and postMessage origin cleanly in Browser & Tauri WebView2.
+  const srcDocHtml = useMemo(() => {
+    if (!html) return null;
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    if (!origin || !/^https?:\/\//i.test(origin)) return html;
+    const safeOrigin = origin.replaceAll('"', "&quot;");
+    return html
+      .replace("<head>", `<head>\n<base href="${safeOrigin}/">`)
+      .replace("<body ", `<body data-sf-host-origin="${safeOrigin}" `);
+  }, [html]);
+
+  // Forward section selection / reveal from Host → Iframe without re-rendering HTML
+  useEffect(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(
+      {
+        type: "sf-studio:highlight",
+        sectionType: selectedSection?.type ?? null,
+        scroll: Boolean(revealSectionId),
+      },
+      "*",
     );
-    target?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [revealSectionId]);
+  }, [revealSectionId, selectedSection?.type]);
+
+  // Listen for bidirectional messages from Iframe → Host
+  useEffect(() => {
+    function onMessage(event: MessageEvent) {
+      if (iframeRef.current && event.source !== iframeRef.current.contentWindow) return;
+      if (event.origin !== window.location.origin && event.origin !== "null") return;
+      const msg = event.data as Record<string, unknown> | null;
+      if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
+
+      if (msg.type === "sf-studio:scroll" && typeof msg.scrollY === "number") {
+        lastScrollYRef.current = msg.scrollY;
+      } else if (msg.type === "sf-studio:select-section" && typeof msg.sectionType === "string") {
+        if (!onInspectSection) return;
+        const match = sections.find((section) => section.type === msg.sectionType);
+        if (match) onInspectSection(match.id);
+      } else if (msg.type === "sf-studio:navigate-home") {
+        lastScrollYRef.current = 0;
+        onNavigateHome?.();
+      } else if (msg.type === "sf-studio:navigate-product" && typeof msg.productId === "string") {
+        lastScrollYRef.current = 0;
+        onNavigateProduct?.(msg.productId);
+      } else if (
+        msg.type === "sf-studio:navigate-legal" &&
+        (msg.legalKind === "returns" || msg.legalKind === "terms" || msg.legalKind === "privacy")
+      ) {
+        lastScrollYRef.current = 0;
+        onNavigateLegal?.(msg.legalKind);
+      } else if (
+        msg.type === "sf-studio:set-locale" &&
+        (msg.locale === "ar" || msg.locale === "fr" || msg.locale === "en")
+      ) {
+        onPreviewLocaleChange?.(msg.locale);
+      } else if (
+        msg.type === "sf-studio:inline-edit" &&
+        typeof msg.field === "string" &&
+        typeof msg.value === "string"
+      ) {
+        onInlineEdit?.(msg.field, msg.value);
+      }
+    }
+
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [
+    onInlineEdit,
+    onInspectSection,
+    onNavigateHome,
+    onNavigateLegal,
+    onNavigateProduct,
+    onPreviewLocaleChange,
+    sections,
+  ]);
+
+  const frameDisplayWidth = Math.round(width * scale);
+  const frameInnerHeight = Math.max(minHeight, Math.round(availableHeight / scale));
+  const frameOuterHeight = Math.round(frameInnerHeight * scale);
+
+  const addressSuffix =
+    previewPage === "product" && previewProductId
+      ? `/p/${previewProductId}`
+      : previewPage === "legal"
+        ? `/legal/${previewLegalKind ?? "returns"}`
+        : previewPage === "landing-page"
+          ? "/lp/offer"
+          : "";
 
   return (
     <div
       ref={viewportRef}
       data-studio-canvas={device}
       className={cn(
-        "absolute inset-0 overflow-y-auto bg-muted/50 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:16px_16px]",
+        "absolute inset-0 flex flex-col overflow-y-auto bg-muted/50 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:16px_16px]",
         actualSize ? "overflow-x-auto" : "overflow-x-hidden",
       )}
       style={{ ["--sf-studio-outline" as string]: "var(--ring)" }}
-      onClickCapture={(event) => {
-        // The page is a preview: links never navigate the Studio away.
-        if ((event.target as HTMLElement).closest("a[href]")) event.preventDefault();
-      }}
-      onSubmitCapture={(event) => event.preventDefault()}
     >
-      {/* Floating direct-manipulation bar for the active section */}
+      {/* Floating direct-manipulation bar for the selected section */}
       {onInspectSection && selectedSection ? (
         <div
           data-studio-canvas-toolbar="true"
@@ -257,15 +465,16 @@ export function StudioCanvas({
         </div>
       ) : null}
 
-      <div className="pb-16 pt-4" style={{ paddingInline: GUTTER / 2 }}>
+      {/* Viewport shell */}
+      <div className="flex-1 pb-14 pt-3" style={{ paddingInline: GUTTER / 2 }}>
         <div
           className="mx-auto transition-[width] duration-200 ease-out"
-          style={{ width: Math.round(width * scale) }}
+          style={{ width: frameDisplayWidth }}
         >
           <div
             className={cn(
               "overflow-hidden bg-background shadow-(--elevation-3) ring-1 ring-border",
-              mobile ? "rounded-[30px] ring-[6px] ring-foreground/85" : "rounded-surface",
+              mobile ? "rounded-[34px] ring-[7px] ring-foreground/85" : "rounded-surface",
             )}
           >
             {mobile ? (
@@ -284,45 +493,71 @@ export function StudioCanvas({
                 </span>
                 <span
                   dir="ltr"
-                  className="mx-auto flex h-6 min-w-0 max-w-sm flex-1 items-center justify-center gap-1.5 truncate rounded-full bg-background px-3 text-caption text-muted-foreground"
+                  className="mx-auto flex h-6 min-w-0 max-w-md flex-1 items-center justify-center gap-1.5 truncate rounded-full bg-background px-3 text-caption text-muted-foreground"
                 >
                   <Lock className="size-3 shrink-0" />
-                  <span className="truncate">sahelflow.app/storefront/{draft.slug}</span>
+                  <span className="truncate">
+                    {`shop.sahelflow.com/${draft.slug}${addressSuffix}`}
+                  </span>
                 </span>
-                <span className="w-12" />
+                <span className="flex w-12 items-center justify-end">
+                  {rendering ? (
+                    <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
+                  ) : null}
+                </span>
               </div>
             )}
+
             <div
-              className="relative overflow-hidden"
-              style={{ height: height ? Math.ceil(height * scale) : undefined }}
+              data-studio-page="true"
+              aria-label={t("storefront.studio.preview")}
+              className="relative overflow-hidden max-sm:[&_a]:pointer-events-none max-sm:[&_button]:pointer-events-none max-sm:[&_input]:pointer-events-none max-sm:[&_select]:pointer-events-none max-sm:[&_textarea]:pointer-events-none"
+              style={{ height: fallbackMode ? undefined : frameOuterHeight }}
             >
-              <div
-                ref={pageRef}
-                data-studio-page="true"
-                aria-label={t("storefront.studio.preview")}
-                className="absolute top-0 start-0 max-sm:[&_a]:pointer-events-none max-sm:[&_button]:pointer-events-none max-sm:[&_input]:pointer-events-none max-sm:[&_select]:pointer-events-none max-sm:[&_textarea]:pointer-events-none"
-                style={{
-                  width,
-                  transform: scale === 1 ? undefined : `scale(${scale})`,
-                  transformOrigin: dir === "rtl" ? "top right" : "top left",
-                }}
-              >
-                <SaharaPreview
-                  draft={draft}
-                  products={products}
-                  selectedSectionId={selectedSectionId}
-                  onInspectSection={onInspectSection}
+              {fallbackMode ? (
+                <div
+                  style={{
+                    width,
+                    transform: scale === 1 ? undefined : `scale(${scale})`,
+                    transformOrigin: dir === "rtl" ? "top right" : "top left",
+                  }}
+                >
+                  <SaharaPreview
+                    draft={draft}
+                    products={products}
+                    selectedSectionId={selectedSectionId}
+                    onInspectSection={onInspectSection}
+                  />
+                </div>
+              ) : srcDocHtml ? (
+                <iframe
+                  ref={iframeRef}
+                  data-studio-frame="true"
+                  title={t("storefront.studio.preview")}
+                  srcDoc={srcDocHtml}
+                  className="absolute top-0 start-0 border-0 bg-background"
+                  style={{
+                    width,
+                    height: frameInnerHeight,
+                    transform: scale === 1 ? undefined : `scale(${scale})`,
+                    transformOrigin: dir === "rtl" ? "top right" : "top left",
+                  }}
                 />
-              </div>
+              ) : (
+                <div className="flex h-full min-h-[520px] items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  <span>{t("common.loading")}</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Floating bottom viewport status & quick mode/zoom pill */}
+      {/* Floating bottom viewport status, buyer locale & landing/store mode pill */}
       {onInspectSection ? (
         <div className="pointer-events-none sticky bottom-3 z-20 flex justify-center px-3">
-          <div className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-border/80 bg-background/95 px-2.5 py-1 text-xs shadow-(--elevation-2) backdrop-blur-md">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-full border border-border/80 bg-background/95 px-2.5 py-1 text-xs shadow-(--elevation-2) backdrop-blur-md">
             {isStyle && onModeChange ? (
               <>
                 <div className="inline-flex rounded-full bg-muted/60 p-0.5">
@@ -330,7 +565,10 @@ export function StudioCanvas({
                     <button
                       key={mode}
                       type="button"
-                      onClick={() => onModeChange(mode)}
+                      onClick={() => {
+                        lastScrollYRef.current = 0;
+                        onModeChange(mode);
+                      }}
                       className={cn(
                         "rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors",
                         activeMode === mode
@@ -349,6 +587,31 @@ export function StudioCanvas({
                 <span className="h-3.5 w-px bg-border" aria-hidden="true" />
               </>
             ) : null}
+
+            {onPreviewLocaleChange ? (
+              <>
+                <div className="inline-flex rounded-full bg-muted/60 p-0.5" role="group" aria-label={t("storefront.language.label")}>
+                  {(["ar", "fr", "en"] as const).map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      aria-pressed={activePreviewLocale === code}
+                      onClick={() => onPreviewLocaleChange(code)}
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase transition-colors",
+                        activePreviewLocale === code
+                          ? "bg-background text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                </div>
+                <span className="h-3.5 w-px bg-border" aria-hidden="true" />
+              </>
+            ) : null}
+
             <span dir="ltr" className="px-1 font-mono text-[11px] tabular-nums text-muted-foreground">
               {`${width}px · ${Math.round(scale * 100)}%`}
             </span>

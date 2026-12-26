@@ -115,6 +115,7 @@ test.describe("Storefront Studio authoring", () => {
     await expect(addSectionTrigger).toBeFocused();
 
     // Media is a real authored section, not a placeholder.
+    const previewFrame = studio.frameLocator('iframe[data-studio-frame="true"]');
     await addSection(page, /^Media$/i);
     let details = await inspector(page);
     await details.getByLabel("Eyebrow").fill("Why customers choose us");
@@ -123,7 +124,7 @@ test.describe("Storefront Studio authoring", () => {
       .getByLabel("Body")
       .fill("Fast confirmation, clear delivery choices and local seller support.");
     await expect(
-      studio.getByText("Built for cash on delivery", { exact: true }),
+      previewFrame.getByText("Built for cash on delivery", { exact: true }),
     ).toBeVisible();
 
     // Testimonial blocks author directly into the same live renderer. Scope the
@@ -138,7 +139,7 @@ test.describe("Storefront Studio authoring", () => {
     await details.getByLabel("Customer name").fill("Amine");
     await details.getByLabel("Context / role").fill("Algiers customer");
     await expect(
-      studio.locator("blockquote", {
+      previewFrame.locator("blockquote", {
         hasText: "The order arrived quickly and the confirmation was clear.",
       }),
     ).toBeVisible();
@@ -152,7 +153,7 @@ test.describe("Storefront Studio authoring", () => {
       .getByLabel("Answer")
       .fill("Yes. This storefront supports cash on delivery.");
     await expect(
-      studio.locator("summary", { hasText: "Can I pay on delivery?" }),
+      previewFrame.locator("summary", { hasText: "Can I pay on delivery?" }),
     ).toBeVisible();
 
     // Drag is supported, while the UI also retains buttons and Alt+Arrow
@@ -183,7 +184,7 @@ test.describe("Storefront Studio authoring", () => {
       "Built for cash on delivery",
     );
     await expect(
-      studio.getByText("Built for cash on delivery", { exact: true }),
+      previewFrame.getByText("Built for cash on delivery", { exact: true }),
     ).toBeVisible();
 
     const restoredFaq = studio.locator('[data-storefront-section-type="faq"]').last();

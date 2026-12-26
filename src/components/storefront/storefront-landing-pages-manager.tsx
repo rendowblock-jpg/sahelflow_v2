@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Archive,
@@ -16,6 +17,7 @@ import {
   Link2,
   Loader2,
   Palette,
+  PenLine,
   Plus,
   ShoppingBag,
   Smartphone,
@@ -54,6 +56,10 @@ import {
   settleResponse,
   useManagerAction,
 } from "@/components/storefront/studio/manager-states";
+import type { StorefrontStudioProduct } from "@/components/storefront/studio/studio-types";
+import type { StorefrontConfig } from "@/lib/storefront/service";
+import { createStorefrontStudioDraft, type StorefrontStudioDraft } from "@/lib/storefront/studio-draft";
+import { createDefaultStorefrontTheme } from "@/lib/storefront/theme-default";
 import { toast } from "@/lib/toast";
 import { cn, formatDZD } from "@/lib/utils";
 
@@ -90,7 +96,9 @@ export interface LandingPageImageRow {
 interface Props {
   pages: LandingPageRow[];
   storefronts: { slug: string; name: string }[];
+  storefrontConfigs?: readonly StorefrontConfig[];
   products: { id: string; name: string }[];
+  catalogProducts?: readonly (StorefrontStudioProduct & { description?: string | null })[];
   canManage: boolean;
 }
 
@@ -108,7 +116,14 @@ const STATUS_STYLES: Record<string, string> = {
  * visual editor (drag-and-drop multi-image stack, live spacing slider, instant
  * 390px phone COD funnel preview, and one-click publish/copy).
  */
-export function StorefrontLandingPagesManager({ pages, storefronts, products, canManage }: Props) {
+export function StorefrontLandingPagesManager({
+  pages,
+  storefronts,
+  storefrontConfigs = [],
+  products,
+  catalogProducts = [],
+  canManage,
+}: Props) {
   const { t, locale } = useI18n();
   const lang = locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en";
   const ui = (ar: string, fr: string, en: string) =>
@@ -202,6 +217,12 @@ export function StorefrontLandingPagesManager({ pages, storefronts, products, ca
       {activeEditorPage ? (
         <LandingPageVisualStudio
           page={activeEditorPage}
+          parentStorefront={
+            storefrontConfigs.find((candidate) => candidate.slug === activeEditorPage.storefrontSlug) ?? null
+          }
+          catalogProduct={
+            catalogProducts.find((candidate) => candidate.id === activeEditorPage.productId) ?? null
+          }
           canManage={canManage}
           busy={busy}
           onPublishToggle={() =>
@@ -551,6 +572,8 @@ export function StorefrontLandingPagesManager({ pages, storefronts, products, ca
  */
 function LandingPageVisualStudio({
   page,
+  parentStorefront,
+  catalogProduct,
   canManage,
   busy: parentBusy,
   onPublishToggle,
@@ -558,6 +581,8 @@ function LandingPageVisualStudio({
   onDone,
 }: {
   page: LandingPageRow;
+  parentStorefront: StorefrontConfig | null;
+  catalogProduct: (StorefrontStudioProduct & { description?: string | null }) | null;
   canManage: boolean;
   busy: boolean;
   onPublishToggle: () => void;
@@ -574,9 +599,100 @@ function LandingPageVisualStudio({
   const [savingGap, setSavingGap] = useState(false);
   const [imageGap, setImageGap] = useState(page.imageGap);
   const [dragOver, setDragOver] = useState(false);
+  const [previewLocale, setPreviewLocale] = useState<"ar" | "fr" | "en">(lang);
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewFallback, setPreviewFallback] = useState(false);
   const [previewBundle, setPreviewBundle] = useState<1 | 2 | 3>(2);
   const [previewDelivery, setPreviewDelivery] = useState<"home" | "desk">("home");
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const previewDraft = useMemo<StorefrontStudioDraft>(() => {
+    if (parentStorefront) {
+      const base = createStorefrontStudioDraft(parentStorefront);
+      return {
+        ...base,
+        selectedProductIds: [page.productId],
+      };
+    }
+    const theme = createDefaultStorefrontTheme("pulse");
+    theme.mode = "landing";
+    return {
+      name: page.name,
+      slug: page.storefrontSlug,
+      description: "",
+      theme,
+      selectedProductIds: [page.productId],
+      isActive: true,
+    };
+  }, [page.name, page.productId, page.storefrontSlug, parentStorefront]);
+
+  const previewProduct = useMemo(
+    () =>
+      catalogProduct ?? {
+        id: page.productId,
+        name: page.productName,
+        price: 4500,
+        sku: null,
+        stock: 20,
+        images: null,
+      },
+    [catalogProduct, page.productId, page.productName],
+  );
+
+  // Render the REAL production storefront engine inside the 390px phone frame
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setPreviewLoading(true);
+      try {
+        const response = await fetch("/api/storefront/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            draft: previewDraft,
+            products: [previewProduct],
+            locale: previewLocale,
+            page: "landing-page",
+            productId: page.productId,
+            landingImages: (images ?? []).map((img) => ({
+              url: img.url,
+              altText: img.altText ?? page.productName,
+            })),
+            landingImageGap: imageGap,
+          }),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = (await response.json()) as { html?: string };
+        if (typeof data.html === "string" && data.html.length > 0) {
+          setPreviewHtml(data.html);
+          setPreviewFallback(false);
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name === "AbortError") return;
+        setPreviewFallback(true);
+      } finally {
+        if (!controller.signal.aborted) setPreviewLoading(false);
+      }
+    }, previewHtml === null ? 0 : 120);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- previewHtml intentionally omitted to avoid loop
+  }, [imageGap, images, page.productId, page.productName, previewDraft, previewLocale, previewProduct]);
+
+  const srcDocHtml = useMemo(() => {
+    if (!previewHtml) return null;
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    if (!origin || !/^https?:\/\//i.test(origin)) return previewHtml;
+    const safeOrigin = origin.replaceAll('"', "&quot;");
+    return previewHtml
+      .replace("<head>", `<head>\n<base href="${safeOrigin}/">`)
+      .replace("<body ", `<body data-sf-host-origin="${safeOrigin}" `);
+  }, [previewHtml]);
 
   useEffect(() => {
     setImageGap(page.imageGap);
@@ -737,6 +853,14 @@ function LandingPageVisualStudio({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          {parentStorefront ? (
+            <Button size="sm" variant="outline" asChild>
+              <Link href={`/storefronts/${encodeURIComponent(parentStorefront.id)}/studio`}>
+                <PenLine className="me-1.5 size-3.5" aria-hidden="true" />
+                {ui("تخصيص تصميم المتجر", "Thème du store", "Edit store theme")}
+              </Link>
+            </Button>
+          ) : null}
           <Button size="sm" variant="outline" onClick={onCopyLink}>
             <Link2 className="me-1.5 size-3.5" aria-hidden="true" />
             {ui("نسخ الرابط", "Copier le lien", "Copy link")}
@@ -881,7 +1005,7 @@ function LandingPageVisualStudio({
                     </span>
                     {/* eslint-disable-next-line @next/next/no-img-element -- local immutable uploads preview */}
                     <img src={image.url} alt={image.altText ?? ""} className="size-12 shrink-0 rounded object-cover" />
-                    <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
+                    <span dir="ltr" className="min-w-0 flex-1 truncate text-start font-mono text-xs text-muted-foreground">
                       {image.url}
                     </span>
                     {canManage ? (
@@ -929,19 +1053,61 @@ function LandingPageVisualStudio({
           </div>
         </div>
 
-        {/* Right pane: live 390px Mobile COD Funnel Preview */}
+        {/* Right pane: REAL production engine 390px Mobile COD Funnel Preview */}
         <div className="flex flex-col items-center bg-muted/40 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:14px_14px] p-5">
-          <div className="mb-2.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <Smartphone className="size-3.5" aria-hidden="true" />
-            <span>{ui("معاينة حية للهاتف (390px)", "Aperçu mobile en direct (390px)", "Live Mobile Preview (390px)")}</span>
+          <div className="mb-2.5 flex w-full max-w-[360px] items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Smartphone className="size-3.5" aria-hidden="true" />
+              <span>{ui("معاينة حية حقيقية (390px)", "Aperçu réel (390px)", "Live Real Preview (390px)")}</span>
+              {previewLoading ? <Loader2 className="size-3 animate-spin" aria-hidden="true" /> : null}
+            </span>
+            <div className="inline-flex rounded-full border bg-background p-0.5" role="group" aria-label={t("storefront.language.label")}>
+              {(["ar", "fr", "en"] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={previewLocale === code}
+                  onClick={() => setPreviewLocale(code)}
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase transition-colors",
+                    previewLocale === code
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="w-full max-w-[348px] overflow-hidden rounded-[28px] border bg-background shadow-(--elevation-3) ring-[5px] ring-foreground/85">
+          <div className="w-full max-w-[356px] overflow-hidden rounded-[30px] border bg-background shadow-(--elevation-3) ring-[6px] ring-foreground/85">
             <div className="flex h-6 items-center justify-center border-b bg-background">
               <span className="h-1.5 w-14 rounded-full bg-foreground/20" />
             </div>
 
-            <div className="max-h-[540px] overflow-y-auto">
+            {!previewFallback && srcDocHtml ? (
+              <div className="relative h-[580px] w-full overflow-hidden bg-background">
+                <iframe
+                  data-landing-studio-frame="true"
+                  title={page.name}
+                  srcDoc={srcDocHtml}
+                  className="absolute top-0 start-0 border-0 bg-background"
+                  style={{
+                    width: 390,
+                    height: Math.round(580 / (344 / 390)),
+                    transform: `scale(${(344 / 390).toFixed(4)})`,
+                    transformOrigin: "top left",
+                  }}
+                />
+              </div>
+            ) : !previewFallback ? (
+              <div className="flex h-[580px] items-center justify-center gap-2 text-xs text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                <span>{t("common.loading")}</span>
+              </div>
+            ) : (
+              <div className="max-h-[540px] overflow-y-auto">
               {/* Top COD announcement */}
               <div className="bg-primary px-3 py-1.5 text-center text-[11px] font-semibold text-primary-foreground">
                 {ui("الدفع عند الاستلام · توصيل سريع لـ 58 ولاية", "Paiement à la livraison · 58 Wilayas", "Cash on Delivery · Fast 58-Wilaya Shipping")}
@@ -1044,6 +1210,7 @@ function LandingPageVisualStudio({
                 </div>
               </div>
             </div>
+            )}
           </div>
         </div>
       </div>

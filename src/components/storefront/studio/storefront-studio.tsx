@@ -49,7 +49,7 @@ import { cn } from "@/lib/utils";
 
 import { SectionInspector } from "./section-inspector";
 import { SectionTree } from "./section-tree";
-import { StudioCanvas } from "./studio-canvas";
+import { StudioCanvas, type PreviewLocale } from "./studio-canvas";
 import { PanelHeader } from "./studio-controls";
 import { ProductsPanel, ThemePanel } from "./studio-design-panels";
 import { StudioRail, type StudioPanel } from "./studio-rail";
@@ -57,7 +57,7 @@ import { legalPublishBlock } from "@/lib/storefront/studio-legal";
 import { offersPublishBlock, saleItemsFromStudioProducts } from "@/lib/storefront/studio-offers";
 import { StudioOffersPanel } from "./studio-offers-panel";
 import { CheckoutPanel, ContactPanel, LegalPanel, SeoPanel, TrackingPanel } from "./studio-settings-panels";
-import { StudioTopBar, type StudioSaveState } from "./studio-top-bar";
+import { StudioTopBar, type StudioReadinessItem, type StudioSaveState } from "./studio-top-bar";
 import type { StorefrontStudioDevice, StorefrontStudioProduct } from "./studio-types";
 
 type SerializedConfig = Omit<
@@ -88,6 +88,14 @@ export function StorefrontStudio({
   const initialDraft = useMemo(() => createStorefrontStudioDraft(config), [config]);
   const [history, setHistory] = useState(() => createStorefrontStudioHistory(initialDraft));
   const [device, setDevice] = useState<StorefrontStudioDevice>("desktop");
+  const [previewPage, setPreviewPage] = useState<"home" | "product" | "legal">("home");
+  const [previewProductId, setPreviewProductId] = useState<string | null>(
+    initialDraft.selectedProductIds[0] ?? products[0]?.id ?? null,
+  );
+  const [previewLegalKind, setPreviewLegalKind] = useState<"returns" | "terms" | "privacy">("returns");
+  const [previewLocale, setPreviewLocale] = useState<PreviewLocale>(() =>
+    locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en",
+  );
   const [panel, setPanel] = useState<StudioPanel>("sections");
   // null = no choice yet: a phone starts with the panel sheet closed so the canvas comes first.
   const [panelChoice, setPanelCollapsed] = useState<boolean | null>(null);
@@ -409,10 +417,118 @@ export function StorefrontStudio({
     return `${type}-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
   }
 
+  const handleInlineEdit = useCallback(
+    (field: string, value: string) => {
+      if (field === "announcement.text") {
+        commitDraft({
+          ...draft,
+          theme: {
+            ...draft.theme,
+            announcement: { ...draft.theme.announcement, text: value.slice(0, 160) },
+          },
+        });
+      } else if (field === "hero.headline") {
+        commitDraft({
+          ...draft,
+          theme: {
+            ...draft.theme,
+            hero: { ...draft.theme.hero, headline: value.slice(0, 140) },
+          },
+        });
+      } else if (field === "hero.eyebrow") {
+        commitDraft({
+          ...draft,
+          theme: {
+            ...draft.theme,
+            hero: { ...draft.theme.hero, eyebrow: value.slice(0, 80) },
+          },
+        });
+      } else if (field === "hero.body") {
+        commitDraft({
+          ...draft,
+          theme: {
+            ...draft.theme,
+            hero: { ...draft.theme.hero, body: value.slice(0, 320) },
+          },
+        });
+      } else if (field === "hero.ctaLabel") {
+        commitDraft({
+          ...draft,
+          theme: {
+            ...draft.theme,
+            hero: { ...draft.theme.hero, ctaLabel: value.slice(0, 60) },
+          },
+        });
+      }
+    },
+    [commitDraft, draft],
+  );
+
+  const selectedProductsList = useMemo(() => {
+    const picked = new Set(draft.selectedProductIds);
+    const matching = products.filter((p) => picked.has(p.id));
+    return matching.length > 0 ? matching : products;
+  }, [draft.selectedProductIds, products]);
+
   const shippingMissing = draft.isActive && draft.theme.builder.shippingRules.length === 0;
   const offersInvalid =
     draft.isActive &&
     offersPublishBlock(draft.offers, saleItemsFromStudioProducts(products, draft.selectedProductIds)) !== null;
+  const legalIncomplete = draft.isActive && legalPublishBlock(draft.legal) !== null;
+  const lang = locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en";
+  const ui = (ar: string, fr: string, en: string) =>
+    lang === "ar" ? ar : lang === "fr" ? fr : en;
+
+  const readinessItems: StudioReadinessItem[] = [
+    {
+      id: "products",
+      label: ui(
+        `المنتجات المختارة (${draft.selectedProductIds.length})`,
+        `Produits sélectionnés (${draft.selectedProductIds.length})`,
+        `Catalog products (${draft.selectedProductIds.length})`,
+      ),
+      ok: draft.selectedProductIds.length > 0,
+      onFix: () => {
+        setPanel("products");
+        setPanelCollapsed(false);
+      },
+    },
+    {
+      id: "shipping",
+      label: ui(
+        "تسعيرة التوصيل للولايات",
+        "Tarifs de livraison wilayas",
+        "Wilaya delivery tariffs",
+      ),
+      ok: !shippingMissing,
+      onFix: () => {
+        setPanel("checkout");
+        setPanelCollapsed(false);
+      },
+    },
+    {
+      id: "offers",
+      label: ui("عروض الكمية والباقات", "Offres par quantité", "Quantity bundle offers"),
+      ok: !offersInvalid,
+      onFix: () => {
+        setPanel("offers");
+        setPanelCollapsed(false);
+      },
+    },
+    {
+      id: "legal",
+      label: ui(
+        "السياسات القانونية والاستبدال",
+        "Mentions légales et retours",
+        "Legal & return policy reviewed",
+      ),
+      ok: !legalIncomplete,
+      onFix: () => {
+        setPanel("legal");
+        setPanelCollapsed(false);
+      },
+    },
+  ];
 
   return (
     <div
@@ -456,6 +572,16 @@ export function StorefrontStudio({
             current === null ? window.innerWidth < 1280 : !current,
           )
         }
+        previewPage={previewPage}
+        previewProductId={previewProductId}
+        previewLegalKind={previewLegalKind}
+        previewProducts={selectedProductsList}
+        onSelectPreviewPage={(nextPage, options) => {
+          setPreviewPage(nextPage);
+          if (options?.productId) setPreviewProductId(options.productId);
+          if (options?.legalKind) setPreviewLegalKind(options.legalKind);
+        }}
+        readinessItems={readinessItems}
       />
 
       {conflict ? (
@@ -563,6 +689,10 @@ export function StorefrontStudio({
             device={device}
             selectedSectionId={selectedSectionId}
             revealSectionId={reveal}
+            previewPage={previewPage}
+            previewProductId={previewProductId}
+            previewLegalKind={previewLegalKind}
+            previewLocale={previewLocale}
             onInspectSection={(id) => selectSection(id, "canvas")}
             onMoveSection={(id, direction) => commitDraft(moveStorefrontSection(draft, id, direction))}
             onDuplicateSection={(id) => {
@@ -584,6 +714,17 @@ export function StorefrontStudio({
               selectSection(id, "tree");
             }}
             onModeChange={(mode) => commitDraft({ ...draft, theme: { ...draft.theme, mode } })}
+            onPreviewLocaleChange={setPreviewLocale}
+            onNavigateHome={() => setPreviewPage("home")}
+            onNavigateProduct={(productId) => {
+              setPreviewProductId(productId);
+              setPreviewPage("product");
+            }}
+            onNavigateLegal={(legalKind) => {
+              setPreviewLegalKind(legalKind);
+              setPreviewPage("legal");
+            }}
+            onInlineEdit={handleInlineEdit}
           />
           {notice ? (
             <div

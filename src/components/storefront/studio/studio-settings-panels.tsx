@@ -1,10 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Cloud, Search } from "lucide-react";
+import { Cloud, Search, Sparkles } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/hooks/use-i18n";
+import {
+  buildDzTariffPreset,
+  DZ_TARIFF_PRESETS,
+  type DzTariffPresetId,
+} from "@/lib/storefront/dz-tariff-presets";
 import type {
   StorefrontDeliveryMode,
   StorefrontShippingRule,
@@ -127,6 +132,14 @@ export function CheckoutPanel({ draft, commit }: { draft: StorefrontStudioDraft;
     setRules(next);
   }
 
+  function applyPreset(presetId: DzTariffPresetId) {
+    setRules(buildDzTariffPreset(presetId));
+  }
+
+  const lang = locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en";
+  const ui = (ar: string, fr: string, en: string) =>
+    lang === "ar" ? ar : lang === "fr" ? fr : en;
+
   const needle = query.trim().toLocaleLowerCase();
   const visible = WILAYAS.filter(
     (wilaya) =>
@@ -142,6 +155,33 @@ export function CheckoutPanel({ draft, commit }: { draft: StorefrontStudioDraft;
       <p className="text-caption font-medium text-muted-foreground">
         {t("storefront.studio.deliveryRulesCount", { count: rules.length })}
       </p>
+
+      <div className="space-y-2 rounded-surface border border-primary/20 bg-primary-subtle/35 p-3">
+        <p className="flex items-center gap-1.5 text-caption font-semibold text-foreground">
+          <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+          <span>
+            {ui("قوالب توصيل جاهزة لـ 58 ولاية", "Tarifs prêts (58 wilayas)", "1-Click 58-Wilaya Presets")}
+          </span>
+        </p>
+        <div className="space-y-1.5">
+          {DZ_TARIFF_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              data-tariff-preset={preset.id}
+              onClick={() => applyPreset(preset.id)}
+              className="w-full rounded-control border border-border/80 bg-background px-2.5 py-2 text-start outline-none transition-colors hover:border-primary/45 hover:bg-primary-subtle/40 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="block text-xs font-semibold text-foreground">
+                {lang === "ar" ? preset.titleAr : lang === "fr" ? preset.titleFr : preset.titleEn}
+              </span>
+              <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">
+                {lang === "ar" ? preset.summaryAr : lang === "fr" ? preset.summaryFr : preset.summaryEn}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="space-y-2.5 rounded-surface border bg-muted/25 p-3">
         <p className="text-body-sm font-medium">{t("storefront.studio.bulkFeeTitle")}</p>

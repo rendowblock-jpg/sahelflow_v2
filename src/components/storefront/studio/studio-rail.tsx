@@ -67,30 +67,38 @@ export function StudioRail({
     >
       {STUDIO_PANELS.map(({ id, labelKey, icon: Icon }) => {
         const active = panel === id && !collapsed;
+        const startsGroup = id === "products" || id === "checkout" || id === "legal";
         return (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={active}
-            title={t(labelKey)}
-            data-studio-rail-item={id}
-            onClick={() => onSelect(id)}
-            className={cn(
-              "relative flex w-14 flex-col items-center gap-1 max-md:min-h-11 max-md:min-w-[3.25rem] max-md:w-auto max-md:flex-1 rounded-control px-1 py-2 text-[11px] font-medium leading-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-              active
-                ? "bg-primary-subtle text-primary-ink"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-          >
-            <Icon className="size-[18px]" aria-hidden="true" />
-            <span className="w-full truncate text-center">{t(`storefront.studio.rail.${id}`)}</span>
-            {badges?.[id] ? (
+          <div key={id} className="contents">
+            {startsGroup ? (
               <span
-                className="absolute end-2.5 top-1.5 size-2 rounded-full bg-warning ring-2 ring-background"
                 aria-hidden="true"
+                className="my-1 h-px w-7 shrink-0 bg-border/80 max-md:hidden"
               />
             ) : null}
-          </button>
+            <button
+              type="button"
+              aria-pressed={active}
+              title={t(labelKey)}
+              data-studio-rail-item={id}
+              onClick={() => onSelect(id)}
+              className={cn(
+                "relative flex w-14 flex-col items-center gap-1 max-md:min-h-11 max-md:min-w-[3.25rem] max-md:w-auto max-md:flex-1 rounded-control px-1 py-2 text-[11px] font-medium leading-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                active
+                  ? "bg-primary-subtle text-primary-ink"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <Icon className="size-[18px]" aria-hidden="true" />
+              <span className="w-full truncate text-center">{t(`storefront.studio.rail.${id}`)}</span>
+              {badges?.[id] ? (
+                <span
+                  className="absolute end-2.5 top-1.5 size-2 rounded-full bg-warning ring-2 ring-background"
+                  aria-hidden="true"
+                />
+              ) : null}
+            </button>
+          </div>
         );
       })}
     </nav>
