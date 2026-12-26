@@ -26,12 +26,20 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
   await assertProviderCapability(context, input.provider, "fees");
   const adapter = getDeliveryAdapter(input.provider);
   const credentials = await loadDeliveryCredentials(context, input.provider);
+  const normalizeEstimateWilaya = (raw: string): string => {
+    const trimmed = raw.trim();
+    if (/^\d{1,2}$/.test(trimmed)) {
+      const code = Number(trimmed);
+      return code >= 59 && code <= 69 ? carrierWilayaName(trimmed) : raw;
+    }
+    return carrierWilayaName(raw);
+  };
   return NextResponse.json(await adapter.estimateCost({
-    wilaya: carrierWilayaName(input.wilaya),
+    wilaya: normalizeEstimateWilaya(input.wilaya),
     commune: input.commune,
     weight: input.weight,
     codAmount: input.codAmount,
-    deliveryType: input.deliveryType,
-    fromWilaya: input.fromWilaya ? carrierWilayaName(input.fromWilaya) : undefined,
+    ...(input.deliveryType ? { deliveryType: input.deliveryType } : {}),
+    ...(input.fromWilaya ? { fromWilaya: normalizeEstimateWilaya(input.fromWilaya) } : {}),
   }, credentials));
 }, "POST /api/delivery/estimate");

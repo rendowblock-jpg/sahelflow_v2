@@ -121,7 +121,7 @@ export function AdCapiPanel() {
                     checked={item.enabled}
                     disabled={busy !== null}
                     onCheckedChange={(checked) => void save(platform, checked, item.stage)}
-                    aria-label={`Toggle ${title}`}
+                    aria-label={ui(`تبديل ${title}`, `Activer ${title}`, `Toggle ${title}`)}
                   />
                 ) : null}
               </div>
@@ -129,11 +129,11 @@ export function AdCapiPanel() {
               {isEditing ? (
                 <div className="grid gap-3 md:grid-cols-2">
                   <div className="space-y-1">
-                    <Label htmlFor={`${platform}-pixel`}>Pixel ID</Label>
+                    <Label htmlFor={`${platform}-pixel`}>{ui("معرّف البكسل (Pixel ID)", "ID Pixel", "Pixel ID")}</Label>
                     <Input id={`${platform}-pixel`} dir="ltr" value={pixelId} onChange={(e) => setPixelId(e.target.value)} />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor={`${platform}-token`}>Access Token</Label>
+                    <Label htmlFor={`${platform}-token`}>{ui("رمز الوصول (Access Token)", "Jeton d'accès", "Access Token")}</Label>
                     <Input id={`${platform}-token`} type="password" dir="ltr" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} />
                   </div>
                   <div className="space-y-1 md:col-span-2">
@@ -241,13 +241,13 @@ export function SahelShieldPanel({ canManage }: { canManage: boolean }) {
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <Shield className="size-5 text-primary" aria-hidden="true" />
-            SahelShield — {ui("شبكة الحماية المشتركة من الطلبات الوهمية", "Réseau anti-refus anonyme", "Zero-PII Algerian Refuser Shield")}
+            {ui("SahelShield — شبكة الحماية المشتركة من الطلبات الوهمية", "SahelShield — Réseau anti-refus anonyme", "SahelShield — Zero-PII Algerian Refuser Shield")}
           </CardTitle>
           <Switch
             checked={enabled}
             disabled={!canManage || busy}
             onCheckedChange={(v) => void toggle(v)}
-            aria-label="Toggle SahelShield"
+            aria-label={ui("تفعيل SahelShield", "Activer SahelShield", "Toggle SahelShield")}
           />
         </div>
         <CardDescription>

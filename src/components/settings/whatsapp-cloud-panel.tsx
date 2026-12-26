@@ -234,7 +234,7 @@ export function WhatsAppCloudPanel({ canManage }: { canManage: boolean }) {
                 onCheckedChange={(checked) =>
                   void saveAntiBan(checked, Number(dailyLimit))
                 }
-                aria-label="Toggle Baileys Anti-Ban Guard"
+                aria-label={ui("تفعيل حماية منع الحظر", "Activer la garde anti-ban", "Toggle Baileys Anti-Ban Guard")}
               />
               <span className="text-xs text-muted-foreground">
                 {ui("تأخير عشوائي 2.5–6.5 ثوانٍ + حد يومي آمن", "Délai aléatoire 2.5–6.5s + plafond journalier", "2.5–6.5s randomized human jitter + daily warm-up cap")}
@@ -288,19 +288,19 @@ export function WhatsAppCloudPanel({ canManage }: { canManage: boolean }) {
           {editing ? (
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor="wa-cloud-token">Permanent System User Token</Label>
-                <Input id="wa-cloud-token" type="password" dir="ltr" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} placeholder="EAAG..." />
+                <Label htmlFor="wa-cloud-token">{ui("رمز مستخدم النظام الدائم", "Jeton System User permanent", "Permanent System User Token")}</Label>
+                <Input id="wa-cloud-token" type="password" dir="ltr" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} placeholder={ui("أدخل رمز الوصول EAAG...", "Jeton EAAG...", "Enter EAAG... token")} />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="wa-cloud-phone">Phone Number ID</Label>
+                <Label htmlFor="wa-cloud-phone">{ui("معرّف رقم الهاتف", "ID du numéro de téléphone", "Phone Number ID")}</Label>
                 <Input id="wa-cloud-phone" type="text" dir="ltr" value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value)} placeholder="109876543210987" />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="wa-cloud-waba">WABA ID (optional)</Label>
+                <Label htmlFor="wa-cloud-waba">{ui("معرّف حساب الأعمال (اختياري)", "ID WABA (optionnel)", "WABA ID (optional)")}</Label>
                 <Input id="wa-cloud-waba" type="text" dir="ltr" value={wabaId} onChange={(e) => setWabaId(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="wa-cloud-secret">App Secret (optional webhook HMAC)</Label>
+                <Label htmlFor="wa-cloud-secret">{ui("سر التطبيق للتحقق (اختياري)", "App Secret (webhook HMAC optionnel)", "App Secret (optional webhook HMAC)")}</Label>
                 <Input id="wa-cloud-secret" type="password" dir="ltr" value={appSecret} onChange={(e) => setAppSecret(e.target.value)} />
               </div>
               <div className="flex gap-2 md:col-span-2">

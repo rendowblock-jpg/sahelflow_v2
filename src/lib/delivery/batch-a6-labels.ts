@@ -6,6 +6,8 @@
  * warehouse packing & return scanners work out of the box.
  */
 
+import { formatDZD } from "@/lib/utils";
+
 export interface BatchLabelItem {
   deliveryId: string;
   orderNumber: string;
@@ -83,7 +85,7 @@ export function renderBatchA6LabelsHtml(
   const safeShop = escHtml(shopName || "SahelFlow");
   const pages = items
     .map((item) => {
-      const codFormatted = `${new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: 0 }).format(Math.round(item.codAmountDzd))} DA`;
+      const codFormatted = formatDZD(Math.round(item.codAmountDzd), "fr");
       const modeBadge =
         item.deliveryMode === "stopdesk"
           ? `<span class="badge badge--desk">STOP DESK</span>`
