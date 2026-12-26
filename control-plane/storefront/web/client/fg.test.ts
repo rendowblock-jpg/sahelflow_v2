@@ -153,6 +153,7 @@ describe("fake-order gate M2: hosted storefront traps (fg.ts)", () => {
     const fgCode = readFileSync(join(pub, String(fgPath)), "utf8");
     const shopCode = readFileSync(join(pub, manifest.js), "utf8");
     expect(gzipSync(fgCode).length).toBeLessThan(800);
-    expect(gzipSync(shopCode).length).toBeLessThan(8_400);
+    // Matches public-build.test.ts budget (9,100 gzip bytes with interactive gallery thumbs, countdown & tilt/spotlight optics).
+    expect(gzipSync(shopCode).length).toBeLessThan(9_100);
   });
 });
