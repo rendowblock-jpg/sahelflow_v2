@@ -428,3 +428,61 @@ body .sf-mode input:checked+.sf-mode-in{border:3px solid Highlight;padding:10.5p
 /* A photo that fails to load shows its alt text on a plain surface, not the browser's broken-image icon. */
 img{position:relative}
 img::before{content:attr(alt);position:absolute;inset:0;display:grid;place-items:center;padding:8px;overflow:hidden;background:var(--accent);color:var(--muted-foreground);font-size:13px;text-align:center}
+
+/* ---- Couture Optics & Studio Controls (v3) ---- */
+.sf-brand-logo{flex:none;width:38px;height:38px;border-radius:var(--rc);object-fit:cover;border:1px solid var(--border);background:var(--card)}
+.sf-ann{position:relative}
+.sf-ann-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-inline-end:8px;vertical-align:middle;box-shadow:0 0 0 3px rgb(255 255 255/.24);animation:sf-pulse-dot 1.8s ease-in-out infinite}
+@keyframes sf-pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
+.sf-ann-timer{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);z-index:3;padding:3px 10px;border-radius:999px;background:rgb(15 23 42/.82);color:#fff;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgb(255 255 255/.28);box-shadow:0 2px 10px rgb(0 0 0/.28)}
+.sf-proof{display:inline-flex;align-items:center;gap:8px;margin:10px 0 0;padding:6px 14px;border-radius:999px;background:var(--card);border:1px solid var(--border);font-size:13px;font-weight:700;color:var(--foreground);box-shadow:var(--sh1)}
+.sf-hero-text>.sf-proof{justify-self:start;width:fit-content}
+.sf-hero[data-style=centered] .sf-hero-text>.sf-proof{justify-self:center}
+.sf-cats{display:flex;flex-wrap:wrap;gap:10px}
+.sf-cat-pill{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:999px;background:var(--card);border:1px solid var(--border);font-size:14px;font-weight:700;text-decoration:none;transition:transform .2s var(--e-out),border-color .2s,background-color .2s}
+@media (hover:hover){.sf-cat-pill:hover{transform:translateY(-2px);border-color:var(--primary);background:var(--accent)}}
+.sf-badge--cod{inset-block-start:auto;inset-block-end:10px;background:rgb(15 23 42/.82);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.sf-trust[data-trust-style=cards] li{flex-direction:column;align-items:flex-start;gap:12px;padding:18px;box-shadow:var(--sh1)}
+.sf-trust[data-trust-style=pills]{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.sf-trust[data-trust-style=pills] li{border-radius:999px;padding:9px 16px;font-size:13px}
+.sf-trust[data-trust-style=pills] .sf-chip{width:28px;height:28px}
+.sf-scarcity{display:flex;align-items:center;gap:10px;margin:0;padding:10px 14px;border-radius:var(--rc);background:rgb(180 35 24/.09);border:1px solid rgb(180 35 24/.26);color:var(--sf-danger);font-size:13.5px;font-weight:700}
+.sf-scarcity-dot{flex:none;width:8px;height:8px;border-radius:50%;background:currentColor;animation:sf-pulse-dot 1.4s ease-in-out infinite}
+.sf-gal-thumbs{display:flex;gap:8px;margin-block-start:12px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.sf-gal-thumbs::-webkit-scrollbar{display:none}
+.sf-gal-thumb{flex:none;width:62px;height:62px;padding:2px;border-radius:calc(var(--rc) - 2px);border:2px solid var(--border);background:var(--card);cursor:pointer;overflow:hidden;transition:border-color .2s,transform .2s var(--e-out),opacity .2s;opacity:.72}
+.sf-gal-thumb img{width:100%;height:100%;object-fit:cover;border-radius:calc(var(--rc) - 5px);display:block;animation:none}
+.sf-gal-thumb[aria-pressed=true],.sf-gal-thumb:hover{opacity:1;border-color:var(--primary)}
+.sf-gal-thumb:active{transform:scale(.95)}
+.sf-quote-head{display:flex;align-items:center;justify-content:space-between;margin-block-end:12px}
+.sf-stars{color:#d97706;font-size:14px;letter-spacing:2px;line-height:1}
+.sf-quotes-marquee{overflow:hidden;padding-block:6px 14px;-webkit-mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent)}
+.sf-quotes-track{display:flex;width:max-content;gap:16px;animation:sf-marquee 38s linear infinite}
+.sf-quotes-marquee:hover .sf-quotes-track{animation-play-state:paused}
+.sf-quotes-set{display:flex;gap:16px;flex:none}
+.sf-quotes-marquee .sf-quote{flex:0 0 min(82vw,340px);border:1px solid var(--border)}
+@media (prefers-reduced-motion:reduce){.sf-quotes-marquee{-webkit-mask-image:none;mask-image:none;overflow:visible}.sf-quotes-track{animation:none;display:block;width:auto}.sf-quotes-set+.sf-quotes-set{display:none}.sf-quotes-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));max-width:var(--sf-max);margin-inline:auto;padding-inline:var(--sf-pad)}}
+
+/* Couture CTA Motion Modes */
+a[data-cta-motion=shimmer]{position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgb(255 255 255/.26),var(--sh2)}
+a[data-cta-motion=shimmer]::after{content:"";position:absolute;inset:0;background:linear-gradient(108deg,transparent 28%,rgb(255 255 255/.32) 50%,transparent 72%);transform:translateX(-125%);animation:sf-shine 4.2s ease-in-out 1s infinite;pointer-events:none}
+@keyframes sf-cta-pulse{0%,100%{box-shadow:0 0 0 0 rgb(0 0 0/.18),var(--sh2)}50%{box-shadow:0 0 0 8px rgb(0 0 0/0),var(--sh2)}}
+a[data-cta-motion=pulse],.sf-form[data-cta-motion=pulse] .sf-cta{animation:sf-cta-pulse 2.4s ease-in-out infinite}
+a[data-cta-motion=pulse]::after,a[data-cta-motion=none]::after,.sf-form[data-cta-motion=pulse] .sf-cta::after,.sf-form[data-cta-motion=none] .sf-cta::after{display:none!important}
+
+/* Border-Beam Order Studio */
+.sf-order-beam{position:relative;padding:1.5px;border-radius:calc(var(--r) + 2px);overflow:hidden;background:var(--border)}
+@supports (background:conic-gradient(red,blue)){
+  .sf-order-beam::before{content:"";position:absolute;inset:-45%;z-index:0;background:conic-gradient(from 0deg,transparent 0deg,transparent 275deg,var(--primary) 322deg,var(--sf-accent,var(--primary)) 346deg,transparent 360deg);animation:sf-beam-spin 7.5s linear infinite;pointer-events:none;opacity:.85}
+  @keyframes sf-beam-spin{to{transform:rotate(360deg)}}
+}
+.sf-order-beam>.sf-form,.sf-order-beam>.sf-thanks{position:relative;z-index:1}
+
+/* Progressive 3D Specular Tilt & Cursor Spotlight (hover-capable fine pointers only) */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  [data-sf-tilt]{transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .28s var(--e-out);will-change:transform}
+  [data-sf-spot]{position:relative;overflow:hidden}
+  [data-sf-spot]::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity .35s var(--e-out);background:radial-gradient(340px circle at var(--sx,50%) var(--sy,50%),rgb(255 255 255/.14),transparent 65%)}
+  [data-sf-spot]:hover::after{opacity:1}
+}
+@media (prefers-reduced-motion:reduce){.sf-order-beam::before,.sf-ann-dot,.sf-scarcity-dot{animation:none!important}}

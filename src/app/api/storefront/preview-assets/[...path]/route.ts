@@ -61,13 +61,14 @@ const STUDIO_BRIDGE_JS = `(function(){
     [".sf-ann", "announcement"],
     ["header.sf-head", "navbar"],
     [".sf-hero, .nx-cover, .nx-stage, .lx-top, .lx-cover, .ax-top, .ax-collage, .ax-cover, .px-hero, .px-cover, .bx-hero, .bx-cover, .sf-pdp", "hero"],
-    [".sf-trust, .ax-steps, .bx-ritual, .nx-ledger, .sf-chips", "trust"],
+    [".sf-trust, .ax-steps, .bx-sanctuary, .bx-ritual, .nx-ledger, .sf-chips", "trust"],
+    [".sf-cats", "categories"],
     ["#catalog, .lx-index", "product-grid"],
     [".sf-rail", "featured-products"],
     [".sf-panel", "media"],
-    [".sf-quotes", "testimonials"],
+    [".sf-quotes, .sf-quotes-marquee", "testimonials"],
     [".sf-faq", "faq"],
-    ["#order, .nx-order, .ax-order, .px-order, .bx-order", "cod-checkout"],
+    ["#order, .nx-order, .ax-order, .px-order, .bx-order, .sf-order-beam", "cod-checkout"],
     ["#contact", "support"],
     ["footer.sf-foot", "footer"]
   ];
@@ -84,7 +85,7 @@ const STUDIO_BRIDGE_JS = `(function(){
       var type = pair[1];
       var nodes = document.querySelectorAll(selector);
       nodes.forEach(function(node) {
-        var el = node.closest("section, header, footer, article, form") || node;
+        var el = node.closest("[data-sf-section-id], section, header, footer, article, form") || node;
         if (!el.hasAttribute("data-sf-section")) {
           el.setAttribute("data-sf-section", type);
           el.setAttribute("data-sf-label", labels[type] || type);
@@ -93,29 +94,59 @@ const STUDIO_BRIDGE_JS = `(function(){
     });
   }
 
-  function applySelected(type) {
+  function applySelected(sectionId, type) {
     document.querySelectorAll("[data-sf-selected='true']").forEach(function(el) {
       el.removeAttribute("data-sf-selected");
     });
-    if (!type) return;
-    var match = document.querySelector("[data-sf-section='" + type + "']");
+    var match = null;
+    if (sectionId) {
+      match = document.querySelector("[data-sf-section-id='" + CSS.escape(sectionId) + "']");
+    }
+    if (!match && type) {
+      match = document.querySelector("[data-sf-section='" + CSS.escape(type) + "']");
+    }
     if (match) match.setAttribute("data-sf-selected", "true");
+    return match;
   }
 
   tagSections();
-  var initialSelected = document.body.getAttribute("data-sf-selected-type");
-  if (initialSelected) applySelected(initialSelected);
+  applySelected(
+    document.body.getAttribute("data-sf-selected-id"),
+    document.body.getAttribute("data-sf-selected-type")
+  );
 
   var initialScroll = Number(document.body.getAttribute("data-sf-restore-scroll") || "0");
   if (initialScroll > 0) {
     window.scrollTo({ top: initialScroll, behavior: "instant" });
   }
 
-  // Click capture: navigate product cards inside Studio OR select clicked section
+  // Click capture: interactive gallery thumbs, product navigation, OR section selection
   document.addEventListener("click", function(event) {
     var target = event.target;
     if (!(target instanceof Element)) return;
     if (target.closest("[contenteditable='true']")) return;
+
+    var thumb = target.closest(".sf-gal-thumb[data-sf-slide]");
+    if (thumb) {
+      event.preventDefault();
+      event.stopPropagation();
+      var idx = Number(thumb.getAttribute("data-sf-slide") || "0");
+      var track = document.querySelector(".sf-gal-track");
+      var slide = track && track.children[idx];
+      if (slide) {
+        slide.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
+        document.querySelectorAll(".sf-gal-thumb[data-sf-slide]").forEach(function(b, pos) {
+          b.setAttribute("aria-pressed", String(pos === idx));
+        });
+        document.querySelectorAll(".sf-dots i").forEach(function(d, pos) {
+          if (pos === idx) d.setAttribute("aria-current", "true");
+          else d.removeAttribute("aria-current");
+        });
+        var cnt = document.querySelector(".sf-count b");
+        if (cnt) cnt.textContent = String(idx + 1);
+      }
+      return;
+    }
 
     var link = target.closest("a[href]");
     if (link) {
@@ -165,24 +196,26 @@ const STUDIO_BRIDGE_JS = `(function(){
       event.preventDefault();
     }
 
-    var sectionEl = target.closest("[data-sf-section]");
+    var sectionEl = target.closest("[data-sf-section-id], [data-sf-section]");
     if (sectionEl) {
-      var sectionType = sectionEl.getAttribute("data-sf-section");
-      applySelected(sectionType);
+      var sectionId = sectionEl.getAttribute("data-sf-section-id") || null;
+      var sectionType = sectionEl.getAttribute("data-sf-section") || null;
+      applySelected(sectionId, sectionType);
       window.parent.postMessage({
         type: "sf-studio:select-section",
+        sectionId: sectionId,
         sectionType: sectionType
       }, ORIGIN);
     }
   }, true);
 
-  // Double-click inline text editing on key hero/announcement copy
+  // Double-click inline text editing on key hero/announcement copy across all 6 styles
   var INLINE_MAP = [
     [".sf-ann-set span:first-child", "announcement.text"],
-    [".sf-h1:not(.sf-pname)", "hero.headline"],
+    [".sf-h1, .nx-brand, .lx-brand, .ax-brand, .px-giant, .bx-brand", "hero.headline"],
     [".sf-eyebrow, .sf-tag", "hero.eyebrow"],
-    [".sf-lead", "hero.body"],
-    [".sf-hero .sf-btn span, .nx-cta span, .lx-cta span, .ax-cta span, .px-cta span, .bx-cta span", "hero.ctaLabel"]
+    [".sf-lead, .sf-sub", "hero.body"],
+    [".sf-hero .sf-btn span, .nx-cta span, .lx-cta span, .ax-cta span, .px-cta span, .bx-cta span, .sf-hcta", "hero.ctaLabel"]
   ];
 
   document.addEventListener("dblclick", function(event) {
@@ -255,13 +288,48 @@ const STUDIO_BRIDGE_JS = `(function(){
     var msg = event.data;
     if (!msg || typeof msg !== "object") return;
     if (msg.type === "sf-studio:highlight") {
-      applySelected(msg.sectionType || null);
-      if (msg.scroll && msg.sectionType) {
-        var el = document.querySelector("[data-sf-section='" + msg.sectionType + "']");
-        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      var el = applySelected(msg.sectionId || null, msg.sectionType || null);
+      if (msg.scroll && el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     }
   });
+
+  // Live announcement countdown + progressive 3D tilt & spotlight optics in Studio preview
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var cdEl = document.querySelector("[data-sf-countdown]");
+  if (cdEl && !window.__sfStudioCd) {
+    window.__sfStudioCd = true;
+    var leftSec = Math.max(1, Number(cdEl.getAttribute("data-sf-countdown") || "15")) * 60;
+    var clockOut = cdEl.querySelector("bdi") || cdEl;
+    window.setInterval(function() {
+      leftSec = leftSec > 1 ? leftSec - 1 : Math.max(1, Number(cdEl.getAttribute("data-sf-countdown") || "15")) * 60;
+      clockOut.textContent = String(Math.floor(leftSec / 60)).padStart(2, "0") + ":" + String(leftSec % 60).padStart(2, "0");
+    }, 1000);
+  }
+  if (!reduceMotion && window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    document.querySelectorAll("[data-sf-tilt]").forEach(function(stage) {
+      stage.addEventListener("pointermove", function(e) {
+        var r = stage.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        var x = (e.clientX - r.left) / r.width - 0.5;
+        var y = (e.clientY - r.top) / r.height - 0.5;
+        stage.style.setProperty("--rx", (-y * 7).toFixed(2) + "deg");
+        stage.style.setProperty("--ry", (x * 7).toFixed(2) + "deg");
+      });
+      stage.addEventListener("pointerleave", function() {
+        stage.style.removeProperty("--rx");
+        stage.style.removeProperty("--ry");
+      });
+    });
+    document.querySelectorAll("[data-sf-spot]").forEach(function(card) {
+      card.addEventListener("pointermove", function(e) {
+        var r = card.getBoundingClientRect();
+        card.style.setProperty("--sx", Math.round(e.clientX - r.left) + "px");
+        card.style.setProperty("--sy", Math.round(e.clientY - r.top) + "px");
+      });
+    });
+  }
 
   window.parent.postMessage({ type: "sf-studio:ready" }, ORIGIN);
 })();

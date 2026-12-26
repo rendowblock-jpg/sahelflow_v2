@@ -46,6 +46,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
     page,
     productId: body.productId ?? null,
     legalKind: body.legalKind ?? null,
+    selectedSectionId: body.selectedSectionId ?? null,
     selectedSectionType: body.selectedSectionType ?? null,
     sectionLabels: body.sectionLabels,
     restoreScrollY: typeof body.restoreScrollY === "number" ? body.restoreScrollY : 0,

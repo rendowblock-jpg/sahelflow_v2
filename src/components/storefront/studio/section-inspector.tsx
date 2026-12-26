@@ -86,8 +86,25 @@ export function SectionInspector({
         <InspectorGroup title={t(SECTION_LABEL_KEYS.announcement)}>
           <ToggleRow
             label={t("storefront.studio.section.announcement")}
-            checked={theme.announcement.enabled}
-            onChange={(enabled) => patchTheme({ announcement: { ...theme.announcement, enabled } })}
+            checked={theme.announcement.enabled && section.enabled}
+            onChange={(enabled) =>
+              commit({
+                ...draft,
+                theme: {
+                  ...theme,
+                  announcement: { ...theme.announcement, enabled },
+                  builder: {
+                    ...theme.builder,
+                    composition: {
+                      ...theme.builder.composition,
+                      sections: theme.builder.composition.sections.map((s) =>
+                        s.id === section.id ? { ...s, enabled } : s,
+                      ),
+                    },
+                  },
+                },
+              })
+            }
           />
           <TextField
             label={c("announcementText")}

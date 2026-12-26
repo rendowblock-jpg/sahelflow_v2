@@ -110,3 +110,19 @@ body[data-voice=atelier] .sf-tag{margin:0;font-size:14px;line-height:1.7;font-we
    the fixed order bar then stretches with it and sits off screen. "clip" (unlike "hidden") makes no scroll container, so sticky parts keep working. */
 body[data-voice=atelier] main{overflow-x:clip}
 @media (max-width:430px){body[data-voice=atelier] .sf-hcta{display:none}body[data-voice=atelier] .sf-brand b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.8}}
+
+/* ---- Atelier Craft Couture: tactile linen grain, deep espresso contrast band & embossed depth ---- */
+body[data-voice=atelier]{background-image:radial-gradient(rgb(42 31 24/.065) .75px,transparent .75px);background-size:20px 20px}
+body[data-voice=atelier] .ax-photo{box-shadow:0 26px 48px -22px rgb(42 31 24/.45),0 3px 8px rgb(42 31 24/.12)}
+body[data-voice=atelier] .sf-proof{background:#fff;border:1.5px dashed var(--border);color:var(--primary)}
+body[data-voice=atelier] .ax-steps{padding-block:44px;background:radial-gradient(70% 80% at 50% 0%,rgb(169 70 31/.22),transparent 70%),#221913;color:#f7efe3;border-block:2px dashed rgb(242 233 218/.22)}
+body[data-voice=atelier] .ax-steps li{background:rgb(255 255 255/.06);border-color:rgb(242 233 218/.22);transition:transform .25s var(--e-out),border-color .25s}
+@media (hover:hover){body[data-voice=atelier] .ax-steps li:hover{transform:translateY(-3px);border-color:var(--primary)}}
+body[data-voice=atelier] .ax-steps .ax-n{-webkit-text-stroke:1.5px #f0a35e}
+body[data-voice=atelier] .ax-steps .ax-t{color:#fff}
+body[data-voice=atelier] .ax-steps .ax-t .sf-i{color:#f0a35e}
+body[data-voice=atelier] .sf-order-beam{background:rgb(169 70 31/.28);padding:2px;box-shadow:0 22px 46px -26px rgb(42 31 24/.48)}
+body[data-voice=atelier] .sf-quote{background:#fff;border:1.5px dashed var(--border);box-shadow:0 16px 32px -24px rgb(42 31 24/.35)}
+body[data-voice=atelier] .sf-stars{color:var(--primary)}
+body[data-voice=atelier] .sf-gal-thumbs{justify-content:center;margin-block-start:10px}
+body[data-voice=atelier] .sf-gal-thumb{background:#fff;border-color:var(--border)}

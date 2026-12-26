@@ -216,6 +216,7 @@ export function StudioCanvas({
             page: previewPage,
             productId: previewProductId,
             legalKind: previewLegalKind,
+            selectedSectionId: selectedSection?.id ?? null,
             selectedSectionType: selectedSection?.type ?? null,
             sectionLabels,
             restoreScrollY: lastScrollYRef.current,
@@ -264,12 +265,13 @@ export function StudioCanvas({
     win.postMessage(
       {
         type: "sf-studio:highlight",
+        sectionId: selectedSection?.id ?? null,
         sectionType: selectedSection?.type ?? null,
         scroll: Boolean(revealSectionId),
       },
       "*",
     );
-  }, [revealSectionId, selectedSection?.type]);
+  }, [revealSectionId, selectedSection?.id, selectedSection?.type]);
 
   // Listen for bidirectional messages from Iframe → Host
   useEffect(() => {
@@ -281,9 +283,17 @@ export function StudioCanvas({
 
       if (msg.type === "sf-studio:scroll" && typeof msg.scrollY === "number") {
         lastScrollYRef.current = msg.scrollY;
-      } else if (msg.type === "sf-studio:select-section" && typeof msg.sectionType === "string") {
+      } else if (msg.type === "sf-studio:select-section") {
         if (!onInspectSection) return;
-        const match = sections.find((section) => section.type === msg.sectionType);
+        const byId =
+          typeof msg.sectionId === "string"
+            ? sections.find((section) => section.id === msg.sectionId)
+            : undefined;
+        const byType =
+          !byId && typeof msg.sectionType === "string"
+            ? sections.find((section) => section.type === msg.sectionType)
+            : undefined;
+        const match = byId ?? byType;
         if (match) onInspectSection(match.id);
       } else if (msg.type === "sf-studio:navigate-home") {
         lastScrollYRef.current = 0;
