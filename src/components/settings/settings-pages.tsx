@@ -48,6 +48,7 @@ import { AdCapiPanel, SahelShieldPanel } from "@/components/settings/ad-capi-and
 import { WhatsAppCloudPanel } from "@/components/settings/whatsapp-cloud-panel";
 import { PhoneReputationPanel } from "@/components/settings/phone-reputation-panel";
 import { SecurityAuthorityPanel } from "@/components/settings/security-authority-panel";
+import { SettingsAdvancedDisclosure } from "@/components/settings/settings-advanced-disclosure";
 import { ShopsPanel } from "@/components/settings/shops-panel";
 import { TeamAccessAuthorityPanel } from "@/components/settings/team-access-authority-panel";
 import type {
@@ -280,13 +281,22 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     keywords: "ai ia gemini google groq chatgpt openai key clé مفتاح consent consentement موافقة agent model thinking modèle réflexion",
     visible: (access) => access.aiKey || access.aiConsent,
     render: ({ access }) => (
-      <div className="space-y-6">
+      <div className="space-y-5">
         <AiApprovalNote />
-        <GeminiRuntimePanel canManage={access.aiConsent || access.aiKey} />
-        <AiProviderOrderCard canManage={access.aiKey} />
         <AiKeyPanel provider="groq" canManageKey={access.aiKey} canManageConsent={access.aiConsent} />
         <AiKeyPanel canManageKey={access.aiKey} canManageConsent={access.aiConsent} />
-        <ChatGptPlanCard canManage={access.aiKey} />
+        <SettingsAdvancedDisclosure
+          titleAr="خيارات الذكاء الاصطناعي المتقدمة (الترتيب، النماذج و ChatGPT)"
+          titleFr="Options IA avancées (ordre, modèles & ChatGPT)"
+          titleEn="Advanced AI options (routing, models & ChatGPT)"
+          subtitleAr="اختياري — الإعدادات الافتراضية مُهيأة تلقائياً لأسرع استجابة مجانية"
+          subtitleFr="Optionnel — la configuration par défaut choisit automatiquement le modèle optimal"
+          subtitleEn="Optional — default routing automatically picks the fastest free model"
+        >
+          <AiProviderOrderCard canManage={access.aiKey} />
+          <GeminiRuntimePanel canManage={access.aiConsent || access.aiKey} />
+          <ChatGptPlanCard canManage={access.aiKey} />
+        </SettingsAdvancedDisclosure>
       </div>
     ),
   },

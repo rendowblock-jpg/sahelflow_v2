@@ -16,13 +16,14 @@
 
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, RefreshCw } from "lucide-react";
+import { Loader2, Printer, RefreshCw } from "lucide-react";
 
 import {
   collectInTransitDeliveries,
   collectSyncBatch,
   runBulkDeliverySync,
 } from "@/components/deliveries/bulk-delivery-sync";
+import { openBatchA6PrintSheet } from "@/lib/delivery/print-batch-labels-client";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/hooks/use-i18n";
 import { useOnlineStatus } from "@/hooks/use-online-status";
@@ -65,15 +66,22 @@ interface DeliveriesBulkSyncToolbarProps {
   /** Mirrors the delivery workbench `manage` projection (deliveries.manage + orders.read + orders.update). */
   canManage: boolean;
   locale: Locale;
+  /** Visible delivery IDs for 1-click merged 100×150mm A6 thermal bordereau printing. */
+  printableDeliveryIds?: readonly string[];
 }
 
 export function DeliveriesBulkSyncToolbar({
   canManage,
   locale,
+  printableDeliveryIds = [],
 }: DeliveriesBulkSyncToolbarProps) {
   const { t } = useI18n();
+  const isAr = locale === "ar";
+  const isFr = locale === "fr";
+  const ui = (ar: string, fr: string, en: string) => (isAr ? ar : isFr ? fr : en);
   const online = useOnlineStatus();
   const router = useRouter();
+  const [printing, setPrinting] = useState(false);
   const [progress, setProgress] = useState<{
     done: number;
     total: number;
@@ -170,32 +178,74 @@ export function DeliveriesBulkSyncToolbar({
     }
   }, [canManage, online, progress, router, t]);
 
+  const handleBatchPrint = useCallback(async () => {
+    if (!canManage || printing || printableDeliveryIds.length === 0) return;
+    setPrinting(true);
+    try {
+      const out = await openBatchA6PrintSheet(printableDeliveryIds);
+      if (!out.ok) {
+        toast.error(out.error);
+      }
+    } catch {
+      toast.error(
+        isAr
+          ? "تعذر تجهيز ملصقات A6"
+          : isFr
+            ? "Impossible de générer les bordereaux A6"
+            : "Could not generate A6 labels",
+      );
+    } finally {
+      setPrinting(false);
+    }
+  }, [canManage, printing, printableDeliveryIds, isAr, isFr]);
+
   if (!canManage) return null;
 
   const isRunning = progress !== null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => void handleSyncAll()}
-        disabled={isRunning || !online}
-        aria-describedby={online ? undefined : "deliveries-bulk-sync-offline"}
-      >
-        {isRunning ? (
-          <Loader2 className="size-4 me-1.5 animate-spin" aria-hidden="true" />
-        ) : (
-          <RefreshCw className="size-4 me-1.5" aria-hidden="true" />
-        )}
-        {isRunning
-          ? progress && progress.total > 0
-            ? t("deliveries.bulkSync.progress", {
-                done: String(progress.done),
-                total: String(progress.total),
-              })
-            : t("deliveries.bulkSync.preparing")
-          : t("deliveries.bulkSync.action")}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        {printableDeliveryIds.length > 0 ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void handleBatchPrint()}
+            disabled={printing}
+          >
+            {printing ? (
+              <Loader2 className="size-4 me-1.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Printer className="size-4 me-1.5" aria-hidden="true" />
+            )}
+            {ui(
+              `طباعة A6 (${printableDeliveryIds.length})`,
+              `Bordereaux A6 (${printableDeliveryIds.length})`,
+              `Print A6 (${printableDeliveryIds.length})`,
+            )}
+          </Button>
+        ) : null}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void handleSyncAll()}
+          disabled={isRunning || !online}
+          aria-describedby={online ? undefined : "deliveries-bulk-sync-offline"}
+        >
+          {isRunning ? (
+            <Loader2 className="size-4 me-1.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <RefreshCw className="size-4 me-1.5" aria-hidden="true" />
+          )}
+          {isRunning
+            ? progress && progress.total > 0
+              ? t("deliveries.bulkSync.progress", {
+                  done: String(progress.done),
+                  total: String(progress.total),
+                })
+              : t("deliveries.bulkSync.preparing")
+            : t("deliveries.bulkSync.action")}
+        </Button>
+      </div>
       {!online ? (
         <p id="deliveries-bulk-sync-offline" className="text-xs text-muted-foreground">
           {t("ordersStates.offline.syncNeedsConnection")}

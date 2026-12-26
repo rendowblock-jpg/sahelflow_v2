@@ -170,7 +170,11 @@ export default async function DeliveriesPage({
 
         {/* R3-d: manual bulk tracking sync — client-side batching over the
             permission-governed list API + per-delivery sync route. */}
-        <DeliveriesBulkSyncToolbar canManage={access.manage} locale={locale} />
+        <DeliveriesBulkSyncToolbar
+          canManage={access.manage}
+          locale={locale}
+          printableDeliveryIds={fallback.deliveries.map((d) => d.id)}
+        />
       </div>
 
       <DeliveriesDataTable

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "request": "Internal.61 FD-088 customer launch publication",
+  "sourcePolicy": "exact-protected-main",
+  "version": "1.0.0-internal.61",
+  "windowsMsiVersion": "1.0.0.61",
+  "channel": "internal",
+  "releaseMode": "customer-online",
+  "ownedHostSuffix": "sahelflow.com",
+  "authorityDecision": "FD-088",
+  "licenseServiceUrl": "https://license.sahelflow.com|https://activate.sahelflow.com",
+  "certification": {
+    "productSha": "25ab24a556105e9e7d643cf235c4ae589b1356b4",
+    "phase5RunId": 51993732079,
+    "phase67RunId": 51993732163,
+    "ciRunId": 51993732105
+  },
+  "reason": "Signed customer launch successor 1.0.0-internal.61 / MSI 1.0.0.61 under FD-088 (mode customer-online, owned host sahelflow.com): Zero-Friction Algerian Seller OS upgrade — decluttered Settings with progressive disclosure (searchable 36-carrier courier directory with Advanced URLs/GUIDs collapsed, 2-mode WhatsApp panel with auto Anti-Ban defaults, plain-language Ad Tracking & SahelShield copy, collapsible Advanced AI routing); in-flow Smart Shipment Box (Home vs Stop-Desk toggle, live Stop-Desk center picker, Smart Carrier Comparator recommendation); 1-click Batch A6 Thermal Bordereau Print on Deliveries; 1-click Darija Vocal-to-Order AI directly on Inbox voice notes; calm Return-Killer Relance strip on Confirmation Queue; and True COD Profit & Ad Spend CPDO card on Accounting."
+}

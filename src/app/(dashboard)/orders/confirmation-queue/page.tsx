@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { ConfirmationQueueTable } from "@/components/orders/confirmation-queue-table";
+import { ReturnKillerRelanceStrip } from "@/components/orders/return-killer-relance-strip";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -89,6 +90,8 @@ export default async function ConfirmationQueuePage({
           icon={<Banknote />}
         />
       </div>
+
+      <ReturnKillerRelanceStrip locale={locale} />
 
       <ConfirmationQueueTable fallback={fallback} locale={locale} />
     </div>

@@ -595,6 +595,9 @@ export default async function OrderDetailPage({
                   <CreateShipment
                     orderId={order.id}
                     orderStatus={order.status}
+                    wilaya={order.wilaya}
+                    commune={order.commune}
+                    codAmount={order.totalPrice}
                     delivery={
                       delivery
                         ? {
