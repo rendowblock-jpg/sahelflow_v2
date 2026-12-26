@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Scale } from "lucide-react";
 
 import { AccountingView } from "@/components/accounting/accounting-view";
+import { CodRoasCard } from "@/components/accounting/cod-roas-card";
 import { resolveAccountingState } from "@/components/accounting/accounting-state";
 import { ExpenseFormDialog } from "@/components/accounting/expense-form-dialog";
 import { ImportExportButtons } from "@/components/shared/import-export-buttons";
@@ -163,6 +164,11 @@ export default async function AccountingPage() {
         ) : undefined
       }
       addExpenseAction={canUpdate ? <ExpenseFormDialog /> : undefined}
+      roasSection={
+        canReadProfitability ? (
+          <CodRoasCard locale={locale} canUpdate={canUpdate} />
+        ) : undefined
+      }
     />
   );
 }

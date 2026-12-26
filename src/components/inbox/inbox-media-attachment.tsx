@@ -19,6 +19,7 @@ import {
 
 import type { InboxMessage } from "@/components/inbox/inbox-workspace-types";
 import { VoiceNotePlayer } from "@/components/inbox/voice-note-player";
+import { VoiceNoteExtractAction } from "@/components/inbox/voice-note-extract-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { getInboxMediaCopy } from "@/lib/i18n/inbox-media";
 import { getInboxWorkspaceCopy } from "@/lib/i18n/inbox-workspace";
@@ -767,7 +768,14 @@ export function InboxMediaAttachment({ message }: { message: InboxMessage }) {
           ) : null}
 
           {showInlinePreview && message.messageType === "audio" ? (
-            <VoiceNotePlayer src={readUrl} label={label} locale={locale} />
+            <div className="space-y-1">
+              <VoiceNotePlayer src={readUrl} label={label} locale={locale} />
+              <VoiceNoteExtractAction
+                audioUrl={readUrl}
+                fileName={attachment.fileName}
+                locale={locale}
+              />
+            </div>
           ) : null}
 
           {previewFailed ? (

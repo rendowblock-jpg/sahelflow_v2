@@ -411,7 +411,7 @@ export function DashboardView({
                 className={
                   profitability.netProfit >= 0
                     ? "mt-1 text-lg font-bold tabular-nums text-success-ink"
-                    : "mt-1 text-lg font-bold tabular-nums text-destructive-ink"
+                    : "mt-1 text-lg font-bold tabular-nums text-destructive-ink dark:text-red-300"
                 }
                 data-money
               >

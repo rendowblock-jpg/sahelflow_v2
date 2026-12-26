@@ -7,6 +7,11 @@ import type { AutomationCardData } from "@/components/automations/automation-car
 import { AutomationRunRecoveryPanel } from "@/components/automations/automation-run-recovery-panel";
 import { AutomationTemplatesGallery } from "@/components/automations/automation-templates-gallery";
 import { AutomationsListClient } from "@/components/automations/automations-list-client";
+import { ReturnKillerPlaybooksBar } from "@/components/automations/return-killer-playbooks-bar";
+import {
+  getActiveRelanceQueue,
+  listReturnKillerPlaybooks,
+} from "@/lib/automations/return-killers";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
 import { StateSurface } from "@/components/shared/state-surface";
@@ -134,7 +139,7 @@ export default async function AutomationsPage({
   const since = new Date(now);
   since.setUTCDate(since.getUTCDate() - AUTOMATION_PERFORMANCE_DAYS);
 
-  const [automations, runs, recentRuns, recentLogs, waConnected] = await Promise.all([
+  const [automations, runs, recentRuns, recentLogs, waConnected, returnKillerPlaybooks, relanceQueue] = await Promise.all([
     db.automation.findMany({
       where: { deletedAt: null },
       orderBy: [{ isActive: "desc" }, { updatedAt: "desc" }, { id: "desc" }],
@@ -152,6 +157,8 @@ export default async function AutomationsPage({
       include: { automation: { select: { name: true } } },
     }),
     whatsappConnected(),
+    listReturnKillerPlaybooks({ prisma: db, shop: shopContext }),
+    getActiveRelanceQueue({ prisma: db, shop: shopContext }),
   ]);
 
   const { total, byAutomation } = summarizeAutomationRuns(runs, now);
@@ -243,6 +250,13 @@ export default async function AutomationsPage({
           hrefLabel={c("workspace.activity")}
         />
       </div>
+
+      <ReturnKillerPlaybooksBar
+        initialPlaybooks={returnKillerPlaybooks}
+        relanceCount={relanceQueue.length}
+        canManage={canManage}
+        locale={locale}
+      />
 
       <Tabs value={activeTab} className="w-full space-y-5">
         <TabsList variant="line" scroll className="w-full justify-start border-b">

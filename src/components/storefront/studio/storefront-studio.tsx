@@ -625,6 +625,68 @@ export function StorefrontStudio({
               data-studio-panel={panel}
               className="w-[272px] shrink-0 min-h-0 overflow-y-auto border-e bg-background px-3 py-4 max-lg:w-[248px] max-md:absolute max-md:inset-x-0 max-md:bottom-full max-md:z-30 max-md:max-h-[60vh] max-md:w-full max-md:border-e-0 max-md:border-t max-md:shadow-(--elevation-3)"
             >
+              {/* Guided 3-step quick launch strip (only while draft or missing essentials; auto-vanishes when live & ready) */}
+              {!draft.isActive || draft.selectedProductIds.length === 0 || shippingMissing ? (
+                <div className="mb-3 space-y-1.5 rounded-surface border border-primary/20 bg-primary/5 p-2.5">
+                  <p className="text-[11px] font-semibold text-foreground">
+                    {ui("إطلاق سريع لمتجرك (3 خطوات)", "Lancement rapide (3 étapes)", "Quick Launch (3 steps)")}
+                  </p>
+                  <div className="grid grid-cols-3 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setPanel("theme")}
+                      className={cn(
+                        "flex items-center justify-center gap-1 rounded-control border px-1.5 py-1.5 text-[11px] font-medium transition-colors",
+                        panel === "theme"
+                          ? "border-primary bg-background text-foreground"
+                          : "border-transparent bg-background/70 text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <CheckCircle2 className="size-3 shrink-0 text-success" aria-hidden="true" />
+                      <span className="truncate">{ui("التصميم", "Style", "Style")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPanel("products")}
+                      className={cn(
+                        "flex items-center justify-center gap-1 rounded-control border px-1.5 py-1.5 text-[11px] font-medium transition-colors",
+                        panel === "products"
+                          ? "border-primary bg-background text-foreground"
+                          : "border-transparent bg-background/70 text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <CheckCircle2
+                        className={cn(
+                          "size-3 shrink-0",
+                          draft.selectedProductIds.length > 0 ? "text-success" : "text-muted-foreground/40",
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{ui("المنتجات", "Produits", "Products")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPanel("checkout")}
+                      className={cn(
+                        "flex items-center justify-center gap-1 rounded-control border px-1.5 py-1.5 text-[11px] font-medium transition-colors",
+                        panel === "checkout"
+                          ? "border-primary bg-background text-foreground"
+                          : "border-transparent bg-background/70 text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <CheckCircle2
+                        className={cn(
+                          "size-3 shrink-0",
+                          !shippingMissing ? "text-success" : "text-muted-foreground/40",
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{ui("التوصيل", "Livraison", "Shipping")}</span>
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
               {panel === "sections" ? (
                 <>
                   <PanelHeader title={t("storefront.studio.panels.sections")} />

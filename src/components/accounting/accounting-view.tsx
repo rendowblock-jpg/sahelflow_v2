@@ -46,6 +46,8 @@ export interface AccountingViewProps {
   headerActions?: ReactNode;
   /** The one action of the empty screen. */
   addExpenseAction?: ReactNode;
+  /** Optional True COD ROAS / CPDO ad-spend card. */
+  roasSection?: ReactNode;
 }
 
 function RetryLink({ label, href }: { label: string; href: string }) {
@@ -72,6 +74,7 @@ export function AccountingView({
   retryHref,
   headerActions,
   addExpenseAction,
+  roasSection,
 }: AccountingViewProps) {
   if (state === "loading") return <AccountingSkeleton label={t("common.loading")} />;
 
@@ -186,6 +189,8 @@ export function AccountingView({
                 trendLabel={financials.netProfit >= 0 ? t("accounting.profit") : t("accounting.loss")}
               />
             </div>
+
+            {roasSection}
 
             <ChartCard
               title={t("accounting.revenueVsExpenses")}

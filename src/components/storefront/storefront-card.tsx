@@ -225,12 +225,32 @@ export function StorefrontCard({
                 {t("storefront.list.copyLink")}
               </DropdownMenuItem>
               {canMutate ? (
-                <DropdownMenuItem asChild>
-                  <Link href={`/storefronts/${config.id}/history`}>
-                    <History className="size-4" aria-hidden="true" />
-                    {t("storefront.list.releases")}
-                  </Link>
-                </DropdownMenuItem>
+                <>
+                  <DropdownMenuItem asChild>
+                    <Link href="/storefronts?tab=landing">
+                      <ExternalLink className="size-4" aria-hidden="true" />
+                      {t("storefronts.tabs.landing")}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/storefronts?tab=offers">
+                      <ExternalLink className="size-4" aria-hidden="true" />
+                      {t("storefronts.tabs.offers")}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/storefronts?tab=reviews">
+                      <ExternalLink className="size-4" aria-hidden="true" />
+                      {t("storefronts.tabs.reviews")}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href={`/storefronts/${config.id}/history`}>
+                      <History className="size-4" aria-hidden="true" />
+                      {t("storefront.list.releases")}
+                    </Link>
+                  </DropdownMenuItem>
+                </>
               ) : null}
               {canDelete ? (
                 <>

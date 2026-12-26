@@ -6,8 +6,10 @@ import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   Loader2,
   Save,
+  Search,
   ShieldCheck,
   Trash2,
   Truck,
@@ -82,11 +84,19 @@ export function deliveryIsExperimental(input: {
 }): boolean {
   return input.bookingStatus === "source_reviewed";
 }
+type ProviderField = {
+  key: string;
+  label: string;
+  labelAr?: string;
+  labelFr?: string;
+  type?: "text" | "password";
+  advanced?: boolean;
+};
 type ProviderConfig = {
   id: ProviderId;
   credentialRouteId: ProviderId;
   name: string;
-  fields: Array<{ key: string; label: string; type?: "text" | "password" }>;
+  fields: ProviderField[];
 };
 type ApiBody = {
   ok?: boolean;
@@ -103,46 +113,90 @@ const PROVIDERS: ProviderConfig[] = [
     credentialRouteId: "yalidine",
     name: "Yalidine / Guepex",
     fields: [
-      { key: "carrierName", label: "Courier brand (Yalidine, Guepex, Yalitec...)", type: "text" },
-      { key: "apiBaseUrl", label: "API Base URL (optional preset)", type: "text" },
-      { key: "apiId", label: "API ID" },
-      { key: "apiToken", label: "API Token" },
+      { key: "apiId", label: "API ID", labelAr: "معرّف API (API ID)", labelFr: "ID API" },
+      { key: "apiToken", label: "API Token", labelAr: "رمز الوصول (API Token)", labelFr: "Jeton API" },
+      { key: "carrierName", label: "Courier brand", labelAr: "اسم الشركة", labelFr: "Nom du transporteur", type: "text", advanced: true },
+      { key: "apiBaseUrl", label: "API Base URL", labelAr: "رابط API (يُملأ تلقائياً)", labelFr: "URL API (automatique)", type: "text", advanced: true },
     ],
   },
   {
     id: "maystro",
     credentialRouteId: "maystro",
     name: "Maystro Delivery",
-    fields: [{ key: "apiToken", label: "API Token" }],
+    fields: [{ key: "apiToken", label: "API Token", labelAr: "رمز الوصول (API Token)", labelFr: "Jeton API" }],
   },
   {
     id: "zrexpress",
     credentialRouteId: "zrexpress",
     name: "ZR Express",
     fields: [
-      // Legacy/Procolis dialect (token + key headers).
-      { key: "apiId", label: "Token — Procolis (older accounts)" },
-      { key: "apiKey", label: "Key — Procolis (older accounts)" },
       // New api.zrexpress.app dialect (FD-061 EX-2): X-Api-Key + X-Tenant.
-      // The adapter picks the dialect from the credential shape.
-      { key: "apiToken", label: "API Key — api.zrexpress.app" },
-      { key: "tenant", label: "Tenant ID — api.zrexpress.app" },
+      { key: "apiToken", label: "API Key (api.zrexpress.app)", labelAr: "مفتاح API (الحساب الجديد)", labelFr: "Clé API (Nouveau ZR)" },
+      { key: "tenant", label: "Tenant ID (api.zrexpress.app)", labelAr: "معرّف الحساب (Tenant ID)", labelFr: "Tenant ID (Nouveau ZR)" },
+      // Legacy/Procolis dialect (token + key headers).
+      { key: "apiId", label: "Token — Procolis (older accounts)", labelAr: "رمز Procolis (الحساب القديم)", labelFr: "Token Procolis (Ancien)", advanced: true },
+      { key: "apiKey", label: "Key — Procolis (older accounts)", labelAr: "مفتاح Procolis (الحساب القديم)", labelFr: "Clé Procolis (Ancien)", advanced: true },
     ],
   },
   {
     id: "ecotrack",
     credentialRouteId: "ecotrack",
-    name: "EcoTrack Pro (30+ DZ Couriers)",
+    name: "NOEST & 30+ DZ Couriers (EcoTrack)",
     fields: [
-      { key: "carrierName", label: "Courier name", type: "text" },
-      { key: "apiToken", label: "API Token" },
-      { key: "userGuid", label: "User GUID (NOEST only)" },
-      { key: "createOrderUrl", label: "Create-order URL", type: "text" },
-      { key: "validateOrderUrl", label: "Validate-order URL (NOEST)", type: "text" },
-      { key: "trackingsUrl", label: "Trackings URL (NOEST)", type: "text" },
-      { key: "feesUrl", label: "Fees URL (NOEST)", type: "text" },
+      { key: "apiToken", label: "API Token", labelAr: "رمز الوصول (API Token)", labelFr: "Jeton API" },
+      { key: "userGuid", label: "User GUID (NOEST only)", labelAr: "معرّف المستخدم (NOEST فقط)", labelFr: "User GUID (NOEST)", type: "text" },
+      { key: "carrierName", label: "Courier name", labelAr: "اسم الشركة", labelFr: "Nom du transporteur", type: "text", advanced: true },
+      { key: "createOrderUrl", label: "Create-order URL", labelAr: "رابط إنشاء الطلبية", labelFr: "URL création colis", type: "text", advanced: true },
+      { key: "validateOrderUrl", label: "Validate-order URL (NOEST)", labelAr: "رابط التأكيد (NOEST)", labelFr: "URL validation (NOEST)", type: "text", advanced: true },
+      { key: "trackingsUrl", label: "Trackings URL (NOEST)", labelAr: "رابط التتبع", labelFr: "URL suivi", type: "text", advanced: true },
+      { key: "feesUrl", label: "Fees URL (NOEST)", labelAr: "رابط الأسعار", labelFr: "URL tarifs", type: "text", advanced: true },
     ],
   },
+];
+
+type QuickCourierPick = {
+  id: string;
+  label: string;
+  providerId: ProviderId;
+  presetValues: Record<string, string>;
+  popular?: boolean;
+};
+
+const QUICK_COURIER_PICKS: readonly QuickCourierPick[] = [
+  ...YALIDINE_GROUP_PRESETS.map((p) => ({
+    id: `yal-${p.id}`,
+    label: p.carrierName,
+    providerId: "yalidine" as const,
+    presetValues: { carrierName: p.carrierName, apiBaseUrl: p.apiBaseUrl },
+    popular: p.id === "yalidine" || p.id === "guepex",
+  })),
+  {
+    id: "zrexpress",
+    label: "ZR Express",
+    providerId: "zrexpress",
+    presetValues: {},
+    popular: true,
+  },
+  {
+    id: "maystro",
+    label: "Maystro Delivery",
+    providerId: "maystro",
+    presetValues: {},
+    popular: true,
+  },
+  ...ECOTRACK_CARRIER_PRESETS.map((p) => ({
+    id: `eco-${p.id}`,
+    label: p.carrierName,
+    providerId: "ecotrack" as const,
+    presetValues: {
+      carrierName: p.carrierName,
+      createOrderUrl: p.createOrderUrl,
+      validateOrderUrl: p.validateOrderUrl ?? "",
+      trackingsUrl: p.trackingsUrl ?? "",
+      feesUrl: p.feesUrl ?? "",
+    },
+    popular: p.id === "noest" || p.id === "dhd" || p.id === "anderson" || p.id === "worldexpress",
+  })),
 ];
 
 function requiresReauthentication(response: Response, body: ApiBody): boolean {
@@ -163,6 +217,20 @@ export function DeliveryCredentialsPanel() {
   const [deleteProvider, setDeleteProvider] = useState<ProviderConfig | null>(null);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [pin, setPin] = useState("");
+  const [courierSearch, setCourierSearch] = useState("");
+
+  const fieldLabel = (field: ProviderField) =>
+    locale === "ar"
+      ? (field.labelAr ?? field.label)
+      : locale === "fr"
+        ? (field.labelFr ?? field.label)
+        : field.label;
+
+  const filteredQuickPicks = courierSearch.trim()
+    ? QUICK_COURIER_PICKS.filter((item) =>
+        item.label.toLowerCase().includes(courierSearch.trim().toLowerCase()),
+      ).slice(0, 12)
+    : QUICK_COURIER_PICKS.filter((item) => item.popular);
 
   const load = useCallback(async () => {
     setState("loading");
@@ -329,6 +397,67 @@ export function DeliveryCredentialsPanel() {
             </Alert>
           ) : null}
 
+          {state === "ready" ? (
+            <div className="space-y-2.5 rounded-surface border border-border/70 bg-muted/20 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-foreground">
+                  {locale === "ar"
+                    ? "إعداد سريع — اختر شركة التوصيل (36+ شركة جزائرية):"
+                    : locale === "fr"
+                      ? "Configuration rapide — choisissez votre transporteur (36+ réseaux DZ) :"
+                      : "Quick setup — pick your courier (36+ Algerian networks):"}
+                </p>
+                <div className="relative w-full sm:w-56">
+                  <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <Input
+                    type="search"
+                    value={courierSearch}
+                    onChange={(event) => setCourierSearch(event.target.value)}
+                    placeholder={
+                      locale === "ar"
+                        ? "ابحث (Guepex, NOEST, DHD...)"
+                        : locale === "fr"
+                          ? "Rechercher (Guepex, NOEST...)"
+                          : "Search (Guepex, NOEST, DHD...)"
+                    }
+                    aria-label={
+                      locale === "ar"
+                        ? "البحث عن شركة التوصيل"
+                        : locale === "fr"
+                          ? "Rechercher un transporteur"
+                          : "Search Algerian couriers"
+                    }
+                    className="h-8 ps-8 text-xs"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {filteredQuickPicks.map((pick) => (
+                  <Button
+                    key={pick.id}
+                    type="button"
+                    size="sm"
+                    variant={
+                      editing === pick.providerId &&
+                      (!pick.presetValues.carrierName ||
+                        values.carrierName === pick.presetValues.carrierName)
+                        ? "default"
+                        : "outline"
+                    }
+                    className="text-xs"
+                    onClick={() => {
+                      setEditing(pick.providerId);
+                      setValues(pick.presetValues);
+                      setResult(null);
+                    }}
+                  >
+                    {pick.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           {state === "ready" ? PROVIDERS.map((provider) => {
             const configured = Object.values(status[provider.id] ?? {}).some(Boolean);
             const capabilities = certifications[provider.id]?.capabilities;
@@ -428,26 +557,62 @@ export function DeliveryCredentialsPanel() {
                     ) : null}
 
                     <div className="grid gap-3 md:grid-cols-2">
-                      {provider.fields.map((field) => (
-                        <div key={field.key} className="space-y-1.5">
-                          <Label htmlFor={`${provider.id}-${field.key}`}>{field.label}</Label>
-                          <Input
-                            id={`${provider.id}-${field.key}`}
-                            type={field.type ?? "password"}
-                            dir={field.key === "carrierName" ? "auto" : "ltr"}
-                            value={values[field.key] ?? ""}
-                            onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
-                            autoComplete="off"
-                            spellCheck={false}
-                          />
+                      {provider.fields
+                        .filter((field) => !field.advanced)
+                        .map((field) => (
+                          <div key={field.key} className="space-y-1.5">
+                            <Label htmlFor={`${provider.id}-${field.key}`}>{fieldLabel(field)}</Label>
+                            <Input
+                              id={`${provider.id}-${field.key}`}
+                              type={field.type ?? "password"}
+                              dir={field.key === "carrierName" ? "auto" : "ltr"}
+                              value={values[field.key] ?? ""}
+                              onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
+                              autoComplete="off"
+                              spellCheck={false}
+                            />
+                          </div>
+                        ))}
+                    </div>
+
+                    {provider.fields.some((field) => field.advanced) ? (
+                      <details className="group rounded-control border border-border/60 bg-muted/20 px-3 py-2">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-muted-foreground select-none hover:text-foreground">
+                          <span>
+                            {locale === "ar"
+                              ? "خيارات متقدمة (الروابط واسم الشركة — تُملأ تلقائياً)"
+                              : locale === "fr"
+                                ? "Options avancées (URLs & nom — pré-remplies automatiquement)"
+                                : "Advanced options (URLs & legacy keys — auto-filled by presets)"}
+                          </span>
+                          <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
+                        </summary>
+                        <div className="mt-3 grid gap-3 md:grid-cols-2">
+                          {provider.fields
+                            .filter((field) => field.advanced)
+                            .map((field) => (
+                              <div key={field.key} className="space-y-1.5">
+                                <Label htmlFor={`${provider.id}-${field.key}`}>{fieldLabel(field)}</Label>
+                                <Input
+                                  id={`${provider.id}-${field.key}`}
+                                  type={field.type ?? "password"}
+                                  dir={field.key === "carrierName" ? "auto" : "ltr"}
+                                  value={values[field.key] ?? ""}
+                                  onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
+                                  autoComplete="off"
+                                  spellCheck={false}
+                                />
+                              </div>
+                            ))}
                         </div>
-                      ))}
-                      <div className="flex gap-2 md:col-span-2">
-                        <Button size="sm" onClick={() => void save(provider)} disabled={busy !== null}>
-                          <Save className="size-4" aria-hidden="true" />{t("common.save")}
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => setEditing(null)}>{t("common.cancel")}</Button>
-                      </div>
+                      </details>
+                    ) : null}
+
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={() => void save(provider)} disabled={busy !== null}>
+                        <Save className="size-4" aria-hidden="true" />{t("common.save")}
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setEditing(null)}>{t("common.cancel")}</Button>
                     </div>
                   </div>
                 ) : (

@@ -64,12 +64,18 @@ export function AdCapiPanel() {
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !body.ok) {
-        setMessage({ ok: false, text: body.error || "Save failed" });
+        setMessage({
+          ok: false,
+          text: body.error || ui("تعذر الحفظ", "Échec de l'enregistrement", "Save failed"),
+        });
       } else {
         setEditing(null);
         setPixelId("");
         setAccessToken("");
-        setMessage({ ok: true, text: ui("تم حفظ إعدادات CAPI بنجاح", "Configuration CAPI enregistrée", "CAPI configuration saved") });
+        setMessage({
+          ok: true,
+          text: ui("تم حفظ ربط الإعلانات بنجاح", "Suivi publicitaire enregistré", "Ad tracking saved"),
+        });
         await refresh();
       }
     } finally {
@@ -92,20 +98,20 @@ export function AdCapiPanel() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Megaphone className="size-5 text-primary" aria-hidden="true" />
-          {ui("تتبع الخادم TikTok Events API و Snapchat CAPI", "TikTok Events API & Snapchat CAPI", "TikTok Events API & Snapchat CAPI")}
+          {ui("تتبع إعلانات TikTok و Snapchat تلقائياً", "Suivi pubs TikTok & Snapchat", "TikTok & Snapchat Ad Tracking")}
         </CardTitle>
         <CardDescription>
           {ui(
-            "أرسل أحداث الشراء المؤكدة أو المسلّمة مباشرة من الخادم لتحسين نتائج الإعلانات ومنع الطلبات الوهمية من إفساد البكسل.",
-            "Envoyez les achats confirmés ou livrés côté serveur pour optimiser vos pubs sans polluer le pixel avec de fausses commandes.",
-            "Fire server-side Purchase events strictly on Confirmed or Delivered COD orders so fake leads never poison your ad pixels.",
+            "أرسل المبيعات المؤكدة فقط إلى إعلاناتك تلقائياً حتى يتعلّم البكسل من الزبائن الحقيقيين ويتجاهل الطلبات الوهمية.",
+            "Envoyez uniquement les commandes confirmées à vos pubs pour améliorer votre ROAS sans être pollué par les fausses commandes.",
+            "Automatically send verified COD purchases to your ad accounts so your pixel learns from real buyers, never fake leads.",
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-2.5">
         {(["tiktok", "snapchat"] as const).map((platform) => {
           const item = status?.[platform] ?? { configured: false, enabled: false, stage: "confirmed" as Stage };
-          const title = platform === "tiktok" ? "TikTok Events API (v1.3)" : "Snapchat Conversions API (v3)";
+          const title = platform === "tiktok" ? "TikTok Ads" : "Snapchat Ads";
           const isEditing = editing === platform;
           return (
             <div key={platform} className="space-y-3 rounded-surface border p-3.5">
@@ -113,39 +119,61 @@ export function AdCapiPanel() {
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold">{title}</span>
                   <Badge variant={item.configured ? "success" : "neutral"}>
-                    {item.configured ? ui("مُهيأ", "Configuré", "Configured") : ui("غير مهيأ", "Non configuré", "Not set")}
+                    {item.configured ? ui("متصل", "Connecté", "Connected") : ui("غير متصل", "Non connecté", "Not set up")}
                   </Badge>
                 </div>
-                {item.configured ? (
-                  <Switch
-                    checked={item.enabled}
-                    disabled={busy !== null}
-                    onCheckedChange={(checked) => void save(platform, checked, item.stage)}
-                    aria-label={ui(`تبديل ${title}`, `Activer ${title}`, `Toggle ${title}`)}
-                  />
-                ) : null}
+                <div className="flex items-center gap-2">
+                  {item.configured ? (
+                    <Switch
+                      checked={item.enabled}
+                      disabled={busy !== null}
+                      onCheckedChange={(checked) => void save(platform, checked, item.stage)}
+                      aria-label={ui(`تبديل ${title}`, `Activer ${title}`, `Toggle ${title}`)}
+                    />
+                  ) : null}
+                  {!isEditing ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setEditing(platform);
+                        setStage(item.stage);
+                        setPixelId("");
+                        setAccessToken("");
+                      }}
+                    >
+                      {item.configured ? ui("تعديل", "Modifier", "Edit") : ui("ربط", "Connecter", "Connect")}
+                    </Button>
+                  ) : null}
+                  {item.configured && !isEditing ? (
+                    <Button type="button" size="sm" variant="outline" className="text-destructive" onClick={() => void remove(platform)}>
+                      <Trash2 className="size-4" />
+                    </Button>
+                  ) : null}
+                </div>
               </div>
 
               {isEditing ? (
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid gap-3 border-t border-border/60 pt-3 md:grid-cols-2">
                   <div className="space-y-1">
                     <Label htmlFor={`${platform}-pixel`}>{ui("معرّف البكسل (Pixel ID)", "ID Pixel", "Pixel ID")}</Label>
                     <Input id={`${platform}-pixel`} dir="ltr" value={pixelId} onChange={(e) => setPixelId(e.target.value)} />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor={`${platform}-token`}>{ui("رمز الوصول (Access Token)", "Jeton d'accès", "Access Token")}</Label>
+                    <Label htmlFor={`${platform}-token`}>{ui("رمز الربط (Access Token)", "Jeton d'accès", "Access Token")}</Label>
                     <Input id={`${platform}-token`} type="password" dir="ltr" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} />
                   </div>
                   <div className="space-y-1 md:col-span-2">
-                    <Label>{ui("متى يتم إرسال الحدث؟", "Déclencheur d'envoi", "Trigger stage")}</Label>
+                    <Label>{ui("متى يُحتسب البيع في إعلاناتك؟", "Quand compter la vente ?", "When should a sale count?")}</Label>
                     <div className="flex flex-wrap gap-1.5">
-                      {(["checkout", "confirmed", "delivered"] as const).map((s) => (
+                      {(["confirmed", "delivered", "checkout"] as const).map((s) => (
                         <Button key={s} type="button" size="sm" variant={stage === s ? "default" : "outline"} onClick={() => setStage(s)}>
-                          {s === "checkout"
-                            ? ui("عند الطلب", "Checkout", "Checkout")
-                            : s === "confirmed"
-                              ? ui("بعد التأكيد الهاتفي (موصى به)", "Confirmé (Recommandé)", "Confirmed (Recommended)")
-                              : ui("عند التسليم الفعلي", "Livré", "Delivered")}
+                          {s === "confirmed"
+                            ? ui("بعد التأكيد الهاتفي (الأفضل للـ COD)", "Après confirmation (Recommandé)", "After Confirmation (Best for COD)")
+                            : s === "delivered"
+                              ? ui("بعد الاستلام الفعلي", "À la livraison", "On Delivery")
+                              : ui("فور إرسال الطلب", "À la commande", "At Checkout")}
                         </Button>
                       ))}
                     </div>
@@ -160,28 +188,7 @@ export function AdCapiPanel() {
                     </Button>
                   </div>
                 </div>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setEditing(platform);
-                      setStage(item.stage);
-                      setPixelId("");
-                      setAccessToken("");
-                    }}
-                  >
-                    {item.configured ? ui("تعديل", "Modifier", "Edit") : ui("إعداد", "Configurer", "Configure")}
-                  </Button>
-                  {item.configured ? (
-                    <Button type="button" size="sm" variant="outline" className="text-destructive" onClick={() => void remove(platform)}>
-                      <Trash2 className="size-4" />
-                    </Button>
-                  ) : null}
-                </div>
-              )}
+              ) : null}
             </div>
           );
         })}
@@ -241,7 +248,7 @@ export function SahelShieldPanel({ canManage }: { canManage: boolean }) {
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <Shield className="size-5 text-primary" aria-hidden="true" />
-            {ui("SahelShield — شبكة الحماية المشتركة من الطلبات الوهمية", "SahelShield — Réseau anti-refus anonyme", "SahelShield — Zero-PII Algerian Refuser Shield")}
+            {ui("SahelShield — الحماية المشتركة من الطلبات الوهمية", "SahelShield — Protection anti-refus partagée", "SahelShield — Shared Fake-Order Protection")}
           </CardTitle>
           <Switch
             checked={enabled}
@@ -252,9 +259,9 @@ export function SahelShieldPanel({ canManage }: { canManage: boolean }) {
         </div>
         <CardDescription>
           {ui(
-            "اختياري 100%: يفحص سمعة رقم الهاتف عبر بصمة مشفرة SHA-256 دون مشاركة أي أسماء أو عناوين أو أرقام حقيقية لحمايتك من زبائن الروتور المتكرر.",
-            "100% optionnel : vérifie les refus répétés via empreinte HMAC-SHA256 anonyme sans jamais partager ni noms ni numéros en clair.",
-            "100% opt-in: checks repeat refusers using irreversible salted HMAC-SHA256 phone hashes — zero customer PII or merchant data ever leaves your device.",
+            "اختياري 100%: ينبّهك تلقائياً عند وجود رقم له تاريخ متكرر في رفض الطرود في الجزائر، بخصوصية تامة دون مشاركة أي أسماء أو أرقام حقيقية أبداً.",
+            "100% optionnel : vous alerte si un numéro cumule des refus répétés en Algérie, sans jamais partager de noms ni de numéros réels.",
+            "100% opt-in: warns you before shipping to repeat parcel refusers across Algeria, with zero customer names or real phone numbers ever shared.",
           )}
         </CardDescription>
       </CardHeader>
