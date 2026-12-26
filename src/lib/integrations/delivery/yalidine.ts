@@ -38,11 +38,13 @@ import type {
   DeliveryCostEstimate,
   ShipmentRequest,
   ShipmentResult,
+  StopDeskCenter,
   TrackingEvent,
   TrackingInfo,
   DeliveryStatus,
 } from "./types";
 import { retryFetch } from "./retry";
+import { ALLOWED_YALIDINE_GROUP_ORIGINS } from "./carrier-presets";
 import { mapYalidineStatus } from "./yalidine-status";
 import type { YalidineStatusVerdict } from "./yalidine-status";
 import type { YalidineCommune } from "./yalidine-geo";
@@ -53,8 +55,35 @@ const YALIDINE_BASE =
 
 const FETCH_TIMEOUT_MS = 15000;
 
-// In-memory commune-name cache: wilaya → Yalidine's own commune list.
+// In-memory caches: (base:wilaya) → Yalidine-group commune & stop-desk lists.
 const communeListCache = new Map<string, YalidineCommune[]>();
+const stopDeskCache = new Map<string, StopDeskCenter[]>();
+
+/**
+ * Resolve the Yalidine-group API base URL. Supports Yalidine Express, Guepex,
+ * Yalitec, and Easy & Speed (identical v1 contract) while strictly blocking
+ * non-allowlisted origins to prevent SSRF.
+ */
+function resolveBaseUrl(creds: DeliveryCredentials): string {
+  const raw = creds.apiBaseUrl?.trim();
+  if (!raw) return YALIDINE_BASE;
+  try {
+    const parsed = new URL(raw);
+    if (
+      parsed.protocol === "https:" &&
+      ALLOWED_YALIDINE_GROUP_ORIGINS.has(parsed.origin)
+    ) {
+      return raw.replace(/\/+$/, "");
+    }
+  } catch {
+    // invalid URL -> fall back to default Yalidine base
+  }
+  return YALIDINE_BASE;
+}
+
+function carrierDisplayName(creds: DeliveryCredentials): string {
+  return creds.carrierName?.trim() || "Yalidine";
+}
 
 function headers(creds: DeliveryCredentials): Record<string, string> {
   return {
@@ -140,12 +169,14 @@ async function resolveCommuneName(
   commune: string,
   creds: DeliveryCredentials,
 ): Promise<string> {
-  const cacheKey = wilaya.trim();
+  const base = resolveBaseUrl(creds);
+  const wilayaKey = wilaya.trim();
+  const cacheKey = `${base}::${wilayaKey}`;
   let list = communeListCache.get(cacheKey);
   if (!list) {
     try {
       const res = await retryFetch(
-        `${YALIDINE_BASE}/communes/?wilaya_name=${encodeURIComponent(cacheKey)}`,
+        `${base}/communes/?wilaya_name=${encodeURIComponent(wilayaKey)}`,
         { headers: headers(creds) },
         FETCH_TIMEOUT_MS,
       );
@@ -175,56 +206,115 @@ export const yalidineAdapter: DeliveryAdapter = {
   logo: "📦",
 
   async testConnection(creds): Promise<{ ok: boolean; message: string }> {
+    const brand = carrierDisplayName(creds);
+    const base = resolveBaseUrl(creds);
     if (!creds.apiId || !creds.apiToken) {
-      return { ok: false, message: "Identifiants Yalidine manquants." };
+      return { ok: false, message: `Identifiants ${brand} manquants.` };
     }
     try {
       const res = await retryFetch(
-        `${YALIDINE_BASE}/wilayas/?page_size=1`,
+        `${base}/wilayas/?page_size=1`,
         { headers: headers(creds) },
         FETCH_TIMEOUT_MS,
       );
       if (!res.ok) {
         return {
           ok: false,
-          message: `Yalidine credential probe failed with HTTP ${res.status}.`,
+          message: `${brand} credential probe failed with HTTP ${res.status}.`,
         };
       }
       await res.json();
       return {
         ok: true,
-        message: "Yalidine credentials and public API contract were verified.",
+        message: `${brand} credentials and public API contract were verified.`,
       };
     } catch (error) {
       return {
         ok: false,
-        message: error instanceof Error ? error.message : "Yalidine connection failed.",
+        message: error instanceof Error ? error.message : `${brand} connection failed.`,
       };
+    }
+  },
+
+  async listStopDesks(
+    wilaya: string,
+    creds: DeliveryCredentials,
+  ): Promise<StopDeskCenter[]> {
+    if (!creds.apiId || !creds.apiToken) return [];
+    const base = resolveBaseUrl(creds);
+    const wilayaKey = wilaya.trim();
+    const cacheKey = `${base}::${wilayaKey}`;
+    const cached = stopDeskCache.get(cacheKey);
+    if (cached) return cached;
+    try {
+      const res = await retryFetch(
+        `${base}/centers/?wilaya_name=${encodeURIComponent(wilayaKey)}&page_size=100`,
+        { headers: headers(creds) },
+        FETCH_TIMEOUT_MS,
+      );
+      if (!res.ok) return [];
+      const payload = (await res.json()) as unknown;
+      const rows: unknown[] = Array.isArray(payload)
+        ? payload
+        : payload && typeof payload === "object" && Array.isArray((payload as { data?: unknown }).data)
+          ? ((payload as { data: unknown[] }).data)
+          : [];
+      const centers: StopDeskCenter[] = [];
+      for (const entry of rows) {
+        if (!entry || typeof entry !== "object") continue;
+        const row = entry as Record<string, unknown>;
+        const id = row.center_id ?? row.id;
+        const name = typeof row.name === "string" ? row.name.trim() : "";
+        if ((typeof id !== "number" && typeof id !== "string") || !name) continue;
+        centers.push({
+          id: String(id),
+          name,
+          address: typeof row.address === "string" ? row.address : undefined,
+          wilaya: typeof row.wilaya_name === "string" ? row.wilaya_name : wilayaKey,
+          commune: typeof row.commune_name === "string" ? row.commune_name : undefined,
+        });
+      }
+      stopDeskCache.set(cacheKey, centers);
+      return centers;
+    } catch {
+      return [];
     }
   },
 
 
   async estimateCost(
-    params: { wilaya: string; commune?: string; weight: number; codAmount: number },
+    params: {
+      wilaya: string;
+      commune?: string;
+      weight: number;
+      codAmount: number;
+      deliveryType?: "home" | "stopdesk";
+      fromWilaya?: string;
+    },
     creds: DeliveryCredentials,
   ): Promise<DeliveryCostEstimate> {
+    const base = resolveBaseUrl(creds);
+    const brand = carrierDisplayName(creds);
     if (!creds.apiId || !creds.apiToken) {
       return {
         provider: "yalidine",
         cost: 0,
         available: false,
-        error: "Identifiants Yalidine manquants. Configurez-les dans Paramètres → Intégrations.",
+        error: `Identifiants ${brand} manquants. Configurez-les dans Paramètres → Intégrations.`,
       };
     }
 
     try {
-      // Yalidine's /deliveryfees/ takes wilaya_name + weight
+      // Yalidine-group /deliveryfees/ takes wilaya_name + weight (+ optional origin)
       const searchParams = new URLSearchParams({
         wilaya_name: params.wilaya,
         weight: String(params.weight),
       });
+      if (params.fromWilaya?.trim()) {
+        searchParams.set("from_wilaya_name", params.fromWilaya.trim());
+      }
       const res = await retryFetch(
-        `${YALIDINE_BASE}/deliveryfees/?${searchParams.toString()}`,
+        `${base}/deliveryfees/?${searchParams.toString()}`,
         { headers: headers(creds) },
         FETCH_TIMEOUT_MS,
       );
@@ -235,7 +325,7 @@ export const yalidineAdapter: DeliveryAdapter = {
           provider: "yalidine",
           cost: 0,
           available: false,
-          error: `Erreur API Yalidine: ${res.status} ${text.slice(0, 200)}`,
+          error: `Erreur API ${brand}: ${res.status} ${text.slice(0, 200)}`,
         };
       }
 
@@ -254,7 +344,6 @@ export const yalidineAdapter: DeliveryAdapter = {
         };
       }
 
-      // Use home delivery price (most common for COD)
       const fee = data[0];
       if (!fee) {
         return {
@@ -264,9 +353,13 @@ export const yalidineAdapter: DeliveryAdapter = {
           error: "Tarif introuvable.",
         };
       }
+      const selectedFee =
+        params.deliveryType === "stopdesk" && typeof fee.stopdesk_delivery === "number"
+          ? fee.stopdesk_delivery
+          : fee.home_delivery;
       return {
         provider: "yalidine",
-        cost: fee.home_delivery,
+        cost: selectedFee,
         available: true,
         estimatedDays: "2-5 jours",
       };
@@ -345,9 +438,10 @@ export const yalidineAdapter: DeliveryAdapter = {
       },
     ];
 
+    const base = resolveBaseUrl(creds);
     try {
       const res = await retryFetch(
-        `${YALIDINE_BASE}/parcels/`,
+        `${base}/parcels/`,
         {
           method: "POST",
           headers: headers(creds),
@@ -419,6 +513,8 @@ export const yalidineAdapter: DeliveryAdapter = {
           wilaya: request.customer.wilaya,
           weight: request.weight,
           codAmount: price,
+          deliveryType: isStopdesk ? "stopdesk" : "home",
+          fromWilaya: request.fromWilaya,
         },
         creds,
       );
@@ -450,15 +546,16 @@ export const yalidineAdapter: DeliveryAdapter = {
       throw new Error("Identifiants Yalidine manquants.");
     }
 
+    const base = resolveBaseUrl(creds);
     // Fetch parcel status + history in parallel
     const [parcelRes, historyRes] = await Promise.allSettled([
       retryFetch(
-        `${YALIDINE_BASE}/parcels/${encodeURIComponent(trackingId)}/`,
+        `${base}/parcels/${encodeURIComponent(trackingId)}/`,
         { headers: headers(creds) },
         FETCH_TIMEOUT_MS,
       ),
       retryFetch(
-        `${YALIDINE_BASE}/histories/?tracking=${encodeURIComponent(trackingId)}`,
+        `${base}/histories/?tracking=${encodeURIComponent(trackingId)}`,
         { headers: headers(creds) },
         FETCH_TIMEOUT_MS,
       ),
@@ -547,7 +644,7 @@ export const yalidineAdapter: DeliveryAdapter = {
       status,
       events,
       estimatedDelivery,
-      deliveryCompany: "Yalidine",
+      deliveryCompany: carrierDisplayName(creds),
     };
   },
 
@@ -555,12 +652,13 @@ export const yalidineAdapter: DeliveryAdapter = {
     trackingId: string,
     creds: DeliveryCredentials,
   ): Promise<{ success: boolean; error?: string }> {
+    const base = resolveBaseUrl(creds);
     if (!creds.apiId || !creds.apiToken) {
-      return { success: false, error: "Identifiants Yalidine manquants." };
+      return { success: false, error: `Identifiants ${carrierDisplayName(creds)} manquants.` };
     }
     try {
       const res = await retryFetch(
-        `${YALIDINE_BASE}/parcels/${encodeURIComponent(trackingId)}/`,
+        `${base}/parcels/${encodeURIComponent(trackingId)}/`,
         {
           method: "DELETE",
           headers: headers(creds),

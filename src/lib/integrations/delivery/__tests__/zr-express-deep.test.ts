@@ -201,13 +201,24 @@ describe("ZR Express delivery adapter (deep)", () => {
       expect(result.error).toContain("Identifiants ZR Express manquants");
     });
 
-    it("does not prefix-match El M'Ghair onto El Bayadh", async () => {
-      const result = await zrExpressAdapter.createShipment(
+    it("maps El M'Ghair to 57 and never prefix-matches an unknown El-name onto El Bayadh", async () => {
+      const mghair = await zrExpressAdapter.createShipment(
         { ...sampleRequest, customer: { ...sampleRequest.customer, wilaya: "El M'Ghair" } },
         validCreds,
       );
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("non reconnue");
+      expect(mghair.success).toBe(true);
+      const sentBody = JSON.parse(String(mockFetch.mock.calls[0]?.[1]?.body)) as {
+        Colis: Array<{ IDWilaya: string }>;
+      };
+      expect(sentBody.Colis[0]?.IDWilaya).toBe("57");
+
+      mockFetch.mockClear();
+      const unknown = await zrExpressAdapter.createShipment(
+        { ...sampleRequest, customer: { ...sampleRequest.customer, wilaya: "El Nowhere" } },
+        validCreds,
+      );
+      expect(unknown.success).toBe(false);
+      expect(unknown.error).toContain("non reconnue");
       expect(mockFetch).not.toHaveBeenCalled();
     });
 

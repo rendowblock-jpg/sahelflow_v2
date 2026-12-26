@@ -107,10 +107,9 @@ function mapStatus(situation: string): DeliveryStatus {
   return "pending";
 }
 
-/** Resolve a wilaya name to a 2-digit ZR Express wilaya code ("01"–"48"). */
+/** Resolve a wilaya name to a 2-digit ZR Express wilaya code ("01"–"58"). */
 function getWilayaCode(wilaya: string): string | null {
-  // Map common Algerian wilaya names to their 2-digit codes (classic 48 scheme).
-  // This is a static lookup; the codes are stable.
+  // Full 58-wilaya lookup (classic 01–48 + southern wilayas 49–58).
   const WILAYA_CODES: Record<string, string> = {
     "adrar": "01", "chlef": "02", "laghouat": "03", "oum el bouaghi": "04",
     "batna": "05", "béjaïa": "06", "biskra": "07", "béchar": "08",
@@ -124,6 +123,9 @@ function getWilayaCode(wilaya: string): string | null {
     "tindouf": "37", "tissemsilt": "38", "el oued": "39", "khenchela": "40",
     "souk ahras": "41", "tipaza": "42", "mila": "43", "aïn défla": "44",
     "naâma": "45", "aïn témouchent": "46", "ghardaïa": "47", "relizane": "48",
+    "timimoun": "49", "bordj badji mokhtar": "50", "ouled djellal": "51",
+    "béni abbès": "52", "in salah": "53", "in guezzam": "54", "touggourt": "55",
+    "djanet": "56", "el m'ghair": "57", "el meniaa": "58",
   };
   const key = wilaya.toLowerCase().trim();
   if (WILAYA_CODES[key]) return WILAYA_CODES[key]!;
@@ -222,7 +224,13 @@ export const zrExpressAdapter: DeliveryAdapter = {
 
 
   async estimateCost(
-    params: { wilaya: string; commune?: string; weight: number; codAmount: number },
+    params: {
+      wilaya: string;
+      commune?: string;
+      weight: number;
+      codAmount: number;
+      deliveryType?: "home" | "stopdesk";
+    },
     creds: DeliveryCredentials,
   ): Promise<DeliveryCostEstimate> {
     if (isZrV2Credentials(creds)) return zrV2EstimateCost();
@@ -241,7 +249,7 @@ export const zrExpressAdapter: DeliveryAdapter = {
         provider: "zrexpress",
         cost: 0,
         available: false,
-        error: `Wilaya "${params.wilaya}" non reconnue. Code 2-digit requis (01-48).`,
+        error: `Wilaya "${params.wilaya}" non reconnue. Code 2-digit requis (01-58).`,
       };
     }
 
@@ -258,7 +266,7 @@ export const zrExpressAdapter: DeliveryAdapter = {
 
     return {
       provider: "zrexpress",
-      cost: pricing.home,
+      cost: params.deliveryType === "stopdesk" ? pricing.stopdesk : pricing.home,
       available: true,
     };
   },
@@ -290,11 +298,12 @@ export const zrExpressAdapter: DeliveryAdapter = {
     // Generate a unique tracking reference
     const tracking = `SF-${request.orderNumber}`;
 
+    const isStopdesk = Boolean(request.stopDeskId?.trim());
     const body = {
       Colis: [
         {
           Tracking: tracking,
-          TypeLivraison: 0, // 0 = Domicile, 1 = Stopdesk
+          TypeLivraison: isStopdesk ? 1 : 0, // 0 = Domicile, 1 = Stopdesk
           TypeColis: request.isExchange ? 1 : 0, // 0 = normal, 1 = échange
           Confrimee: 1, // create directly in "pret a expedier"
           Client: request.customer.name,

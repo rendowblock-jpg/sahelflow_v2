@@ -15,14 +15,17 @@ export async function fireCapiStageForOrder(
   triggeredAt: Date = new Date(),
 ): Promise<void> {
   try {
-    const [{ db, shopContext }, { queueCapiStage }] = await Promise.all([
-      import("@/lib/db"),
-      import("./capi-authority"),
+    const [{ db, shopContext }, { queueCapiStage }, { fireMultiPlatformCapiForOrder }] =
+      await Promise.all([
+        import("@/lib/db"),
+        import("./capi-authority"),
+        import("@/lib/marketing/ad-capi"),
+      ]);
+    const context = { prisma: db, shop: shopContext };
+    await Promise.allSettled([
+      queueCapiStage(context, { orderId, stage, triggeredAt }),
+      fireMultiPlatformCapiForOrder(context, orderId, stage, triggeredAt),
     ]);
-    await queueCapiStage(
-      { prisma: db, shop: shopContext },
-      { orderId, stage, triggeredAt },
-    );
   } catch {
     // Never propagate into the caller's flow (defense in depth on top of
     // queueCapiStage's own boundary).
