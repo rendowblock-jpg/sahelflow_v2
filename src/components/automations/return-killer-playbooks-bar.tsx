@@ -119,7 +119,7 @@ export function ReturnKillerPlaybooksBar({
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0">
-                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary">
+                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary-ink">
                     <Icon className="size-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 space-y-1">
