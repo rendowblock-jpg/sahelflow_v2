@@ -36,6 +36,10 @@ import {
   type IntegrationStatus,
 } from "@/lib/integrations/certification";
 import {
+  ECOTRACK_CARRIER_PRESETS,
+  YALIDINE_GROUP_PRESETS,
+} from "@/lib/integrations/delivery/carrier-presets";
+import {
   getSettingsWorkspaceCopy,
   type SettingsWorkspaceLocale,
 } from "@/lib/i18n/settings-workspace";
@@ -97,8 +101,10 @@ const PROVIDERS: ProviderConfig[] = [
   {
     id: "yalidine",
     credentialRouteId: "yalidine",
-    name: "Yalidine",
+    name: "Yalidine / Guepex",
     fields: [
+      { key: "carrierName", label: "Courier brand (Yalidine, Guepex, Yalitec...)", type: "text" },
+      { key: "apiBaseUrl", label: "API Base URL (optional preset)", type: "text" },
       { key: "apiId", label: "API ID" },
       { key: "apiToken", label: "API Token" },
     ],
@@ -126,15 +132,15 @@ const PROVIDERS: ProviderConfig[] = [
   {
     id: "ecotrack",
     credentialRouteId: "ecotrack",
-    name: "EcoTrack Pro",
+    name: "EcoTrack Pro (30+ DZ Couriers)",
     fields: [
       { key: "carrierName", label: "Courier name", type: "text" },
       { key: "apiToken", label: "API Token" },
-      { key: "userGuid", label: "User GUID" },
+      { key: "userGuid", label: "User GUID (NOEST only)" },
       { key: "createOrderUrl", label: "Create-order URL", type: "text" },
-      { key: "validateOrderUrl", label: "Validate-order URL", type: "text" },
-      { key: "trackingsUrl", label: "Trackings URL", type: "text" },
-      { key: "feesUrl", label: "Fees URL", type: "text" },
+      { key: "validateOrderUrl", label: "Validate-order URL (NOEST)", type: "text" },
+      { key: "trackingsUrl", label: "Trackings URL (NOEST)", type: "text" },
+      { key: "feesUrl", label: "Fees URL (NOEST)", type: "text" },
     ],
   },
 ];
@@ -209,13 +215,18 @@ export function DeliveryCredentialsPanel() {
   async function save(provider: ProviderConfig) {
     setBusy(`save:${provider.id}`);
     setResult(null);
+    const cleaned = Object.fromEntries(
+      Object.entries(values)
+        .map(([k, v]) => [k, (v ?? "").trim()] as const)
+        .filter(([, v]) => v.length > 0),
+    );
     try {
       const response = await fetch("/api/delivery/credentials", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           provider: provider.credentialRouteId,
-          credentials: values,
+          credentials: cleaned,
         }),
       });
       const body = (await response.json().catch(() => ({}))) as ApiBody;
@@ -350,26 +361,93 @@ export function DeliveryCredentialsPanel() {
                 {experimental ? <p className="text-xs text-muted-foreground">{t("integrations.experimentalHint")}</p> : null}
 
                 {isEditing ? (
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {provider.fields.map((field) => (
-                      <div key={field.key} className="space-y-1.5">
-                        <Label htmlFor={`${provider.id}-${field.key}`}>{field.label}</Label>
-                        <Input
-                          id={`${provider.id}-${field.key}`}
-                          type={field.type ?? "password"}
-                          dir={field.key === "carrierName" ? "auto" : "ltr"}
-                          value={values[field.key] ?? ""}
-                          onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
-                          autoComplete="off"
-                          spellCheck={false}
-                        />
+                  <div className="space-y-3">
+                    {provider.id === "yalidine" ? (
+                      <div className="space-y-1.5 rounded-control border border-border/60 bg-muted/30 p-3">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {locale === "ar"
+                            ? "اختر شركة التوصيل (نفس واجهة Yalidine v1):"
+                            : locale === "fr"
+                              ? "Choisir le transporteur (API Yalidine v1) :"
+                              : "Pick carrier preset (Yalidine v1 protocol):"}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {YALIDINE_GROUP_PRESETS.map((preset) => (
+                            <Button
+                              key={preset.id}
+                              type="button"
+                              size="sm"
+                              variant={values.apiBaseUrl === preset.apiBaseUrl ? "default" : "outline"}
+                              onClick={() =>
+                                setValues((current) => ({
+                                  ...current,
+                                  carrierName: preset.carrierName,
+                                  apiBaseUrl: preset.apiBaseUrl,
+                                }))
+                              }
+                            >
+                              {preset.carrierName}
+                            </Button>
+                          ))}
+                        </div>
                       </div>
-                    ))}
-                    <div className="flex gap-2 md:col-span-2">
-                      <Button size="sm" onClick={() => void save(provider)} disabled={busy !== null}>
-                        <Save className="size-4" aria-hidden="true" />{t("common.save")}
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => setEditing(null)}>{t("common.cancel")}</Button>
+                    ) : null}
+
+                    {provider.id === "ecotrack" ? (
+                      <div className="space-y-1.5 rounded-control border border-border/60 bg-muted/30 p-3">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {locale === "ar"
+                            ? "اختر شركة التوصيل بنقرة واحدة (32 شركة جزائرية — EcoTrack & NOEST):"
+                            : locale === "fr"
+                              ? "Préréglage 1 clic (32 transporteurs algériens — EcoTrack & NOEST) :"
+                              : "1-click Algerian carrier presets (32 EcoTrack & NOEST networks):"}
+                        </p>
+                        <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto py-0.5">
+                          {ECOTRACK_CARRIER_PRESETS.map((preset) => (
+                            <Button
+                              key={preset.id}
+                              type="button"
+                              size="sm"
+                              variant={values.carrierName === preset.carrierName ? "default" : "outline"}
+                              onClick={() =>
+                                setValues((current) => ({
+                                  ...current,
+                                  carrierName: preset.carrierName,
+                                  createOrderUrl: preset.createOrderUrl,
+                                  validateOrderUrl: preset.validateOrderUrl ?? "",
+                                  trackingsUrl: preset.trackingsUrl ?? "",
+                                  feesUrl: preset.feesUrl ?? "",
+                                }))
+                              }
+                            >
+                              {preset.carrierName}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {provider.fields.map((field) => (
+                        <div key={field.key} className="space-y-1.5">
+                          <Label htmlFor={`${provider.id}-${field.key}`}>{field.label}</Label>
+                          <Input
+                            id={`${provider.id}-${field.key}`}
+                            type={field.type ?? "password"}
+                            dir={field.key === "carrierName" ? "auto" : "ltr"}
+                            value={values[field.key] ?? ""}
+                            onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
+                            autoComplete="off"
+                            spellCheck={false}
+                          />
+                        </div>
+                      ))}
+                      <div className="flex gap-2 md:col-span-2">
+                        <Button size="sm" onClick={() => void save(provider)} disabled={busy !== null}>
+                          <Save className="size-4" aria-hidden="true" />{t("common.save")}
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setEditing(null)}>{t("common.cancel")}</Button>
+                      </div>
                     </div>
                   </div>
                 ) : (

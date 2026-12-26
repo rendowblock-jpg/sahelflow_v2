@@ -4,6 +4,7 @@ import { z } from "zod";
 import { withErrorHandler } from "@/lib/api/with-error-handler";
 import { requireRouteAuth } from "@/lib/auth/route-authority";
 import { db, shopContext } from "@/lib/db";
+import { carrierWilayaName } from "@/lib/delivery/carrier-wilaya";
 import { orderService } from "@/lib/data/order-service";
 import {
   assertNonDemoCourierIdentity,
@@ -19,6 +20,9 @@ export const dynamic = "force-dynamic";
 const createSchema = z.object({
   orderId: z.string().min(1),
   provider: z.enum(["yalidine", "maystro", "zrexpress", "ecotrack"]),
+  stopDeskId: z.string().trim().min(1).max(64).optional(),
+  fromWilaya: z.string().trim().min(1).max(64).optional(),
+  isExchange: z.boolean().optional(),
 });
 
 class ExistingShipmentError extends ConflictError {
@@ -171,7 +175,7 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
         customer: {
           name: order.customer.name,
           phone: order.customer.phone,
-          wilaya: order.wilaya,
+          wilaya: carrierWilayaName(order.wilaya),
           commune: order.commune,
           address: order.address,
         },
@@ -186,6 +190,9 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
           order.items.reduce((sum, item) => sum + item.quantity, 0),
         ),
         notes: order.notes ?? undefined,
+        stopDeskId: input.stopDeskId,
+        fromWilaya: input.fromWilaya ? carrierWilayaName(input.fromWilaya) : undefined,
+        isExchange: input.isExchange,
       },
       creds,
     );

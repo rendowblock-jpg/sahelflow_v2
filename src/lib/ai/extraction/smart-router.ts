@@ -25,7 +25,7 @@ import { extractWithGroq } from "./groq-extractor";
 import { extractWithOpenAiPlan } from "./openai-extractor";
 import { OpenAiProviderError } from "../providers/openai-chatgpt/errors";
 import { quotaLedger, type AiProviderId, type QuotaLedger } from "../providers/quota-ledger";
-import { extractWithGeminiFromImage } from "./image-extractor";
+import { extractWithGeminiFromImage, extractWithGroqFromImage } from "./image-extractor";
 import type { ExtractedOrder, ExtractionImageInput, ExtractionInput, ExtractionResult } from "./types";
 
 /** Minimum regex confidence to skip Gemini */
@@ -202,8 +202,21 @@ export async function extractOrderFromImage(
   input: ExtractionImageInput,
   options: SmartRouterOptions = {},
 ): Promise<ExtractionResult> {
+  if (options.geminiApiKey) {
+    const gemini = await extractWithGeminiFromImage(input, {
+      apiKey: options.geminiApiKey,
+      ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
+    });
+    if (gemini.order || !options.groqApiKey) return gemini;
+  }
+  if (options.groqApiKey) {
+    return extractWithGroqFromImage(input, {
+      apiKey: options.groqApiKey,
+      ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
+    });
+  }
   return extractWithGeminiFromImage(input, {
-    apiKey: options.geminiApiKey ?? "",
+    apiKey: "",
     ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
   });
 }

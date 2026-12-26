@@ -613,7 +613,11 @@ export const ecoTrackAdapter: DeliveryAdapter = {
         };
       }
       const data = await json<EcoTrackFees>(response);
-      const fee = data.tarifs?.delivery?.[String(code)]?.tarif;
+      const wilayaFees = data.tarifs?.delivery?.[String(code)];
+      const fee =
+        params.deliveryType === "stopdesk" && wilayaFees?.tarif_stopdesk !== undefined
+          ? wilayaFees.tarif_stopdesk
+          : wilayaFees?.tarif;
       const cost = typeof fee === "number" ? fee : Number(fee);
       if (!Number.isFinite(cost) || cost < 0) {
         return {
@@ -692,7 +696,7 @@ export const ecoTrackAdapter: DeliveryAdapter = {
               .join(", "),
             type_id: request.isExchange ? 2 : 1,
             poids: Math.max(1, Math.ceil(request.weight)),
-            stop_desk: 0,
+            stop_desk: request.stopDeskId?.trim() ? 1 : 0,
             stock: 0,
             can_open: 0,
           }),

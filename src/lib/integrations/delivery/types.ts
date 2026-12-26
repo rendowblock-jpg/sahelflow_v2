@@ -102,6 +102,14 @@ export interface TestConnectionResult {
   message: string;
 }
 
+export interface StopDeskCenter {
+  id: string;
+  name: string;
+  address?: string;
+  wilaya: string;
+  commune?: string;
+}
+
 export interface DeliveryAdapter {
   readonly id: string;
   readonly name: string;
@@ -112,6 +120,8 @@ export interface DeliveryAdapter {
       commune?: string;
       weight: number;
       codAmount: number;
+      deliveryType?: "home" | "stopdesk";
+      fromWilaya?: string;
     },
     credentials: DeliveryCredentials,
   ): Promise<DeliveryCostEstimate>;
@@ -123,6 +133,10 @@ export interface DeliveryAdapter {
     trackingId: string,
     credentials: DeliveryCredentials,
   ): Promise<TrackingInfo>;
+  listStopDesks?(
+    wilaya: string,
+    credentials: DeliveryCredentials,
+  ): Promise<StopDeskCenter[]>;
   cancelShipment?(
     trackingId: string,
     credentials: DeliveryCredentials,
@@ -193,6 +207,8 @@ export function deliverySecretKeys(provider: string): string[] {
       return [
         deliverySecretKey("yalidine", "apiId"),
         deliverySecretKey("yalidine", "apiToken"),
+        deliverySecretKey("yalidine", "apiBaseUrl"),
+        deliverySecretKey("yalidine", "carrierName"),
       ];
     case "maystro":
       return [deliverySecretKey("maystro", "apiToken")];

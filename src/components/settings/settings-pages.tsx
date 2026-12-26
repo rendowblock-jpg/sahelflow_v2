@@ -44,6 +44,8 @@ import { LicensePanel } from "@/components/settings/license-panel";
 import { PhonePairingCard } from "@/components/settings/phone-pairing-card";
 import { PHONE_PAIRING_AVAILABLE } from "@/lib/connected-platform/pairing-link";
 import { MetaPixelPanel } from "@/components/settings/meta-pixel-panel";
+import { AdCapiPanel, SahelShieldPanel } from "@/components/settings/ad-capi-and-shield-panels";
+import { WhatsAppCloudPanel } from "@/components/settings/whatsapp-cloud-panel";
 import { PhoneReputationPanel } from "@/components/settings/phone-reputation-panel";
 import { SecurityAuthorityPanel } from "@/components/settings/security-authority-panel";
 import { ShopsPanel } from "@/components/settings/shops-panel";
@@ -176,7 +178,12 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     description: "pagePhoneDescription",
     keywords: "phone téléphone هاتف reputation réputation سمعة risk risque fraud fraude",
     visible: (access) => access.phone,
-    render: ({ access }) => <PhoneReputationPanel canManage={access.phoneManage} />,
+    render: ({ access }) => (
+      <div className="space-y-6">
+        <PhoneReputationPanel canManage={access.phoneManage} />
+        <SahelShieldPanel canManage={access.phoneManage} />
+      </div>
+    ),
   },
   {
     id: "team",
@@ -226,6 +233,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         />
         <AutoPullPanel kind="commerce" canManage={access.commerceManage} />
         <GoogleSheetsBridgePanel canManage={access.commerceManage} />
+        <WhatsAppCloudPanel canManage={access.commerceManage} />
         {access.commerceManage ? <CommerceSyncRecoveryPanel /> : null}
       </>
     ),
@@ -255,7 +263,12 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     description: "pageMetaPixelDescription",
     keywords: "meta facebook pixel capi conversions ads publicité إعلانات",
     visible: (access) => access.metaPixelManage,
-    render: () => <MetaPixelPanel />,
+    render: () => (
+      <div className="space-y-6">
+        <MetaPixelPanel />
+        <AdCapiPanel />
+      </div>
+    ),
   },
   {
     id: "ai",

@@ -246,7 +246,13 @@ export const maystroAdapter: DeliveryAdapter = {
 
 
   async estimateCost(
-    params: { wilaya: string; commune?: string; weight: number; codAmount: number },
+    params: {
+      wilaya: string;
+      commune?: string;
+      weight: number;
+      codAmount: number;
+      deliveryType?: "home" | "stopdesk";
+    },
     creds: DeliveryCredentials,
   ): Promise<DeliveryCostEstimate> {
     if (!creds.apiToken) {
@@ -278,7 +284,8 @@ export const maystroAdapter: DeliveryAdapter = {
     }
 
     try {
-      const url = `${BACKEND_BASE}/stores/delivery_price/?commune=${communeId}&delivery_type=1&express=false`;
+      const deliveryTypeCode = params.deliveryType === "stopdesk" ? 2 : 1;
+      const url = `${BACKEND_BASE}/stores/delivery_price/?commune=${communeId}&delivery_type=${deliveryTypeCode}&express=false`;
       const res = await retryFetch(
         url,
         { headers: authHeaders(creds) },
@@ -358,12 +365,14 @@ export const maystroAdapter: DeliveryAdapter = {
     }
 
     // Estimate the delivery cost (to return it to the caller)
+    const isStopdesk = Boolean(request.stopDeskId?.trim());
     const estimate = await maystroAdapter.estimateCost(
       {
         wilaya: request.customer.wilaya,
         commune: request.customer.commune,
         weight: request.weight,
         codAmount: request.totalPrice,
+        deliveryType: isStopdesk ? "stopdesk" : "home",
       },
       creds,
     );
@@ -378,7 +387,7 @@ export const maystroAdapter: DeliveryAdapter = {
         customer_phone: request.customer.phone,
         customer_name: request.customer.name,
         product_price: request.totalPrice, // COD total (incl. delivery)
-        delivery_type: 1, // HOME_DELIVERY
+        delivery_type: isStopdesk ? 2 : 1, // 1 = HOME_DELIVERY, 2 = STOP_DESK
         express: false,
         note_to_driver: request.notes ?? "",
         products: productUuids,

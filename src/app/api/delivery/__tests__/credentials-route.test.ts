@@ -82,7 +82,7 @@ const CERTIFICATIONS = [
 ];
 
 const FIELDS = {
-  yalidine: ["apiId", "apiToken"],
+  yalidine: ["apiId", "apiToken", "apiBaseUrl", "carrierName"],
   maystro: ["apiToken"],
   zrexpress: ["apiId", "apiKey", "apiToken", "tenant"],
   ecotrack: ["carrierName", "apiToken", "userGuid", "createOrderUrl", "validateOrderUrl", "trackingsUrl", "feesUrl"],
@@ -228,7 +228,12 @@ describe("GET: which credentials are configured (never the values)", () => {
     h.store.set("delivery_yalidine_apiId", SECRET_ID);
     h.store.set("delivery_zrexpress_tenant", "tenant-123");
     const body = await (await GET()).json();
-    expect(body.providers.yalidine).toEqual({ apiId: true, apiToken: false });
+    expect(body.providers.yalidine).toEqual({
+      apiId: true,
+      apiToken: false,
+      apiBaseUrl: false,
+      carrierName: false,
+    });
     expect(body.providers.zrexpress).toEqual({ apiId: false, apiKey: false, apiToken: false, tenant: true });
     expect(body.providers.maystro).toEqual({ apiToken: false });
   });
@@ -404,8 +409,21 @@ describe("DELETE: removing a provider's credentials", () => {
       entity: "delivery_credentials",
       entityId: "yalidine",
       actor: AUDIT_ACTOR,
-      before: { delivery_yalidine_apiId: true, delivery_yalidine_apiToken: false },
-      metadata: { provider: "yalidine", keys: ["delivery_yalidine_apiId", "delivery_yalidine_apiToken"] },
+      before: {
+        delivery_yalidine_apiId: true,
+        delivery_yalidine_apiToken: false,
+        delivery_yalidine_apiBaseUrl: false,
+        delivery_yalidine_carrierName: false,
+      },
+      metadata: {
+        provider: "yalidine",
+        keys: [
+          "delivery_yalidine_apiId",
+          "delivery_yalidine_apiToken",
+          "delivery_yalidine_apiBaseUrl",
+          "delivery_yalidine_carrierName",
+        ],
+      },
     });
     const everything = JSON.stringify([h.logAudit.mock.calls, await response.json()]);
     expect(everything).not.toContain(SECRET_ID);

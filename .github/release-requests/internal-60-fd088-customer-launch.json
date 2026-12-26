@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "request": "Internal.60 FD-088 customer launch publication",
+  "sourcePolicy": "exact-protected-main",
+  "version": "1.0.0-internal.60",
+  "windowsMsiVersion": "1.0.0.60",
+  "channel": "internal",
+  "releaseMode": "customer-online",
+  "ownedHostSuffix": "sahelflow.com",
+  "authorityDecision": "FD-088",
+  "licenseServiceUrl": "https://license.sahelflow.com|https://activate.sahelflow.com",
+  "certification": {
+    "productSha": "3174d6a6a7c34f4eff7fb9072929178f398896ea",
+    "phase5RunId": 51965536897,
+    "phase67RunId": 51965536882,
+    "ciRunId": 51965536887
+  },
+  "reason": "Signed customer launch successor 1.0.0-internal.60 / MSI 1.0.0.60 under FD-088 (mode customer-online, owned host sahelflow.com): 2026 Algerian market dominance upgrade — Yalidine Group v1 preset support (Yalidine, Guepex, Yalitec, Easy & Speed) with live /centers/ Stop-Desk sync & origin/stopdesk fee estimation; 32-carrier 1-click Algerian EcoTrack/NOEST preset directory; Maystro & Legacy ZR Express & NOEST Stop-Desk parity; Legacy ZR Express full 58-wilaya mapping; 69-wilaya delivery estimate mother-wilaya fallback & updated 69-wilaya storefront tariff presets; Smart Carrier Comparator ranking carriers by live cost + local delivery rate %; print-ready 100x150mm A6 thermal batch bordereau generator with Code128B barcodes; Official Meta WhatsApp Business Cloud API (First-Party BYOK) + Baileys Anti-Ban Human Cadence Guard; Darija Voice-Note (Vocal) to Auto-Order AI via Groq Whisper + Groq Vision screenshot fallback; multi-platform server-side TikTok Events API v1.3 & Snapchat CAPI v3 triggered on confirmed/delivered COD orders; True CPDO & Net Profit After Ad Spend ROAS analytics; opt-in Zero-PII SahelShield Algerian refuser reputation network; and Return-Killer Relance & Abandoned Cart playbooks."
+}

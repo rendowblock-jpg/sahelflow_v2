@@ -137,3 +137,83 @@ export async function extractWithGeminiFromImage(
     );
   }
 }
+
+const GROQ_VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
+
+/**
+ * Fallback screenshot extractor powered by Groq Vision so sellers who only
+ * configured a free Groq key can still extract orders from WhatsApp/IG/FB
+ * screenshots without needing a separate Gemini key.
+ */
+export async function extractWithGroqFromImage(
+  input: ExtractionImageInput,
+  options: { apiKey: string; timeoutMs?: number },
+): Promise<ExtractionResult> {
+  if (!options.apiKey) return fail("GROQ_KEY_MISSING");
+  if (!SAFE_EXTRACTION_IMAGE_TYPES.has(input.mimeType)) {
+    return fail("EXTRACTION_IMAGE_TYPE_UNSUPPORTED");
+  }
+  if (
+    input.bytes.byteLength === 0 ||
+    input.bytes.byteLength > MAX_EXTRACTION_IMAGE_BYTES
+  ) {
+    return fail("EXTRACTION_IMAGE_TOO_LARGE");
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 20_000);
+  try {
+    const dataUrl = `data:${input.mimeType};base64,${Buffer.from(input.bytes).toString("base64")}`;
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${options.apiKey.trim()}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: GROQ_VISION_MODEL,
+        temperature: 0,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: EXTRACTION_SYSTEM_PROMPT },
+          {
+            role: "user",
+            content: [
+              { type: "text", text: EXTRACTION_IMAGE_USER_PROMPT(input.fileName) },
+              { type: "image_url", image_url: { url: dataUrl } },
+            ],
+          },
+        ],
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      return fail(res.status === 429 ? "GROQ_QUOTA_EXHAUSTED" : "GROQ_PROVIDER_UNAVAILABLE");
+    }
+    const payload = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const text = payload.choices?.[0]?.message?.content?.trim();
+    if (!text) return fail("GROQ_EMPTY_RESPONSE");
+    const parsed = JSON.parse(text) as unknown;
+    const validated = ExtractedOrderSchema.safeParse(parsed);
+    if (!validated.success) return fail("GROQ_INVALID_EXTRACTION");
+    const order = canonicalizeOrder(validated.data, {});
+    const missingFields: string[] = [];
+    if (order.items.length === 0) missingFields.push("items");
+    if (!order.wilaya) missingFields.push("wilaya");
+    if (!order.phone) missingFields.push("phone");
+    return {
+      order,
+      method: "groq",
+      confidence: 0.85,
+      isComplete: missingFields.length === 0,
+      missingFields: missingFields.length ? missingFields : undefined,
+      raw: { model: GROQ_VISION_MODEL, source: "screenshot" },
+    };
+  } catch {
+    return fail("GROQ_PROVIDER_UNAVAILABLE");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
