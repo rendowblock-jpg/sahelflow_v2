@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CheckCircle2, ShieldAlert } from "lucide-react";
+import { Banknote, CheckCircle2, ShieldAlert, ShoppingBag } from "lucide-react";
 
 import { OrdersDataTable } from "@/components/orders/orders-data-table";
 import { OrdersHeaderActions } from "@/components/orders/orders-header-actions";
@@ -327,16 +327,19 @@ export default async function OrdersPage({
           label={t("orders.activeOrders")}
           value={activeOrders}
           href={statusTabHref("all")}
+          icon={<ShoppingBag />}
         />
         <OrdersKpiItem
           label={t("orders.deliveredToday")}
           value={deliveredTodayCount}
           href={statusTabHref("delivered")}
+          icon={<CheckCircle2 />}
         />
         <OrdersKpiItem
           label={t("money.revenueDeliveredToday")}
           value={todayRevenue === null ? "—" : formatDZD(todayRevenue, locale)}
           href="/analytics"
+          icon={<Banknote />}
         />
       </OrdersKpiStrip>
 

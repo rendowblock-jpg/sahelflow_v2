@@ -24,6 +24,7 @@ import { createDefaultStorefrontTheme } from "@/lib/storefront/theme-default";
 import { render } from "@/test-utils/render";
 
 import { ThemePanel } from "../studio-design-panels";
+import { CURATED_STUDIO_TEMPLATE_IDS } from "../template-gallery";
 
 vi.mock("@/hooks/use-i18n", () => ({
   useI18n: () => ({ t: (key: string) => key, locale: "en", dir: "ltr" }),
@@ -57,10 +58,11 @@ const card = (id: string) => {
 const modeControl = () => document.querySelector<HTMLElement>("[data-storefront-mode]");
 
 describe("the template gallery", () => {
-  it("offers every template exactly once", () => {
-    mount("atlas");
+  it("offers the curated 6 flagship styles exactly once", () => {
+    mount("noir");
     const ids = [...document.querySelectorAll<HTMLElement>("[data-storefront-template-card]")].map((node) => node.dataset.storefrontTemplateCard);
-    expect([...ids].sort()).toEqual([...STOREFRONT_TEMPLATE_IDS].sort());
+    expect([...ids].sort()).toEqual([...CURATED_STUDIO_TEMPLATE_IDS].sort());
+    expect(ids.length).toBeLessThanOrEqual(6);
   });
 
   it.each(STOREFRONT_STYLE_IDS)("%s: its card carries its own name and its own role line", (id) => {

@@ -64,7 +64,8 @@ describe("generated page files", () => {
     // Was 8,000 (7,950 used). The forced-colors block in shop.css costs about 150 bytes gzip, so the ceiling moved to 8,300.
     // The notice pages' exit link and the missing-photo slot cost about 70 bytes more: 8,400.
     // The system-colour pairs for badges, buttons and language links in the forced-colors block cost about 120 bytes more (8,468 used): 8,600.
-    expect(gzipSync(css).length).toBeLessThan(8_600);
+    // Couture Studio controls & progressive optics (urgency countdown, scarcity bar, multi-angle thumbs, review marquee, Border-Beam, 3D tilt/spotlight): ~1,260 bytes gzip -> 10,000.
+    expect(gzipSync(css).length).toBeLessThan(10_000);
     for (const needle of [".sf-cta", ".sf-sticky", ".sf-gal-track", "scroll-snap-type", "prefers-reduced-motion", "@supports", ":focus-visible", "env(safe-area-inset-bottom", ".sf-notice", "inset-inline"]) {
       expect(css, needle).toContain(needle);
     }
@@ -91,7 +92,8 @@ describe("generated page files", () => {
     // alias ranking and the reform.json fetch cost 546 bytes gzip more than 7,456 (the alias list and the old-wilaya names are DATA in
     // c.<hash>/reform.json, not in this script; they cost 1,043 more when they were): 8002.
     // Item 2 Quantity Offers M4 (D4 in item2-offers-design.md): offer ladder selector + totals parity raises the JS budget 8,010 -> 8,400.
-    expect(gzipSync(js).length).toBeLessThan(8_400);
+    // Couture interactive gallery thumbnails, live urgency countdown & progressive 3D tilt/spotlight optics: ~450 bytes gzip -> 9,100.
+    expect(gzipSync(js).length).toBeLessThan(9_100);
     expect(js).not.toMatch(/\beval\(|new Function\(|document\.write|innerHTML\s*=\s*[^"'`]/);
     expect(js).not.toMatch(/https?:\/\/(?!wa\.me)/);
     expect(js).toContain("/v1/storefront/");

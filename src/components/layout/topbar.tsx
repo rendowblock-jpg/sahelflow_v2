@@ -27,7 +27,7 @@ import {
   getNotificationPresentation,
   NotificationAnnouncer,
 } from "@/components/notifications/notification-taxonomy";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -108,6 +108,7 @@ interface TopbarProps {
 type MemberIdentity = {
   kind?: "owner" | "team_member";
   displayName?: string;
+  avatarUrl?: string;
   loginId?: string;
 };
 
@@ -176,24 +177,27 @@ export function Topbar({
     void loadShops();
   }, [loadShops]);
 
-  // Signed-in member identity (same endpoint the settings identity card uses).
-  // Silent on failure: the menu falls back to neutral identity copy instead of
-  // wearing the shop's identity as the user's own.
+  // Signed-in member/owner identity (syncs live when Settings -> Profile is saved).
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then(async (response) =>
-        response.ok
-          ? ((await response.json()) as { profile?: MemberIdentity }).profile ??
-            null
-          : null,
-      )
-      .then((profile) => {
-        if (active) setMemberIdentity(profile);
-      })
-      .catch(() => undefined);
+    const loadIdentity = () => {
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then(async (response) =>
+          response.ok
+            ? ((await response.json()) as { profile?: MemberIdentity }).profile ??
+              null
+            : null,
+        )
+        .then((profile) => {
+          if (active) setMemberIdentity(profile);
+        })
+        .catch(() => undefined);
+    };
+    loadIdentity();
+    window.addEventListener("sahelflow:profile-updated", loadIdentity);
     return () => {
       active = false;
+      window.removeEventListener("sahelflow:profile-updated", loadIdentity);
     };
   }, []);
 
@@ -648,6 +652,12 @@ export function Topbar({
               aria-label={memberIdentity?.displayName ?? t("topbar.user")}
             >
               <Avatar className="size-6 ring-1 ring-primary/30">
+                {memberIdentity?.avatarUrl ? (
+                  <AvatarImage
+                    src={memberIdentity.avatarUrl}
+                    alt={memberIdentity.displayName ?? t("topbar.owner")}
+                  />
+                ) : null}
                 <AvatarFallback className="bg-primary-soft text-xs font-semibold text-primary-ink">
                   {memberIdentity?.displayName ? (
                     memberIdentity.displayName.charAt(0).toUpperCase()
@@ -664,6 +674,12 @@ export function Topbar({
           <DropdownMenuContent align="end" className="w-60 shadow-dropdown">
             <DropdownMenuLabel className="flex items-center gap-2.5 py-2">
               <Avatar className="size-8 ring-1 ring-primary/30">
+                {memberIdentity?.avatarUrl ? (
+                  <AvatarImage
+                    src={memberIdentity.avatarUrl}
+                    alt={memberIdentity.displayName ?? t("topbar.owner")}
+                  />
+                ) : null}
                 <AvatarFallback className="bg-primary-soft text-xs font-bold text-primary-ink">
                   {memberIdentity?.displayName ? (
                     memberIdentity.displayName.charAt(0).toUpperCase()

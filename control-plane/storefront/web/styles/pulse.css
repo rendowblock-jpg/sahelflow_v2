@@ -109,3 +109,20 @@ body[data-voice=pulse] .sf-tag{margin:0;font-size:14px;line-height:1.7;font-weig
 body[data-voice=pulse] main{overflow-x:clip}
 @media (max-width:430px){body[data-voice=pulse] .sf-hcta{display:none}body[data-voice=pulse] .sf-brand b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.8}}
 @media (max-width:400px){body[data-voice=pulse] .sf-head-in:has(.sf-nav) .sf-mono{display:none}}
+
+/* ---- Pulse Kinetic Drop: tactile hover pause, brutalist Border-Beam & Studio radius responsiveness ---- */
+body[data-voice=pulse]{background-image:radial-gradient(rgb(11 11 11/.09) 1px,transparent 1px);background-size:18px 18px}
+body[data-voice=pulse] .px-marquee:hover .px-track{animation-play-state:paused}
+body[data-voice=pulse] .sf-proof{background:#fff;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);border-radius:var(--rc);color:var(--ink)}
+body[data-voice=pulse] .sf-order-beam{padding:3px;background:var(--ink);border-radius:var(--r);box-shadow:var(--hard) var(--hard) 0 var(--ink)}
+body[data-voice=pulse] .sf-order-beam>.sf-form{border:0;box-shadow:none}
+body[data-voice=pulse] .sf-quote{background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);border-radius:var(--r)}
+body[data-voice=pulse] .sf-stars{color:var(--sf-accent,var(--ink))}
+body[data-voice=pulse] .sf-gal-thumbs{padding:10px;background:var(--background);border-block-start:3px solid var(--ink);margin-block-start:0}
+body[data-voice=pulse] .sf-gal-thumb{border:2px solid var(--ink);border-radius:var(--rc);background:#fff;opacity:1}
+body[data-voice=pulse] .sf-gal-thumb[aria-pressed=true]{box-shadow:3px 3px 0 var(--sf-accent,var(--ink));transform:translate(-1px,-1px)}
+body[data-voice=pulse][data-radius=soft]{--r:14px;--rb:12px;--rc:10px}
+body[data-voice=pulse][data-radius=rounded]{--r:24px;--rb:999px;--rc:16px}
+body[data-voice=pulse]:not([data-radius=sharp]) :is(.px-photo,.sf-form,.sf-card){border-radius:var(--r);overflow:hidden}
+body[data-voice=pulse]:not([data-radius=sharp]) :is(.px-cta,.sf-cta,.sf-pill span,.px-order .sf-chips span){border-radius:var(--rb)}
+body[data-voice=pulse]:not([data-radius=sharp]) :is(.sf-field input,.sf-field select,.sf-field textarea,.sf-search-list){border-radius:var(--rc)}

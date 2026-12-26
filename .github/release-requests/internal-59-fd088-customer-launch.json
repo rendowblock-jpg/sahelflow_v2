@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "request": "Internal.59 FD-088 customer launch publication",
+  "sourcePolicy": "exact-protected-main",
+  "version": "1.0.0-internal.59",
+  "windowsMsiVersion": "1.0.0.59",
+  "channel": "internal",
+  "releaseMode": "customer-online",
+  "ownedHostSuffix": "sahelflow.com",
+  "authorityDecision": "FD-088",
+  "licenseServiceUrl": "https://license.sahelflow.com|https://activate.sahelflow.com",
+  "certification": {
+    "productSha": "c56729e792b3b646d32ebf76d99ad7d5d4d5f694",
+    "phase5RunId": 51875684193,
+    "phase67RunId": 51875684190,
+    "ciRunId": 51875684181
+  },
+  "reason": "Signed customer launch successor 1.0.0-internal.59 / MSI 1.0.0.59 under FD-088 (mode customer-online, owned host sahelflow.com): Store Studio V4.5 complete editing engine parity (live announcement urgency countdown & live pulse, custom navbar logo & CTA controls, hero banner/social proof/CTA motion/landing copy overrides, trust visual layouts, checkout scarcity bar & sticky CTA controls, footer tagline & visibility on landing pages, exact section-ID selection/reordering/duplication, radius override parity, and full double-click inline editing); curated 6 flagship couture storefront styles (Noir, Bloom, Lumen, Atelier, Pulse, Souk) elevated with atmospheric grain & radial lighting, 3D specular-tilt product stages, interactive multi-angle thumbnail strips, floating optical glass captions, magnetic liquid-sheen CTAs, traveling conic Border-Beam COD Order Studios, corner-tick spotlight cards, and edge-masked review marquees; Topbar owner profile name & photo live sync; Arabic CJK localization leak fix in product variants; and consistent StatCard KPI cards on Orders."
+}

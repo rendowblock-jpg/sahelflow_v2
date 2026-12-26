@@ -4,7 +4,17 @@ import { directionOf, PUBLIC_LOCALES, type PublicLocale } from "../locale";
 import { jsonForScript } from "../html";
 import { trackingTags } from "../tracking";
 import type { ShopTheme } from "./model";
-import { arabicAttrs, autoDir, esc, icon, preloadImage, whatsappDigits, type Ctx } from "./ui";
+import { arabicAttrs, autoDir, esc, httpsUrl, icon, preloadImage, str, whatsappDigits, type Ctx } from "./ui";
+import type { ShopSection } from "./model";
+
+export function findSection(ctx: Ctx, type: string): ShopSection | undefined {
+  return ctx.theme.builder.composition.sections.find((section) => section.type === type);
+}
+
+export function isSectionEnabled(ctx: Ctx, type: string): boolean {
+  const sec = findSection(ctx, type);
+  return sec ? sec.enabled : true;
+}
 
 const LANGUAGE: Record<PublicLocale, { code: string; name: string }> = {
   ar: { code: "AR", name: "العربية" },
@@ -31,21 +41,37 @@ export function languageNav(ctx: Ctx): string {
 }
 
 export function renderHeader(ctx: Ctx, extra = ""): string {
+  const sec = findSection(ctx, "navbar");
+  if (sec && !sec.enabled) return "";
+  const idAttr = sec ? ` data-sf-section-id="${esc(sec.id)}"` : "";
+  const logoUrl = httpsUrl(sec?.settings.logoUrl);
   const initial = [...ctx.model.name.trim()][0]?.toUpperCase() ?? "•";
-  return `<header class="sf-head"><div class="sf-wrap sf-head-in"><a class="sf-brand" href="/${esc(ctx.slug)}"><span class="sf-mono"${arabicAttrs(ctx, initial)} aria-hidden="true">${esc(initial)}</span><b${autoDir(ctx, ctx.model.name)}>${esc(ctx.model.name)}</b></a>${extra}${languageNav(ctx)}</div></header>`;
+  const brandMark = logoUrl
+    ? `<img class="sf-brand-logo" src="${esc(logoUrl)}" alt="" width="38" height="38" decoding="async" referrerpolicy="no-referrer">`
+    : `<span class="sf-mono"${arabicAttrs(ctx, initial)} aria-hidden="true">${esc(initial)}</span>`;
+  return `<header class="sf-head"${idAttr}><div class="sf-wrap sf-head-in"><a class="sf-brand" href="/${esc(ctx.slug)}">${brandMark}<b${autoDir(ctx, ctx.model.name)}>${esc(ctx.model.name)}</b></a>${extra}${languageNav(ctx)}</div></header>`;
 }
 
 export function renderAnnouncement(ctx: Ctx): string {
   const { theme, t } = ctx;
-  if (!theme.announcement.enabled) return "";
+  const sec = findSection(ctx, "announcement");
+  if (!theme.announcement.enabled || (sec && !sec.enabled)) return "";
+  const idAttr = sec ? ` data-sf-section-id="${esc(sec.id)}"` : "";
   const raw = theme.announcement.text.trim() || t("storefront.studio.freePhoneConfirmation");
   const text = esc(raw);
   const dir = autoDir(ctx, raw);
+  const livePulse = sec?.settings.livePulse === true;
+  const timerRaw = str(sec?.settings.urgencyTimer);
+  const timerMins = timerRaw === "15" || timerRaw === "30" || timerRaw === "60" ? Number(timerRaw) : 0;
+  const dot = livePulse ? '<i class="sf-ann-dot" aria-hidden="true"></i>' : "";
+  const timerChip = timerMins > 0
+    ? `<span class="sf-ann-timer" data-sf-countdown="${timerMins}"><bdi dir="ltr">${String(timerMins).padStart(2, "0")}:00</bdi></span>`
+    : "";
   // Three copies per set and two sets: the track slides by half its width, so the loop never shows a gap.
   // Only the first copy is read by assistive technology; with reduced motion only the first copy is shown.
-  const first = `<span${dir}>${text}</span><span${dir} aria-hidden="true">${text}</span><span${dir} aria-hidden="true">${text}</span>`;
+  const first = `<span${dir}>${dot}${text}</span><span${dir} aria-hidden="true">${dot}${text}</span><span${dir} aria-hidden="true">${dot}${text}</span>`;
   // A named region, so the strip is inside a landmark; the name is the Studio's own word for this section.
-  return `<div class="sf-ann" role="region" aria-label="${esc(t("storefront.studio.section.announcement"))}"><div class="sf-ann-track"><div class="sf-ann-set">${first}</div><div class="sf-ann-set" aria-hidden="true">${first}</div></div></div>`;
+  return `<div class="sf-ann"${idAttr} role="region" aria-label="${esc(t("storefront.studio.section.announcement"))}"><div class="sf-ann-track"><div class="sf-ann-set">${first}</div><div class="sf-ann-set" aria-hidden="true">${first}</div></div>${timerChip}</div>`;
 }
 
 /** "store name · SahelFlow". When the name is Arabic on a page that is not, only the name carries the tag, not the words next to it. */
@@ -58,7 +84,10 @@ function footerBrand(ctx: Ctx): string {
 
 export function renderFooter(ctx: Ctx, tagline: string, legalNav = ""): string {
   const { t, model } = ctx;
-  return `<footer class="sf-foot"><div class="sf-wrap"><strong${autoDir(ctx, model.name)}>${esc(model.name)}</strong>${tagline ? `<span${autoDir(ctx, tagline)}>${esc(tagline)}</span>` : ""}${legalNav}<small>${footerBrand(ctx)} · ${esc(t("storefront.view.poweredBy"))}</small></div></footer>`;
+  const sec = findSection(ctx, "footer");
+  if (sec && !sec.enabled) return "";
+  const idAttr = sec ? ` data-sf-section-id="${esc(sec.id)}"` : "";
+  return `<footer class="sf-foot"${idAttr}><div class="sf-wrap"><strong${autoDir(ctx, model.name)}>${esc(model.name)}</strong>${tagline ? `<span${autoDir(ctx, tagline)}>${esc(tagline)}</span>` : ""}${legalNav}<small>${footerBrand(ctx)} · ${esc(t("storefront.view.poweredBy"))}</small></div></footer>`;
 }
 
 export type PageParts = {

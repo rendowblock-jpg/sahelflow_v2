@@ -58,23 +58,77 @@ function boot(): void {
   const d = JSON.parse(dataNode.textContent || "{}") as Data;
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-  // photo dots follow the swipe
+  // photo dots and multi-angle thumbnails follow the swipe and clicks
   const track = document.querySelector<HTMLElement>(".sf-gal-track");
   const dots = document.querySelectorAll(".sf-dots i");
+  const thumbs = Array.from(document.querySelectorAll<HTMLButtonElement>(".sf-gal-thumb[data-sf-slide]"));
   const counter = document.querySelector<HTMLElement>(".sf-count b");
-  if (track && dots.length > 1 && "IntersectionObserver" in window) {
+  const setSlide = (index: number) => {
+    dots.forEach((dot, pos) => (pos === index ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current")));
+    thumbs.forEach((btn, pos) => btn.setAttribute("aria-pressed", String(pos === index)));
+    if (counter) counter.textContent = String(index + 1);
+  };
+  if (track && (dots.length > 1 || thumbs.length > 1) && "IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
-          const index = Array.prototype.indexOf.call(track.children, entry.target) as number;
-          dots.forEach((dot, position) => (position === index ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current")));
-          if (counter) counter.textContent = String(index + 1);
+          setSlide(Array.prototype.indexOf.call(track.children, entry.target) as number);
         }
       },
       { root: track, threshold: 0.6 },
     );
     Array.from(track.children).forEach((slide) => observer.observe(slide));
+  }
+  for (const btn of thumbs) {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.sfSlide);
+      const slide = track?.children[idx] as HTMLElement | undefined;
+      if (slide) {
+        slide.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest", inline: "start" });
+        setSlide(idx);
+      }
+    });
+  }
+
+  // announcement urgency countdown ticker
+  const timerEl = document.querySelector<HTMLElement>("[data-sf-countdown]");
+  if (timerEl) {
+    let left = Math.max(1, Number(timerEl.dataset.sfCountdown) || 0) * 60;
+    const clockTarget = timerEl.querySelector("bdi") ?? timerEl;
+    const renderClock = () => {
+      clockTarget.textContent = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+    };
+    renderClock();
+    setInterval(() => {
+      left = left > 1 ? left - 1 : Math.max(1, Number(timerEl.dataset.sfCountdown) || 15) * 60;
+      renderClock();
+    }, 1000);
+  }
+
+  // progressive 3D specular tilt & cursor spotlight (fine pointer + hover + non-reduced motion only)
+  if (!reduce && window.matchMedia?.("(hover:hover) and (pointer:fine)").matches) {
+    for (const stage of Array.from(document.querySelectorAll<HTMLElement>("[data-sf-tilt]"))) {
+      stage.addEventListener("pointermove", (e) => {
+        const r = stage.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        stage.style.setProperty("--rx", `${(-y * 7).toFixed(2)}deg`);
+        stage.style.setProperty("--ry", `${(x * 7).toFixed(2)}deg`);
+      });
+      stage.addEventListener("pointerleave", () => {
+        stage.style.removeProperty("--rx");
+        stage.style.removeProperty("--ry");
+      });
+    }
+    for (const card of Array.from(document.querySelectorAll<HTMLElement>("[data-sf-spot]"))) {
+      card.addEventListener("pointermove", (e) => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--sx", `${Math.round(e.clientX - r.left)}px`);
+        card.style.setProperty("--sy", `${Math.round(e.clientY - r.top)}px`);
+      });
+    }
   }
 
   const found = document.getElementById("order") as HTMLFormElement | null;

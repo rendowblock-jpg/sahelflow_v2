@@ -103,6 +103,7 @@ export function ProfileEditor({ canManage }: { canManage: boolean }) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new ProfileRequestError(translateServerError(data.error, t, t("profile.saveFailed")));
       setSavedProfile(profile);
+      window.dispatchEvent(new Event("sahelflow:profile-updated"));
       toast.success(t("profile.saved"));
     } catch (error) {
       toast.error(error instanceof ProfileRequestError ? error.message : t("profile.saveFailed"));

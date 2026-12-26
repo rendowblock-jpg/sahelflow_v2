@@ -2016,7 +2016,7 @@
   "products.variantStock": "المخزون",
   "products.variantTitle": "متغيرات المنتج",
   "products.variants": "المتغيرات",
-  "products.variantsHint": "أضف أحجاماً أو ألواناً أو أي变种. كل变种 لها مخزونها الخاص.",
+  "products.variantsHint": "أضف مقاسات أو ألوانًا أو أي خيارات أخرى. لكل متغير مخزونه الخاص.",
   "products.variantsSection": "المتغيرات",
   "products.viewDetails": "عرض تفاصيل {{name}}",
   "profile.basicInfo": "المعلومات الأساسية",
