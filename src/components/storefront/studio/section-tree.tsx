@@ -30,15 +30,46 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/hooks/use-i18n";
 import {
-  STOREFRONT_SECTION_TYPES,
   type StorefrontSection,
   type StorefrontSectionType,
 } from "@/lib/storefront/studio-sections";
 import { cn } from "@/lib/utils";
+
+const SECTION_GROUPS: ReadonlyArray<{
+  id: string;
+  labelAr: string;
+  labelFr: string;
+  labelEn: string;
+  types: readonly StorefrontSectionType[];
+}> = [
+  {
+    id: "story",
+    labelAr: "الرأس والعرض البصري",
+    labelFr: "En-tête & histoire",
+    labelEn: "Header & Visual Story",
+    types: ["announcement", "navbar", "hero", "media"],
+  },
+  {
+    id: "sell",
+    labelAr: "المنتجات والطلب COD",
+    labelFr: "Produits & commande COD",
+    labelEn: "Catalog & COD Checkout",
+    types: ["featured-products", "product-grid", "categories", "cod-checkout"],
+  },
+  {
+    id: "trust",
+    labelAr: "الثقة والأسئلة والدعم",
+    labelFr: "Confiance, avis & support",
+    labelEn: "Trust, Proof & Support",
+    types: ["trust", "testimonials", "faq", "support", "footer"],
+  },
+];
 
 export const SECTION_LABEL_KEYS: Record<StorefrontSectionType, string> = {
   announcement: "storefront.studio.section.announcement",
@@ -95,7 +126,8 @@ export function SectionTree({
   onDelete,
   onAdd,
 }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const lang = locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en";
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
 
@@ -307,17 +339,25 @@ export function SectionTree({
           side="bottom"
           align="start"
           sideOffset={6}
-          className="max-h-80 w-[var(--radix-dropdown-menu-trigger-width)] min-w-56 overflow-y-auto"
+          className="max-h-96 w-[var(--radix-dropdown-menu-trigger-width)] min-w-60 overflow-y-auto"
         >
-          {STOREFRONT_SECTION_TYPES.map((type) => {
-            const Icon = SECTION_ICONS[type];
-            return (
-              <DropdownMenuItem key={type} onSelect={() => onAdd(type)} className="gap-2.5">
-                <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-                {t(SECTION_LABEL_KEYS[type])}
-              </DropdownMenuItem>
-            );
-          })}
+          {SECTION_GROUPS.map((group, groupIndex) => (
+            <div key={group.id}>
+              {groupIndex > 0 ? <DropdownMenuSeparator /> : null}
+              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground">
+                {lang === "ar" ? group.labelAr : lang === "fr" ? group.labelFr : group.labelEn}
+              </DropdownMenuLabel>
+              {group.types.map((type) => {
+                const Icon = SECTION_ICONS[type];
+                return (
+                  <DropdownMenuItem key={type} onSelect={() => onAdd(type)} className="gap-2.5">
+                    <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                    {t(SECTION_LABEL_KEYS[type])}
+                  </DropdownMenuItem>
+                );
+              })}
+            </div>
+          ))}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

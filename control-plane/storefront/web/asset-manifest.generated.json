@@ -33,17 +33,17 @@
   },
   "skins": {
     "prime": {
-      "css": "/_sf/prime.7d15a06afb.css"
+      "css": "/_sf/prime.d66fe80a29.css"
     },
     "souk": {
       "css": "/_sf/souk.b81383f5c6.css"
     },
     "reel": {
-      "css": "/_sf/reel.1f059e3b52.css",
+      "css": "/_sf/reel.95c363b4d9.css",
       "js": "/_sf/reel.bbd844599f.js"
     },
     "noir": {
-      "css": "/_sf/noir.47799160ae.css",
+      "css": "/_sf/noir.a286dafd0a.css",
       "js": "/_sf/noir.2458713c84.js"
     },
     "lumen": {

@@ -71,7 +71,14 @@ export default async function StorefrontsPage({
   const offers = await listQuantityTierOffers({ prisma: db, shop: shopContext });
   const offerProducts = await db.product.findMany({
     where: { isActive: true, deletedAt: null },
-    select: { id: true, name: true },
+    select: {
+      id: true,
+      name: true,
+      price: true,
+      sku: true,
+      stock: true,
+      images: true,
+    },
     orderBy: { name: "asc" },
     take: 200,
   });
@@ -206,7 +213,9 @@ export default async function StorefrontsPage({
           <StorefrontLandingPagesManager
             pages={landingPages}
             storefronts={storefronts}
+            storefrontConfigs={configs}
             products={offerProducts}
+            catalogProducts={offerProducts}
             canManage={canManage}
           />
         </TabsContent>

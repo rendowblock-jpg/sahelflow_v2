@@ -148,6 +148,14 @@ const nextConfig: NextConfig = {
       "lucide-react",
     ],
   },
+  async rewrites() {
+    return [
+      {
+        source: "/_sf/:path*",
+        destination: "/api/storefront/preview-assets/:path*",
+      },
+    ];
+  },
   async headers() {
     return [
       {

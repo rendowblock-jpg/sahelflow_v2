@@ -5,13 +5,19 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
   ExternalLink,
+  FileStack,
   History,
+  Home,
   Loader2,
   Monitor,
   MoreHorizontal,
+  Package,
   Redo2,
+  Scale,
   ShieldCheck,
+  SlidersHorizontal,
   Smartphone,
   Tablet,
   Undo2,
@@ -22,6 +28,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -33,10 +40,18 @@ import {
 } from "@/components/ui/tooltip";
 import { saveStatusText } from "@/components/storefront/studio/studio-feedback";
 import { useI18n } from "@/hooks/use-i18n";
+import type { StudioPreviewPageKind } from "@/lib/storefront/preview-renderer";
 import type { StorefrontStudioDraft } from "@/lib/storefront/studio-draft";
 import { cn, DZ_CLOCK, intlLocale } from "@/lib/utils";
 
-import type { StorefrontStudioDevice } from "./studio-types";
+import type { StorefrontStudioDevice, StorefrontStudioProduct } from "./studio-types";
+
+export interface StudioReadinessItem {
+  id: string;
+  label: string;
+  ok: boolean;
+  onFix: () => void;
+}
 
 const TOGGLE_HINT_ID = "studio-toggle-hint";
 
@@ -74,6 +89,14 @@ export function StudioTopBar({
   publishing,
   publishLine,
   activeWaitsForPublish = false,
+  inspectorOpen,
+  onToggleInspector,
+  previewPage = "home",
+  previewProductId = null,
+  previewLegalKind = "returns",
+  previewProducts = [],
+  onSelectPreviewPage,
+  readinessItems = [],
 }: {
   storefrontId: string;
   draft: StorefrontStudioDraft;
@@ -97,9 +120,38 @@ export function StudioTopBar({
   publishLine: { text: string; role: "status" | "alert"; retry?: boolean } | null;
   /** The active/paused switch differs from what is online (or that is unknown). */
   activeWaitsForPublish?: boolean;
+  inspectorOpen?: boolean;
+  onToggleInspector?: () => void;
+  previewPage?: StudioPreviewPageKind;
+  previewProductId?: string | null;
+  previewLegalKind?: "returns" | "terms" | "privacy";
+  previewProducts?: readonly StorefrontStudioProduct[];
+  onSelectPreviewPage?: (
+    page: "home" | "product" | "legal",
+    options?: { productId?: string; legalKind?: "returns" | "terms" | "privacy" },
+  ) => void;
+  readinessItems?: readonly StudioReadinessItem[];
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const lang = locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en";
+  const ui = (ar: string, fr: string, en: string) =>
+    lang === "ar" ? ar : lang === "fr" ? fr : en;
   const storeHref = `/storefront/${encodeURIComponent(liveSlug)}`;
+  const activeProduct = previewProducts.find((p) => p.id === previewProductId) ?? previewProducts[0];
+  const currentPageLabel =
+    previewPage === "product"
+      ? activeProduct
+        ? `${ui("منتج", "Produit", "Product")}: ${activeProduct.name}`
+        : ui("صفحة المنتج والطلب", "Page produit COD", "Product & COD Page")
+      : previewPage === "legal"
+        ? previewLegalKind === "terms"
+          ? ui("الشروط والأحكام", "Conditions générales", "Terms")
+          : previewLegalKind === "privacy"
+            ? ui("الخصوصية", "Confidentialité", "Privacy")
+            : ui("سياسة الاستبدال", "Retours & échanges", "Returns Policy")
+        : ui("الرئيسية", "Accueil", "Store Home");
+  const readyPassed = readinessItems.filter((item) => item.ok).length;
+  const allReady = readinessItems.length > 0 && readyPassed === readinessItems.length;
 
   return (
     <header
@@ -142,36 +194,133 @@ export function StudioTopBar({
         </p>
       </div>
 
-      <div
-        role="radiogroup"
-        aria-label={t("storefront.studio.previewDevice")}
-        className="flex shrink-0 rounded-control border bg-muted/40 p-0.5 max-md:hidden"
-      >
-        {DEVICES.map(({ id, icon: Icon }) => (
-          <Tooltip key={id}>
-            <TooltipTrigger asChild>
+      <div className="flex shrink-0 items-center gap-1.5 max-md:hidden">
+        {onSelectPreviewPage ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                role="radio"
-                aria-checked={device === id}
-                aria-label={t(`storefront.studio.device.${id}`)}
-                onClick={() => onDevice(id)}
-                className={cn(
-                  "flex h-7 w-8 items-center justify-center rounded-[calc(var(--radius-control)-2px)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                  device === id
-                    ? "bg-background text-foreground shadow-(--elevation-1)"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+                data-studio-page-switcher="true"
+                aria-label={ui("تبديل الصفحة المعروضة", "Changer de page", "Switch preview page")}
+                className="flex h-8 max-w-40 items-center gap-1.5 rounded-control border bg-muted/40 px-2.5 text-caption font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Icon className="size-4" aria-hidden="true" />
+                {previewPage === "product" ? (
+                  <Package className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                ) : previewPage === "legal" ? (
+                  <Scale className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                ) : (
+                  <Home className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                )}
+                <span dir="auto" className="truncate">
+                  {currentPageLabel}
+                </span>
+                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               </button>
-            </TooltipTrigger>
-            <TooltipContent>{t(`storefront.studio.device.${id}`)}</TooltipContent>
-          </Tooltip>
-        ))}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="center" className="w-60">
+              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground">
+                {ui("صفحات المتجر", "Pages de la boutique", "Store pages")}
+              </DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => onSelectPreviewPage("home")}>
+                <Home className="size-4 text-muted-foreground" aria-hidden="true" />
+                <span className="flex-1">{ui("الرئيسية", "Page d'accueil", "Store Home")}</span>
+                {previewPage === "home" ? <CheckCircle2 className="size-3.5 text-primary" aria-hidden="true" /> : null}
+              </DropdownMenuItem>
+              {previewProducts.length > 0 ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground">
+                    {ui("صفحات المنتجات والطلب COD", "Pages produit & COD", "Product & COD pages")}
+                  </DropdownMenuLabel>
+                  {previewProducts.slice(0, 6).map((product) => {
+                    const isCurrent =
+                      previewPage === "product" &&
+                      (previewProductId === product.id || (!previewProductId && product.id === activeProduct?.id));
+                    return (
+                      <DropdownMenuItem
+                        key={product.id}
+                        onSelect={() => onSelectPreviewPage("product", { productId: product.id })}
+                      >
+                        <Package className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <span dir="auto" className="flex-1 truncate">
+                          {product.name}
+                        </span>
+                        {isCurrent ? <CheckCircle2 className="size-3.5 shrink-0 text-primary" aria-hidden="true" /> : null}
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </>
+              ) : (
+                <DropdownMenuItem onSelect={() => onSelectPreviewPage("product")}>
+                  <Package className="size-4 text-muted-foreground" aria-hidden="true" />
+                  <span className="flex-1">{ui("صفحة المنتج والطلب", "Page produit COD", "Product & COD Page")}</span>
+                  {previewPage === "product" ? <CheckCircle2 className="size-3.5 text-primary" aria-hidden="true" /> : null}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground">
+                {ui("الصفحات القانونية", "Pages légales", "Legal pages")}
+              </DropdownMenuLabel>
+              {(
+                [
+                  ["returns", ui("سياسة الاستبدال والاسترجاع", "Retours & échanges", "Returns Policy")],
+                  ["terms", ui("الشروط والأحكام", "Conditions de vente", "Terms of Sale")],
+                  ["privacy", ui("سياسة الخصوصية", "Confidentialité", "Privacy Policy")],
+                ] as const
+              ).map(([kind, label]) => (
+                <DropdownMenuItem
+                  key={kind}
+                  onSelect={() => onSelectPreviewPage("legal", { legalKind: kind })}
+                >
+                  <Scale className="size-4 text-muted-foreground" aria-hidden="true" />
+                  <span className="flex-1">{label}</span>
+                  {previewPage === "legal" && previewLegalKind === kind ? (
+                    <CheckCircle2 className="size-3.5 text-primary" aria-hidden="true" />
+                  ) : null}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/storefronts?tab=landing">
+                  <FileStack className="size-4 text-primary" aria-hidden="true" />
+                  <span>{t("storefronts.tabs.landing")}</span>
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+
+        <div
+          role="radiogroup"
+          aria-label={t("storefront.studio.previewDevice")}
+          className="flex shrink-0 rounded-control border bg-muted/40 p-0.5"
+        >
+          {DEVICES.map(({ id, icon: Icon }) => (
+            <Tooltip key={id}>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={device === id}
+                  aria-label={t(`storefront.studio.device.${id}`)}
+                  onClick={() => onDevice(id)}
+                  className={cn(
+                    "flex h-7 w-8 items-center justify-center rounded-[calc(var(--radius-control)-2px)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                    device === id
+                      ? "bg-background text-foreground shadow-(--elevation-1)"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>{t(`storefront.studio.device.${id}`)}</TooltipContent>
+            </Tooltip>
+          ))}
+        </div>
       </div>
 
-      <div className="flex flex-1 items-center justify-end gap-1.5">
+      <div className="flex shrink-0 items-center justify-end gap-1.5">
         <div className="flex items-center max-sm:hidden">
           <IconAction label={t("storefront.studio.undo")} shortcut="Ctrl+Z" disabled={!canUndo} onClick={onUndo}>
             <Undo2 />
@@ -183,15 +332,44 @@ export function StudioTopBar({
 
         <SaveStatus state={saveState} dirty={dirty} savedAt={savedAt} reason={saveReason} onRetry={onSave} />
 
-        <label className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-control border px-2.5 text-caption font-medium max-lg:hidden">
-          <Switch
-            checked={draft.isActive}
-            onCheckedChange={onActiveChange}
-            aria-label={t("storefront.studio.visibleToBuyers")}
-            aria-describedby={activeWaitsForPublish ? TOGGLE_HINT_ID : undefined}
-          />
-          <span>{t("storefront.studio.visibleToBuyers")}</span>
-        </label>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <label className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-control border px-2 text-caption font-medium max-lg:hidden">
+              <Switch
+                checked={draft.isActive}
+                onCheckedChange={onActiveChange}
+                aria-label={t("storefront.studio.visibleToBuyers")}
+                aria-describedby={activeWaitsForPublish ? TOGGLE_HINT_ID : undefined}
+              />
+              <span className="max-2xl:sr-only">{t("storefront.studio.visibleToBuyers")}</span>
+            </label>
+          </TooltipTrigger>
+          <TooltipContent className="2xl:hidden">
+            {t("storefront.studio.visibleToBuyers")}
+          </TooltipContent>
+        </Tooltip>
+
+        {onToggleInspector ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-pressed={Boolean(inspectorOpen)}
+                aria-label={t("storefront.studio.inspector")}
+                onClick={onToggleInspector}
+                className={cn(
+                  "flex size-9 max-sm:size-11 shrink-0 items-center justify-center rounded-control border outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  inspectorOpen
+                    ? "border-primary/40 bg-primary-subtle text-primary-ink"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <SlidersHorizontal className="size-4" aria-hidden="true" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{t("storefront.studio.inspector")}</TooltipContent>
+          </Tooltip>
+        ) : null}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -210,6 +388,12 @@ export function StudioTopBar({
                 <ExternalLink className="size-4" aria-hidden="true" />
                 {t("storefront.studio.viewStore")}
               </a>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/storefronts?tab=landing">
+                <FileStack className="size-4" aria-hidden="true" />
+                {t("storefronts.tabs.landing")}
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href={`/storefronts/${encodeURIComponent(storefrontId)}/history`}>
@@ -237,6 +421,60 @@ export function StudioTopBar({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {readinessItems.length > 0 ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                data-studio-readiness="true"
+                aria-label={ui("جاهزية النشر", "Prêt à publier", "Publish readiness")}
+                className={cn(
+                  "hidden h-9 shrink-0 items-center gap-1.5 rounded-control border px-2.5 text-caption font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring xl:inline-flex",
+                  allReady
+                    ? "border-success/30 bg-success-soft text-success-ink hover:bg-success-soft/80"
+                    : "border-warning/35 bg-warning-soft text-warning-ink hover:bg-warning-soft/80",
+                )}
+              >
+                {allReady ? (
+                  <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span className="tabular-nums">{`${readyPassed}/${readinessItems.length}`}</span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72 p-1.5">
+              <DropdownMenuLabel className="text-xs font-semibold">
+                {allReady
+                  ? ui("المتجر جاهز للنشر", "Boutique prête à publier", "Store is ready to publish")
+                  : ui("خطوات مطلوبة قبل النشر", "Vérifications avant publication", "Pre-flight publish checklist")}
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {readinessItems.map((item) => (
+                <DropdownMenuItem
+                  key={item.id}
+                  onSelect={item.onFix}
+                  className="flex items-center gap-2 py-2"
+                >
+                  {item.ok ? (
+                    <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />
+                  ) : (
+                    <AlertCircle className="size-4 shrink-0 text-warning" aria-hidden="true" />
+                  )}
+                  <span className={cn("min-w-0 flex-1 text-xs", item.ok ? "text-muted-foreground" : "font-medium text-foreground")}>
+                    {item.label}
+                  </span>
+                  {!item.ok ? (
+                    <span className="shrink-0 text-[11px] font-semibold text-primary">
+                      {ui("إصلاح", "Régler", "Fix")}
+                    </span>
+                  ) : null}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
 
         <button
           type="button"
@@ -360,7 +598,7 @@ function SaveStatus({
       role="status"
       data-studio-save-status={state}
       className={cn(
-        "inline-flex min-w-0 items-center gap-1.5 px-1 text-caption",
+        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-caption",
         failed ? "font-medium text-destructive" : "text-muted-foreground",
       )}
     >

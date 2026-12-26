@@ -21,13 +21,16 @@ import { ProductThumb } from "./product-thumb";
 type Commit = (draft: StorefrontStudioDraft) => void;
 
 /** Curated palettes: each passes 4.5:1 for body text and button labels. */
-export const STOREFRONT_PALETTES: ReadonlyArray<{ id: string } & StorefrontPalette> = [
+export const STOREFRONT_PALETTES: ReadonlyArray<{ id: string; fallbackLabel?: string } & StorefrontPalette> = [
   { id: "emerald", primaryColor: "#166534", accentColor: "#F0A35E", backgroundColor: "#FFF8F1", surfaceColor: "#FFFFFF", textColor: "#211A17" },
   { id: "ocean", primaryColor: "#0369A1", accentColor: "#22D3EE", backgroundColor: "#F4F8FB", surfaceColor: "#FFFFFF", textColor: "#0F172A" },
   { id: "sunset", primaryColor: "#C2410C", accentColor: "#FACC15", backgroundColor: "#FFF7ED", surfaceColor: "#FFFFFF", textColor: "#27150C" },
   { id: "rose", primaryColor: "#BE185D", accentColor: "#F9A8D4", backgroundColor: "#FFF5F8", surfaceColor: "#FFFFFF", textColor: "#2A0E1B" },
   { id: "graphite", primaryColor: "#18181B", accentColor: "#A3E635", backgroundColor: "#FAFAFA", surfaceColor: "#FFFFFF", textColor: "#18181B" },
   { id: "night", primaryColor: "#F59E0B", accentColor: "#38BDF8", backgroundColor: "#0B1020", surfaceColor: "#141B2D", textColor: "#F1F5F9" },
+  { id: "noirGold", fallbackLabel: "Noir Gold", primaryColor: "#D9C7A3", accentColor: "#B8935A", backgroundColor: "#0F0E0D", surfaceColor: "#1A1815", textColor: "#F1EBDF" },
+  { id: "cobalt", fallbackLabel: "Cobalt", primaryColor: "#1D4ED8", accentColor: "#38BDF8", backgroundColor: "#F8FAFC", surfaceColor: "#FFFFFF", textColor: "#0F172A" },
+  { id: "crimson", fallbackLabel: "Ruby Flash", primaryColor: "#B91C1C", accentColor: "#F59E0B", backgroundColor: "#FFFBF5", surfaceColor: "#FFFFFF", textColor: "#1C1917" },
 ];
 
 export function ThemePanel({ draft, commit }: { draft: StorefrontStudioDraft; commit: Commit }) {
@@ -106,7 +109,7 @@ export function ThemePanel({ draft, commit }: { draft: StorefrontStudioDraft; co
                   <span className="w-1/4" style={{ background: palette.surfaceColor }} />
                 </span>
                 <span className="mt-1 block truncate text-caption font-medium">
-                  {t(`storefront.studio.palette.${palette.id}`)}
+                  {palette.fallbackLabel ?? t(`storefront.studio.palette.${palette.id}`)}
                 </span>
                 {activePalette === palette.id ? (
                   <Check className="absolute end-1 top-1 size-3.5 rounded-full bg-primary p-0.5 text-primary-foreground" aria-hidden="true" />

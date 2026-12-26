@@ -19,6 +19,7 @@ html[lang=fr] body[data-voice=reel] :is(.sf-h1,.sf-h2,.sf-h3),html[lang=en] body
 
 /* ---- chrome ---- */
 body[data-voice=reel] .sf-head{position:absolute;inset-inline:0;background:transparent;border-block-end:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-voice=reel] .sf-ann+.sf-head{top:auto}
 body[data-voice=reel] .sf-mono{display:none}
 body[data-voice=reel] .sf-brand b{font-family:var(--sf-display);font-size:20px;font-weight:800;letter-spacing:.06em}
 body[data-voice=reel] .sf-lang{background:none;padding:0}

@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   Gift,
+  Home,
   Loader2,
   Mail,
   MapPin,
@@ -16,6 +17,7 @@ import {
   Plus,
   ShoppingCart,
   Star,
+  Store,
   Trash2,
 } from "lucide-react";
 
@@ -239,8 +241,13 @@ function StorefrontViewBody({
   const wilayaCode = useMemo(() => (wilayasData as Array<{ code: number; name: string }>).find(
     (wilaya) => wilaya.name === form.wilaya,
   )?.code.toString().padStart(2, "0"), [form.wilaya]);
-  const shippingRule = config.theme.builder.shippingRules.find((rule) =>
-    rule.wilayaCode === wilayaCode && rule.deliveryMode === form.deliveryMode);
+  const homeRule = config.theme.builder.shippingRules.find(
+    (rule) => rule.wilayaCode === wilayaCode && rule.deliveryMode === "home",
+  );
+  const deskRule = config.theme.builder.shippingRules.find(
+    (rule) => rule.wilayaCode === wilayaCode && rule.deliveryMode === "desk",
+  );
+  const shippingRule = form.deliveryMode === "home" ? homeRule : deskRule;
   const shippingDzd = shippingRule?.feeDzd ?? 0;
 
   useEffect(() => {
@@ -604,11 +611,31 @@ function StorefrontViewBody({
   }
 
   if (result?.ok) {
+    const confettiDots = [
+      { cx: "-54px", cy: "-42px", bg: "var(--primary)" },
+      { cx: "54px", cy: "-38px", bg: "var(--sf-accent)" },
+      { cx: "-34px", cy: "-60px", bg: "#10B981" },
+      { cx: "38px", cy: "-56px", bg: "#F59E0B" },
+    ];
     return (
       <div className="flex min-h-dvh items-center justify-center p-4">
         <Card className="w-full max-w-md shadow-[0_24px_60px_-30px_rgb(0_0_0/0.35)]">
           <CardContent className="space-y-4 pt-6 text-center">
-            <CheckCircle2 className="mx-auto h-16 w-16 text-success" />
+            <div className="relative mx-auto flex size-20 items-center justify-center">
+              {confettiDots.map((dot, idx) => (
+                <span
+                  key={idx}
+                  aria-hidden="true"
+                  className="sf-confetti-dot pointer-events-none absolute size-2.5 rounded-full"
+                  style={{
+                    background: dot.bg,
+                    ["--sf-cx" as string]: dot.cx,
+                    ["--sf-cy" as string]: dot.cy,
+                  }}
+                />
+              ))}
+              <CheckCircle2 className="sf-celebrate-pop h-16 w-16 text-success" />
+            </div>
             <h1 className="text-2xl font-bold">{t("storefront.view.orderConfirmed")}</h1>
             <p className="text-muted-foreground">{result.message}</p>
             {result.orderNumber ? (
@@ -765,12 +792,47 @@ function StorefrontViewBody({
                 communeLabel={`${t("storefront.view.commune")} *`}
                 locale={locale}
               />
-              <div className="space-y-1">
-                <Label htmlFor="delivery-mode">{t("storefront.view.deliveryMode")}</Label>
-                <select id="delivery-mode" value={form.deliveryMode} onChange={(event) => changeForm("deliveryMode", event.target.value as "home" | "desk")} className="h-11 w-full rounded-control border bg-background px-3 text-sm max-sm:text-base">
-                  <option value="home">{t("storefront.view.deliveryHome")}</option>
-                  <option value="desk">{t("storefront.view.deliveryDesk")}</option>
-                </select>
+              <div className="space-y-1.5">
+                <Label>{t("storefront.view.deliveryMode")}</Label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {([
+                    { id: "home" as const, icon: Home, label: t("storefront.view.deliveryHome"), fee: homeRule?.feeDzd },
+                    { id: "desk" as const, icon: Store, label: t("storefront.view.deliveryDesk"), fee: deskRule?.feeDzd },
+                  ]).map(({ id, icon: Icon, label, fee }) => {
+                    const selected = form.deliveryMode === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => changeForm("deliveryMode", id)}
+                        className={cn(
+                          "flex min-h-11 flex-col items-start gap-1 rounded-control border p-3 text-start text-sm transition-colors",
+                          selected ? "font-semibold" : "border-border hover:border-foreground/30",
+                        )}
+                        style={
+                          selected
+                            ? {
+                                borderColor: "var(--primary)",
+                                background: "color-mix(in srgb, var(--primary) 8%, var(--card))",
+                                boxShadow: "0 0 0 1px var(--primary)",
+                              }
+                            : undefined
+                        }
+                      >
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <Icon className="size-4" aria-hidden="true" />
+                          {fee !== undefined ? (
+                            <span className="text-xs font-bold tabular-nums">
+                              {formatDZD(fee, locale)}
+                            </span>
+                          ) : null}
+                        </div>
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
               <div className="space-y-1">
                 <Label htmlFor="address">{t("storefront.view.address")} *</Label>

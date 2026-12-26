@@ -220,11 +220,24 @@ function activeProviderLabel(setup: AiSetupState | null): string {
   const gemini =
     setup.providers?.gemini?.configured ?? setup.keyConfigured === true;
   if (groq && gemini) {
-    return setup.order === "groq-first" ? "Groq · Gemini" : "Gemini · Groq";
+    return setup.order === "groq-first" ? "Groq" : "Gemini";
   }
   if (groq) return "Groq";
   if (gemini) return "Gemini";
   return "AI";
+}
+
+function activeProviderTooltip(setup: AiSetupState | null, statusLabel: string): string {
+  const primary = activeProviderLabel(setup);
+  if (!setup) return statusLabel;
+  const groq = setup.providers?.groq?.configured === true;
+  const gemini =
+    setup.providers?.gemini?.configured ?? setup.keyConfigured === true;
+  if (groq && gemini) {
+    const fallback = setup.order === "groq-first" ? "Gemini" : "Groq";
+    return `${primary} (${fallback}) · ${statusLabel}`;
+  }
+  return `${primary} · ${statusLabel}`;
 }
 
 export function AiSidebarStatus({
@@ -239,6 +252,7 @@ export function AiSidebarStatus({
   setupLabel: string;
 }) {
   const providerName = activeProviderLabel(setup);
+  const tooltip = activeProviderTooltip(setup, statusLabel);
   return (
     <div
       className={cn(
@@ -250,11 +264,11 @@ export function AiSidebarStatus({
         data-ai-status-dot={!setup ? undefined : setup.ready ? "ready" : "attention"}
         aria-hidden="true"
         className={cn("size-2 shrink-0 rounded-full", !setup && "bg-muted-foreground")}
-        title={`${providerName} · ${statusLabel}`}
+        title={tooltip}
       />
       {!collapsed ? (
         <>
-          <p className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
+          <p className="min-w-0 flex-1 truncate text-caption text-muted-foreground" title={tooltip}>
             <span className="font-medium text-foreground" dir="ltr">
               {providerName}
             </span>

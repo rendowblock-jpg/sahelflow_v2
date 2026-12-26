@@ -106,6 +106,7 @@ interface TopbarProps {
 
 /** Identity fields the topbar renders from GET /api/auth/me (may be absent). */
 type MemberIdentity = {
+  kind?: "owner" | "team_member";
   displayName?: string;
   loginId?: string;
 };
@@ -656,7 +657,7 @@ export function Topbar({
                 </AvatarFallback>
               </Avatar>
               <span className="hidden max-w-28 truncate text-xs font-medium md:inline">
-                {memberIdentity?.displayName ?? (displayShopName(activeShop) || t("topbar.user"))}
+                {memberIdentity?.displayName ?? (memberIdentity?.kind === "owner" ? t("topbar.owner") : t("topbar.user"))}
               </span>
             </Button>
           </DropdownMenuTrigger>
@@ -673,7 +674,7 @@ export function Topbar({
               </Avatar>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-sm font-semibold">
-                  {memberIdentity?.displayName ?? t("topbar.user")}
+                  {memberIdentity?.displayName ?? (memberIdentity?.kind === "owner" ? t("topbar.owner") : t("topbar.user"))}
                 </span>
                 <span className="truncate text-xs font-normal text-muted-foreground">
                   {displayShopName(activeShop) || memberIdentity?.loginId || "SahelFlow"}

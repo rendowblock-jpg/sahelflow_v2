@@ -1,7 +1,7 @@
 import wilayas from "../../../../data/wilayas.json";
 
 import { currencySuffix, formatPrice, localeTag } from "./format";
-import { renderContact, renderFaq, renderRail, renderTestimonials } from "./home";
+import { renderContact, renderFaq, renderMedia, renderRail, renderTestimonials } from "./home";
 import { arabicAttrs, arabicSpan, autoDir, esc, icon, imgAttrs, productHref, str, transitionName, whatsappDigits, type Ctx } from "./ui";
 import type { ShopProduct } from "./model";
 import { frameProduct, styleOf, type ProductParts } from "./styles";
@@ -220,8 +220,18 @@ ${legalLine}<noscript><p class="sf-err">${esc(t("storefront.shop.needJs"))}</p><
   const others = model.products.filter((other) => other.id !== product.id).slice(0, 4);
   const more = renderRail(ctx, others, t("storefront.view.ourProducts"));
   const extras = theme.builder.composition.sections
-    .filter((section) => section.enabled && (section.type === "faq" || section.type === "testimonials"))
-    .map((section) => (section.type === "faq" ? renderFaq(ctx, section) : renderTestimonials(ctx, section)))
+    .filter(
+      (section) =>
+        section.enabled &&
+        (section.type === "faq" || section.type === "testimonials" || section.type === "media"),
+    )
+    .map((section) =>
+      section.type === "faq"
+        ? renderFaq(ctx, section)
+        : section.type === "media"
+          ? renderMedia(ctx, section)
+          : renderTestimonials(ctx, section),
+    )
     .join("");
 
   const { lead, full } = splitDescription(product.description);

@@ -11,15 +11,24 @@ import {
   Monitor,
   Smartphone,
   Sparkles,
+  Store,
   Tablet,
+  Zap,
 } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/hooks/use-i18n";
 import { translateServerError } from "@/lib/i18n/translate-server-error";
-import type {
-  StorefrontShippingRule,
-  StorefrontTemplateId,
+import {
+  buildDzTariffPreset,
+  DZ_TARIFF_PRESETS,
+  type DzTariffPresetId,
+} from "@/lib/storefront/dz-tariff-presets";
+import {
+  isStorefrontStyleId,
+  type StorefrontPageMode,
+  type StorefrontShippingRule,
+  type StorefrontTemplateId,
 } from "@/lib/storefront/presentation-types";
 import type { StorefrontStudioDraft } from "@/lib/storefront/studio-draft";
 import { createDefaultStorefrontTheme } from "@/lib/storefront/theme-default";
@@ -84,7 +93,10 @@ function fee(raw: string): number | null {
  * store stays private (`isActive: false`) until the seller publishes.
  */
 export function StorefrontStudioBootstrap({ products }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const lang = locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en";
+  const ui = (ar: string, fr: string, en: string) =>
+    lang === "ar" ? ar : lang === "fr" ? fr : en;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState<Step>("brand");
@@ -93,12 +105,14 @@ export function StorefrontStudioBootstrap({ products }: Props) {
   const [attempted, setAttempted] = useState<Partial<Record<Step, boolean>>>({});
   const [device, setDevice] = useState<StorefrontStudioDevice>("desktop");
 
+  const [goal, setGoal] = useState<StorefrontPageMode>("landing");
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
-  const [template, setTemplate] = useState<StorefrontTemplateId>("atlas");
+  const [template, setTemplate] = useState<StorefrontTemplateId>("noir");
   const [paletteId, setPaletteId] = useState<string | null>(null);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [activeTariffPreset, setActiveTariffPreset] = useState<DzTariffPresetId | null>(null);
   const [homeFee, setHomeFee] = useState("");
   const [deskFee, setDeskFee] = useState("");
   const [phone, setPhone] = useState("");
@@ -106,11 +120,23 @@ export function StorefrontStudioBootstrap({ products }: Props) {
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
 
+  function selectGoal(nextGoal: StorefrontPageMode) {
+    setGoal(nextGoal);
+    if (nextGoal === "landing" && !isStorefrontStyleId(template)) {
+      setTemplate("pulse");
+    } else if (nextGoal === "store" && template === "pulse") {
+      setTemplate("noir");
+    }
+  }
+
   const contact = useMemo(
     () => ({ phone, whatsapp, email, address }),
     [address, email, phone, whatsapp],
   );
   const shippingRules = useMemo<StorefrontShippingRule[]>(() => {
+    if (activeTariffPreset) {
+      return buildDzTariffPreset(activeTariffPreset);
+    }
     const rules: StorefrontShippingRule[] = [];
     for (const [deliveryMode, raw] of [["home", homeFee], ["desk", deskFee]] as const) {
       const feeDzd = fee(raw);
@@ -118,9 +144,12 @@ export function StorefrontStudioBootstrap({ products }: Props) {
       for (const wilayaCode of WILAYA_CODES) rules.push({ wilayaCode, deliveryMode, feeDzd });
     }
     return rules;
-  }, [deskFee, homeFee]);
+  }, [activeTariffPreset, deskFee, homeFee]);
   const theme = useMemo(() => {
     const next = createDefaultStorefrontTheme(template);
+    if (isStorefrontStyleId(template)) {
+      next.mode = goal;
+    }
     const palette = STOREFRONT_PALETTES.find((candidate) => candidate.id === paletteId);
     if (palette) {
       next.primaryColor = palette.primaryColor;
@@ -132,7 +161,7 @@ export function StorefrontStudioBootstrap({ products }: Props) {
     next.builder.contact = contact;
     next.builder.shippingRules = shippingRules;
     return next;
-  }, [contact, paletteId, shippingRules, template]);
+  }, [contact, goal, paletteId, shippingRules, template]);
   const draft = useMemo<StorefrontStudioDraft>(
     () => ({
       name: name.trim() || t("storefront.builder.shopNamePlaceholder"),
@@ -308,6 +337,60 @@ export function StorefrontStudioBootstrap({ products }: Props) {
             <div ref={formRef} className="mt-6 space-y-5">
               {step === "brand" ? (
                 <>
+                  <div className="space-y-2">
+                    <p className="text-body-sm font-medium">
+                      {ui("ماذا تريد أن تطلق اليوم؟", "Que souhaitez-vous lancer ?", "What are you launching?")}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={ui("نوع المتجر", "Type de boutique", "Launch type")}>
+                      {(
+                        [
+                          {
+                            id: "landing" as const,
+                            icon: Zap,
+                            title: ui("صفحة هبوط COD", "Landing Page COD", "COD Landing Page"),
+                            desc: ui("منتج واحد بتركيز عالٍ لإعلانات فيسبوك وتيك توك", "1 produit phare optimisé pub", "Single-product ad funnel"),
+                          },
+                          {
+                            id: "store" as const,
+                            icon: Store,
+                            title: ui("متجر علامة تجارية", "Boutique catalogue", "Brand Store"),
+                            desc: ui("كتالوج متكامل لعدة منتجات", "Plusieurs produits & collections", "Multi-product catalog"),
+                          },
+                        ] as const
+                      ).map(({ id, icon: Icon, title, desc }) => {
+                        const selected = goal === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            data-wizard-goal={id}
+                            onClick={() => selectGoal(id)}
+                            className={cn(
+                              "flex flex-col items-start gap-1.5 rounded-surface border p-3 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                              selected
+                                ? "border-primary bg-primary-subtle shadow-xs"
+                                : "border-border/80 bg-card hover:border-primary/35 hover:bg-muted/30",
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "flex size-7 items-center justify-center rounded-control",
+                                selected
+                                  ? "bg-primary text-primary-foreground"
+                                  : "bg-muted text-muted-foreground",
+                              )}
+                            >
+                              <Icon className="size-3.5" aria-hidden="true" />
+                            </span>
+                            <span className="text-xs font-semibold text-foreground">{title}</span>
+                            <span className="text-[11px] leading-4 text-muted-foreground">{desc}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                   <TextField
                     label={t("storefront.builder.shopName")}
                     value={name}
@@ -390,9 +473,56 @@ export function StorefrontStudioBootstrap({ products }: Props) {
                 <>
                   <section className="space-y-3" aria-labelledby="wizard-delivery-heading">
                     <h4 id="wizard-delivery-heading" className="text-body-sm font-semibold">{t("storefront.wizard.deliveryPrices")}</h4>
-                    <div className="grid grid-cols-2 gap-3">
-                      <FeeField id="wizard-home-fee" label={t("storefront.studio.option.home")} value={homeFee} onChange={setHomeFee} />
-                      <FeeField id="wizard-desk-fee" label={t("storefront.studio.option.desk")} value={deskFee} onChange={setDeskFee} />
+                    <div className="space-y-1.5">
+                      {DZ_TARIFF_PRESETS.map((preset) => {
+                        const active = activeTariffPreset === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            data-wizard-tariff-preset={preset.id}
+                            onClick={() => {
+                              setActiveTariffPreset(preset.id);
+                              setHomeFee("");
+                              setDeskFee("");
+                            }}
+                            className={cn(
+                              "w-full rounded-control border px-3 py-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                              active
+                                ? "border-primary bg-primary-subtle"
+                                : "border-border/80 bg-card hover:border-primary/40 hover:bg-muted/30",
+                            )}
+                          >
+                            <span className="flex items-center justify-between gap-2 text-xs font-semibold text-foreground">
+                              <span>{lang === "ar" ? preset.titleAr : lang === "fr" ? preset.titleFr : preset.titleEn}</span>
+                              {active ? <Check className="size-3.5 text-primary" aria-hidden="true" /> : null}
+                            </span>
+                            <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">
+                              {lang === "ar" ? preset.summaryAr : lang === "fr" ? preset.summaryFr : preset.summaryEn}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 pt-1">
+                      <FeeField
+                        id="wizard-home-fee"
+                        label={t("storefront.studio.option.home")}
+                        value={homeFee}
+                        onChange={(value) => {
+                          setActiveTariffPreset(null);
+                          setHomeFee(value);
+                        }}
+                      />
+                      <FeeField
+                        id="wizard-desk-fee"
+                        label={t("storefront.studio.option.desk")}
+                        value={deskFee}
+                        onChange={(value) => {
+                          setActiveTariffPreset(null);
+                          setDeskFee(value);
+                        }}
+                      />
                     </div>
                     <p className={cn("text-caption leading-5", shippingRules.length ? "text-success" : "text-muted-foreground")}>
                       {shippingRules.length
