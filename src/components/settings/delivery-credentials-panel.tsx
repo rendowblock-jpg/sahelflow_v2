@@ -444,7 +444,7 @@ export function DeliveryCredentialsPanel() {
                         ? "default"
                         : "outline"
                     }
-                    className="h-7 text-xs"
+                    className="text-xs"
                     onClick={() => {
                       setEditing(pick.providerId);
                       setValues(pick.presetValues);
