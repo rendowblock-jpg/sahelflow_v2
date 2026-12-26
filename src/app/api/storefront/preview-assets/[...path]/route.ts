@@ -1,6 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+
+import { withErrorHandler } from "@/lib/api/with-error-handler";
+import { requireTrustedAction } from "@/lib/identity/authorization";
 
 export const dynamic = "force-dynamic";
 
@@ -272,49 +275,52 @@ function candidateAssetRoots(): string[] {
   ];
 }
 
-export async function GET(
-  _request: Request,
-  context: { params: Promise<{ path: string[] }> },
-) {
-  const { path: segments } = await context.params;
-  if (!Array.isArray(segments) || segments.length === 0) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
+type RouteContext = { params: Promise<{ path: string[] }> };
 
-  // Reject any path traversal or unsafe characters
-  for (const segment of segments) {
-    if (!segment || segment === "." || segment === ".." || !/^[A-Za-z0-9._-]+$/.test(segment)) {
-      return NextResponse.json({ error: "Invalid asset path" }, { status: 400 });
+export const GET = withErrorHandler(
+  async (_request: NextRequest, context: RouteContext) => {
+    await requireTrustedAction("storefront.read");
+    const { path: segments } = await context.params;
+    if (!Array.isArray(segments) || segments.length === 0) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
-  }
 
-  if (segments.length === 1 && segments[0] === "studio-bridge.js") {
-    return new NextResponse(STUDIO_BRIDGE_JS, {
-      status: 200,
-      headers: {
-        "Content-Type": "application/javascript; charset=utf-8",
-        "Cache-Control": "no-store",
-      },
-    });
-  }
+    // Reject any path traversal or unsafe characters
+    for (const segment of segments) {
+      if (!segment || segment === "." || segment === ".." || !/^[A-Za-z0-9._-]+$/.test(segment)) {
+        return NextResponse.json({ error: "Invalid asset path" }, { status: 400 });
+      }
+    }
 
-  for (const root of candidateAssetRoots()) {
-    const filePath = resolve(root, ...segments);
-    if (!filePath.startsWith(root + sep)) continue;
-    try {
-      const bytes = await readFile(filePath);
-      const ext = extname(filePath).toLowerCase();
-      return new NextResponse(bytes, {
+    if (segments.length === 1 && segments[0] === "studio-bridge.js") {
+      return new NextResponse(STUDIO_BRIDGE_JS, {
         status: 200,
         headers: {
-          "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
-          "Cache-Control": "public, max-age=31536000, immutable",
+          "Content-Type": "application/javascript; charset=utf-8",
+          "Cache-Control": "no-store",
         },
       });
-    } catch {
-      // Try next candidate root
     }
-  }
 
-  return NextResponse.json({ error: "Asset not found" }, { status: 404 });
-}
+    for (const root of candidateAssetRoots()) {
+      const filePath = resolve(root, ...segments);
+      if (!filePath.startsWith(root + sep)) continue;
+      try {
+        const bytes = await readFile(filePath);
+        const ext = extname(filePath).toLowerCase();
+        return new NextResponse(bytes, {
+          status: 200,
+          headers: {
+            "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
+            "Cache-Control": "public, max-age=31536000, immutable",
+          },
+        });
+      } catch {
+        // Try next candidate root
+      }
+    }
+
+    return NextResponse.json({ error: "Asset not found" }, { status: 404 });
+  },
+  "GET /api/storefront/preview-assets/[...path]",
+);

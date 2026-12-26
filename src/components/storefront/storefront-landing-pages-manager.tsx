@@ -216,6 +216,7 @@ export function StorefrontLandingPagesManager({
     <div className="space-y-4">
       {activeEditorPage ? (
         <LandingPageVisualStudio
+          key={activeEditorPage.id}
           page={activeEditorPage}
           parentStorefront={
             storefrontConfigs.find((candidate) => candidate.slug === activeEditorPage.storefrontSlug) ?? null
@@ -695,24 +696,22 @@ function LandingPageVisualStudio({
   }, [previewHtml]);
 
   useEffect(() => {
-    setImageGap(page.imageGap);
     let cancelled = false;
-    setBusy(true);
     void fetch(`/api/storefront/landing-pages/${encodeURIComponent(page.id)}/images`)
       .then((response) => response.json().catch(() => ({})))
       .then((data: { images?: LandingPageImageRow[] }) => {
         if (!cancelled) setImages(data.images ?? []);
       })
       .catch(() => {
-        if (!cancelled) toast.error(t("storefronts.landing.error"));
-      })
-      .finally(() => {
-        if (!cancelled) setBusy(false);
+        if (!cancelled) {
+          setImages([]);
+          toast.error(t("storefronts.landing.error"));
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [page.id, page.imageGap, t]);
+  }, [page.id, t]);
 
   async function reloadImages(): Promise<void> {
     const response = await fetch(
@@ -933,7 +932,7 @@ function LandingPageVisualStudio({
                     : "border-border/80 bg-muted/20 hover:border-primary/45 hover:bg-primary-subtle/40",
                 )}
               >
-                {busy ? (
+                {busy || images === null ? (
                   <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
                 ) : (
                   <Upload className="size-6 text-primary" aria-hidden="true" />
