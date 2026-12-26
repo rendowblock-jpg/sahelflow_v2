@@ -86,7 +86,8 @@ class MemoryCache {
 describe("the bundled Worker", () => {
   it("is small, carries no framework and no dashboard code", () => {
     console.warn(`[bundle] worker ${bundleBytes} bytes, ${bundleGzip} gzip`);
-    expect(bundleBytes).toBeLessThan(160_000);
+    // Couture Studio section wiring + multi-angle thumbs + review marquee raised raw bundle ~4.9 KB (164.9 KB); stays well under 55 KB gzip.
+    expect(bundleBytes).toBeLessThan(172_000);
     expect(bundleGzip).toBeLessThan(55_000);
     const forbidden = bundledInputs.filter((input) =>
       /locales\/(ar|fr|en)\.json|use-i18n|runtime-translations|node_modules\/(react|react-dom|next|radix-ui|@radix-ui|recharts|zustand|sonner|tailwind-merge|clsx|lucide-react)\//.test(input),

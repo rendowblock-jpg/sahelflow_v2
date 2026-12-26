@@ -90,3 +90,15 @@ body[data-tabs]{padding-block-end:calc(76px + env(safe-area-inset-bottom,0px))}
 .sf-tab[aria-current] .sf-tab-pill{background:var(--accent)}
 .sf-tab:active .sf-tab-pill{background:var(--accent)}
 @media (min-width:900px){.sf-tabs{display:none}body[data-tabs]{padding-block-end:0}}
+
+/* ---- Souk Boutique Elevation: micro-dot pastel atmosphere, glass tab bar, specular cards & Border-Beam ---- */
+body[data-voice=souk] .sf-hero{background-image:radial-gradient(rgb(21 23 42/.07) .8px,transparent .8px),radial-gradient(circle at 68% 72%,rgb(255 255 255/.72),transparent 56%);background-size:18px 18px,100% 100%;border:1px solid rgb(21 23 42/.08);box-shadow:0 20px 44px -28px rgb(21 23 42/.26)}
+body[data-voice=souk] .sf-proof{background:rgb(255 255 255/.88);border-color:rgb(21 23 42/.12);color:var(--souk-ink)}
+body[data-voice=souk] .sf-cat-pill{background:var(--card);border-color:rgb(21 23 42/.12);color:var(--souk-ink)}
+body[data-voice=souk] .sf-media{box-shadow:inset 0 1px 0 rgb(255 255 255/.75),0 10px 24px -18px rgb(21 23 42/.28)}
+body[data-voice=souk] .sf-order-beam{padding:2px;border-radius:22px;background:rgb(21 23 42/.14);box-shadow:0 22px 46px -26px rgb(21 23 42/.28)}
+body[data-voice=souk] .sf-quote{background:#fff;border:1px solid rgb(21 23 42/.09);box-shadow:0 14px 32px -22px rgb(21 23 42/.2)}
+body[data-voice=souk] .sf-gal-thumbs{margin-block-start:12px}
+body[data-voice=souk] .sf-gal-thumb{border-radius:14px;background:var(--souk-t1)}
+body[data-voice=souk] .sf-gal-thumb img{border-radius:10px}
+@supports (background:color-mix(in srgb,red,blue)){body[data-voice=souk] .sf-tabs{background:color-mix(in srgb,var(--background) 88%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(16px);backdrop-filter:saturate(1.8) blur(16px)}}

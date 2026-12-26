@@ -58,6 +58,8 @@ export const renderStorePage: RenderStorePage = (input) => {
 
   const legal = input.artifact.legal;
   const legalLinks = legal ? legalNav(ctx, query) : "";
+  const footerSec = model.theme.builder.composition.sections.find((s) => s.type === "footer" && s.enabled);
+  const footerTagline = typeof footerSec?.settings.tagline === "string" ? footerSec.settings.tagline.trim() : "";
   if (input.legalKind && isLegalKind(input.legalKind)) {
     if (!legal) return null;
     const page = renderLegalPage(ctx, input.legalKind, legal);
@@ -72,7 +74,7 @@ export const renderStorePage: RenderStorePage = (input) => {
       script: false,
       bodyAttrs: 'data-page="legal"',
       main: page.main,
-      tagline: "",
+      tagline: footerTagline,
       legalNav: legalLinks,
     });
   }
@@ -99,7 +101,7 @@ export const renderStorePage: RenderStorePage = (input) => {
       bar: page.bar,
       headExtra: headExtra(ctx, product),
       fx: Boolean(style),
-      tagline: "",
+      tagline: footerTagline,
       legalNav: legalLinks,
     });
   }

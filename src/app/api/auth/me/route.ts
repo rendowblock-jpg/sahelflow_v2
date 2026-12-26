@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { withErrorHandler } from "@/lib/api/with-error-handler";
+import { db } from "@/lib/db";
 import { requireTrustedActor } from "@/lib/identity/trusted-actor";
 import { listTeamMembers } from "@/lib/identity/team-directory";
 import { SahelFlowError } from "@/types/errors";
@@ -23,6 +24,23 @@ export const GET = withErrorHandler(async () => {
     (candidate) => candidate.memberId === actor.workspaceMemberId,
   );
 
+  let ownerDisplayName: string | undefined;
+  let ownerAvatarUrl: string | undefined;
+  if (!member) {
+    const ownerSettings = await db.setting
+      .findMany({
+        where: { key: { in: ["profile_name", "profile_photo"] } },
+        select: { key: true, value: true },
+      })
+      .catch(() => []);
+    for (const row of ownerSettings) {
+      const trimmed = row.value.trim();
+      if (!trimmed) continue;
+      if (row.key === "profile_name") ownerDisplayName = trimmed;
+      if (row.key === "profile_photo") ownerAvatarUrl = trimmed;
+    }
+  }
+
   return NextResponse.json(
     {
       profile: member
@@ -44,6 +62,8 @@ export const GET = withErrorHandler(async () => {
             personId: actor.personId,
             memberId: actor.workspaceMemberId,
             deviceId: actor.deviceId,
+            ...(ownerDisplayName ? { displayName: ownerDisplayName } : {}),
+            ...(ownerAvatarUrl ? { avatarUrl: ownerAvatarUrl } : {}),
             role: actor.role,
             permissions: actor.permissions ?? null,
             shopIds: [context.shop.shopId],

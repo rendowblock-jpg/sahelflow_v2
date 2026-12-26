@@ -109,3 +109,21 @@ body[data-voice=bloom] .sf-tag{margin:0;font-size:14px;line-height:1.7;font-weig
    the fixed order bar then stretches with it and sits off screen. "clip" (unlike "hidden") makes no scroll container, so sticky parts keep working. */
 body[data-voice=bloom] main{overflow-x:clip}
 @media (max-width:430px){body[data-voice=bloom] .sf-hcta{display:none}body[data-voice=bloom] .sf-brand b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.8}}
+
+/* ---- Bloom Botanical Couture: contrasting dark-velvet sanctuary rhythm, rose-gold optical glass & specular depth ---- */
+body[data-voice=bloom] .bx-arch .sf-gal{box-shadow:0 32px 64px -26px rgb(58 34 48/.34),inset 0 1px 0 rgb(255 255 255/.55)}
+body[data-voice=bloom] .sf-proof{background:rgb(255 255 255/.82);border-color:var(--soft);color:var(--primary);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body[data-voice=bloom] .bx-sanctuary{margin-block:28px 8px;padding-block:46px;background:radial-gradient(68% 90% at 50% 0%,rgb(183 58 98/.32),transparent 70%),radial-gradient(rgb(255 255 255/.06) .6px,transparent .6px) 0 0/18px 18px,#19060f;color:#fdf3f6;border-block:1px solid rgb(242 184 162/.18)}
+body[data-voice=bloom] .bx-sanctuary .bx-ritual{padding-block:0}
+body[data-voice=bloom] .bx-sanctuary .bx-ritual ol{gap:12px}
+body[data-voice=bloom] .bx-sanctuary .bx-ritual li{padding:14px 18px;border-radius:20px;background:rgb(255 255 255/.06);border:1px solid rgb(255 255 255/.12);box-shadow:inset 0 1px 0 rgb(255 255 255/.14)}
+body[data-voice=bloom] .bx-sanctuary .bx-ritual li:not(:last-child)::before{inset-inline-start:42px;top:64px;bottom:-14px;border-inline-start-color:rgb(242 184 162/.38)}
+body[data-voice=bloom] .bx-sanctuary .bx-node{background:linear-gradient(145deg,rgb(242 184 162/.24),rgb(183 58 98/.32));color:#ffdbe6;border-color:rgb(242 184 162/.45);box-shadow:0 10px 24px -10px rgb(183 58 98/.75)}
+body[data-voice=bloom] .bx-sanctuary .bx-step{color:#fff}
+body[data-voice=bloom] .sf-order-beam{border-radius:30px;padding:2px;background:rgb(183 58 98/.18);box-shadow:0 32px 64px -30px rgb(183 58 98/.42)}
+body[data-voice=bloom] .sf-quote{background:#fff;border:1px solid rgb(183 58 98/.14);box-shadow:0 20px 42px -28px rgb(58 34 48/.24)}
+body[data-voice=bloom] .sf-stars{color:var(--primary)}
+body[data-voice=bloom] .sf-gal-thumbs{justify-content:center;margin-block-start:14px}
+body[data-voice=bloom] .sf-gal-thumb{border-radius:14px;border-color:var(--soft);background:#fff}
+body[data-voice=bloom] .sf-gal-thumb img{border-radius:10px}
+body[data-voice=bloom] .sf-gal-thumb[aria-pressed=true]{border-color:var(--primary);box-shadow:0 8px 18px -10px var(--primary)}

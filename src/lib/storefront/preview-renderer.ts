@@ -27,6 +27,7 @@ export interface StudioPreviewRequest {
   page?: StudioPreviewPageKind;
   productId?: string | null;
   legalKind?: "terms" | "returns" | "privacy" | null;
+  selectedSectionId?: string | null;
   selectedSectionType?: string | null;
   sectionLabels?: Record<string, string>;
   restoreScrollY?: number;
@@ -66,12 +67,20 @@ function extractProductImageUrls(images: string | null): string[] {
 
 function rewriteMediaSettingsForPreview(draft: StorefrontStudioDraft): StorefrontStudioDraft["theme"] {
   const sections = draft.theme.builder.composition.sections.map((section) => {
-    if (section.type === "media" && typeof section.settings.imageUrl === "string") {
-      const normalized = normalizePreviewImageUrl(section.settings.imageUrl);
-      if (normalized && normalized !== section.settings.imageUrl) {
+    const urlKey =
+      section.type === "media"
+        ? "imageUrl"
+        : section.type === "navbar"
+          ? "logoUrl"
+          : section.type === "hero"
+            ? "bannerUrl"
+            : null;
+    if (urlKey && typeof section.settings[urlKey] === "string") {
+      const normalized = normalizePreviewImageUrl(section.settings[urlKey]);
+      if (normalized && normalized !== section.settings[urlKey]) {
         return {
           ...section,
-          settings: { ...section.settings, imageUrl: normalized },
+          settings: { ...section.settings, [urlKey]: normalized },
         };
       }
     }
@@ -283,6 +292,9 @@ export function renderStudioPreviewHtml(input: StudioPreviewRequest): {
   // Pass Studio inspector state via safe data-* attributes on <body> and load
   // the external same-origin bridge script (compatible with Tauri CSP `script-src 'self'`).
   const bodyDataAttrs = [
+    input.selectedSectionId
+      ? `data-sf-selected-id="${escapeAttr(input.selectedSectionId)}"`
+      : "",
     input.selectedSectionType
       ? `data-sf-selected-type="${escapeAttr(input.selectedSectionType)}"`
       : "",

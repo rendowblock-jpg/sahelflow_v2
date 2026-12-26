@@ -2,7 +2,7 @@ import wilayas from "../../../../data/wilayas.json";
 
 import { currencySuffix, formatPrice, localeTag } from "./format";
 import { renderContact, renderFaq, renderMedia, renderRail, renderTestimonials } from "./home";
-import { arabicAttrs, arabicSpan, autoDir, esc, icon, imgAttrs, productHref, str, transitionName, whatsappDigits, type Ctx } from "./ui";
+import { arabicAttrs, arabicSpan, autoDir, esc, httpsUrl, icon, imgAttrs, productHref, str, transitionName, whatsappDigits, type Ctx } from "./ui";
 import type { ShopProduct } from "./model";
 import { frameProduct, styleOf, type ProductParts } from "./styles";
 
@@ -48,16 +48,24 @@ function gallery(ctx: Ctx, product: ShopProduct): string {
   const { t } = ctx;
   const vt = transitionName(ctx, product.id);
   const vtStyle = vt ? ` style="view-transition-name:${vt}"` : "";
-  if (product.images.length === 0) {
+  const heroSec = ctx.theme.builder.composition.sections.find((s) => s.type === "hero");
+  const customBanner = httpsUrl(heroSec?.settings.bannerUrl);
+  const photos = customBanner
+    ? [customBanner, ...product.images.filter((url) => url !== customBanner)].slice(0, 8)
+    : product.images;
+  if (photos.length === 0) {
     return `<div class="sf-gal"><div class="sf-gal-track"><div class="sf-slide sf-ph-wrap"${vtStyle} aria-hidden="true"><span class="sf-ph">${esc([...product.name.trim()][0]?.toUpperCase() ?? "")}</span></div></div></div>`;
   }
-  const total = product.images.length;
-  const slides = product.images
+  const total = photos.length;
+  const slides = photos
     .map((url, index) => `<div class="sf-slide" role="group" aria-label="${esc(t("storefront.shop.photo", { n: index + 1, total }))}"${index === 0 ? vtStyle : ""}><img ${imgAttrs(url, GALLERY_SIZES)} alt="${esc(index === 0 ? product.name : `${product.name} ${index + 1}`)}" width="800" height="1000" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer"></div>`)
     .join("");
   const counter = total > 1 ? `<span class="sf-count" aria-hidden="true"><b>1</b> / ${total}</span>` : "";
-  const dots = total > 1 ? `<div class="sf-dots" aria-hidden="true">${product.images.map((_, index) => `<i${index === 0 ? ' aria-current="true"' : ""}></i>`).join("")}</div>` : "";
-  return `<div class="sf-gal"><div class="sf-gal-track" tabindex="0">${slides}</div>${counter}${dots}</div>`;
+  const dots = total > 1 ? `<div class="sf-dots" aria-hidden="true">${photos.map((_, index) => `<i${index === 0 ? ' aria-current="true"' : ""}></i>`).join("")}</div>` : "";
+  const thumbs = total > 1
+    ? `<div class="sf-gal-thumbs" role="group" aria-label="${esc(product.name)}">${photos.slice(0, 5).map((url, index) => `<button type="button" class="sf-gal-thumb" data-sf-slide="${index}" aria-pressed="${index === 0 ? "true" : "false"}" aria-label="${esc(t("storefront.shop.photo", { n: index + 1, total }))}"><img ${imgAttrs(url, "96px", 640)} alt="" width="72" height="72" loading="lazy" decoding="async" referrerpolicy="no-referrer"></button>`).join("")}</div>`
+    : "";
+  return `<div class="sf-gal"><div class="sf-gal-track" tabindex="0">${slides}</div>${counter}${dots}</div>${thumbs}`;
 }
 
 function variantPicker(ctx: Ctx, product: ShopProduct, selected: string): string {
@@ -74,6 +82,8 @@ function variantPicker(ctx: Ctx, product: ShopProduct, selected: string): string
 /** The seller's promises as a swipeable row of chips under the price. Only what the seller switched on. */
 function trustChips(ctx: Ctx): string {
   const { t, theme } = ctx;
+  const trustSec = theme.builder.composition.sections.find((s) => s.type === "trust");
+  if (trustSec && !trustSec.enabled) return "";
   const items = [
     theme.trust.showCodBadge && ["check", t("storefront.studio.cashOnDelivery")],
     theme.trust.showPhoneConfirmationBadge && ["phone", t("storefront.studio.phoneConfirmation")],
@@ -81,8 +91,9 @@ function trustChips(ctx: Ctx): string {
     theme.trust.showSupportBadge && ["headset", t("storefront.studio.sellerSupport")],
   ].filter(Boolean) as Array<["check" | "phone" | "truck" | "headset", string]>;
   if (items.length === 0) return "";
+  const styleAttr = str(trustSec?.settings.style) ? ` data-trust-style="${esc(str(trustSec?.settings.style))}"` : "";
   // The row scrolls sideways on a phone: it takes focus so a keyboard can scroll it, and a name so a screen reader says what it is.
-  return `<div class="sf-chips" role="group" tabindex="0" aria-label="${esc(t("storefront.studio.section.trust"))}">${items.map(([i, label]) => `<span>${icon(i)}${esc(label)}</span>`).join("")}</div>`;
+  return `<div class="sf-chips"${styleAttr} role="group" tabindex="0" aria-label="${esc(t("storefront.studio.section.trust"))}">${items.map(([i, label]) => `<span>${icon(i)}${esc(label)}</span>`).join("")}</div>`;
 }
 
 /**
@@ -116,8 +127,16 @@ export function renderProduct(ctx: Ctx, product: ShopProduct, legalLine = ""): P
   const sold = product.soldOut;
   const contact = theme.builder.contact;
   const wa = contact.whatsapp ? whatsappDigits(contact.whatsapp) : "";
-  const showBar = !sold && theme.checkout.layout !== "inline";
-  const hasOffers = product.variants.some((variant) => Boolean(variant.offers && variant.offers.length > 0));
+  const checkoutSec = theme.builder.composition.sections.find((s) => s.type === "cod-checkout");
+  const stickyAllowed = checkoutSec?.settings.stickyMobileCta !== false;
+  const showBar = !sold && theme.checkout.layout !== "inline" && stickyAllowed && (checkoutSec ? checkoutSec.enabled : true);
+  const showBundles = checkoutSec?.settings.showBundles !== false;
+  const hasOffers = showBundles && product.variants.some((variant) => Boolean(variant.offers && variant.offers.length > 0));
+  const scarcityText = checkoutSec?.settings.showScarcity === true ? str(checkoutSec.settings.scarcityText) : "";
+  const scarcityHtml = scarcityText
+    ? `<p class="sf-scarcity"${autoDir(ctx, scarcityText)}><i class="sf-scarcity-dot" aria-hidden="true"></i><span>${esc(scarcityText)}</span></p>`
+    : "";
+  const submitMotion = str(checkoutSec?.settings.ctaMotion) || "shimmer";
 
   const i = {
     fix: t("storefront.shop.fixFields"),
@@ -193,11 +212,11 @@ export function renderProduct(ctx: Ctx, product: ShopProduct, legalLine = ""): P
     : "";
   const form = sold
     ? `<div class="sf-form sf-form--out"><p>${esc(t("storefront.view.landing.soldOut"))}</p></div>`
-    : `<form id="order" class="sf-form" novalidate autocomplete="on" aria-labelledby="order-title">
+    : `<form id="order" class="sf-form" novalidate autocomplete="on" aria-labelledby="order-title" data-cta-motion="${esc(submitMotion)}">
 <h2 id="order-title" class="sf-h3">${esc(t("storefront.view.completeOrder"))}</h2>
 <input class="sf-hp" id="f-aux" name="sf_aux_code" type="text" value="" tabindex="-1" autocomplete="off" aria-hidden="true" data-sf-hp="1">
 <p class="sf-cod">${icon("check")}<span${arabicAttrs(ctx, codText)}>${esc(codText)}</span></p>
-${offersBlock}<div class="sf-qty"${currentHasOffers ? " hidden" : ""}><span id="qty-label">${esc(t("storefront.view.landing.quantity"))}</span><div class="sf-stepper" role="group" aria-labelledby="qty-label"><button type="button" data-sf="qty-minus" aria-label="${esc(t("storefront.view.decreaseQty"))}">${icon("minus")}</button><output data-sf="qty" aria-live="polite">1</output><button type="button" data-sf="qty-plus" aria-label="${esc(t("storefront.view.increaseQty"))}">${icon("plus")}</button></div></div>
+${scarcityHtml}${offersBlock}<div class="sf-qty"${currentHasOffers ? " hidden" : ""}><span id="qty-label">${esc(t("storefront.view.landing.quantity"))}</span><div class="sf-stepper" role="group" aria-labelledby="qty-label"><button type="button" data-sf="qty-minus" aria-label="${esc(t("storefront.view.decreaseQty"))}">${icon("minus")}</button><output data-sf="qty" aria-live="polite">1</output><button type="button" data-sf="qty-plus" aria-label="${esc(t("storefront.view.increaseQty"))}">${icon("plus")}</button></div></div>
 <fieldset class="sf-grp"><legend>${esc(t("storefront.shop.stepContact"))}</legend>
 ${field("name", t("storefront.view.fullName"), '<input id="f-name" name="name" type="text" autocomplete="name" enterkeyhint="next" maxlength="120" required aria-describedby="e-name">')}
 ${field("phone", t("storefront.view.phone"), '<input id="f-phone" name="phone" type="tel" inputmode="tel" enterkeyhint="next" autocomplete="tel-national" dir="ltr" maxlength="20" placeholder="05 55 12 34 56" required aria-describedby="e-phone">')}
@@ -267,8 +286,8 @@ ${legalLine}<noscript><p class="sf-err">${esc(t("storefront.shop.needJs"))}</p><
   });
 
   const main = style ? frameProduct(style, ctx, parts()) : `<article class="sf-pdp" data-sold="${sold ? "1" : "0"}"><div class="sf-wrap sf-pdp-in">
-<div class="sf-pdp-media">${gallery(ctx, product)}</div>
-<div class="sf-buy"><h1 class="sf-h1 sf-pname"${autoDir(ctx, product.name)}>${esc(product.name)}</h1>${sub}${theme.showPrices ? `<p class="sf-price sf-price--lg" data-sf="price">${esc(price)}</p>` : ""}${stockNote}${product.sku && theme.catalog.showSku ? `<p class="sf-sku" dir="ltr">${esc(product.sku)}</p>` : ""}${trustChips(ctx)}${variantPicker(ctx, product, current.itemKey)}${form}
+<div class="sf-pdp-media" data-sf-tilt>${gallery(ctx, product)}</div>
+<div class="sf-buy"><h1 class="sf-h1 sf-pname"${autoDir(ctx, product.name)}>${esc(product.name)}</h1>${sub}${theme.showPrices ? `<p class="sf-price sf-price--lg" data-sf="price">${esc(price)}</p>` : ""}${stockNote}${product.sku && theme.catalog.showSku ? `<p class="sf-sku" dir="ltr">${esc(product.sku)}</p>` : ""}${trustChips(ctx)}${variantPicker(ctx, product, current.itemKey)}${checkoutSec && !checkoutSec.enabled ? "" : `<div class="sf-order-beam" data-sf-spot>${form}</div>`}
 ${details}</div>
 </div></article>
 ${extras}${more}${renderContact(ctx, true)}
