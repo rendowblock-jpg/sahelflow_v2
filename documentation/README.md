@@ -16,6 +16,7 @@ This directory is the documentation authority for SahelFlow (Windows Desktop Ope
 | Engineering invariants, system planes (Desktop, Cloud, Storefront, Mobile APK) | `system/ARCHITECTURE.md` |
 | Per-release history (Desktop internal releases & Mobile APK releases) | `../CHANGELOG.md` |
 | Evidence ledgers (WhatsApp inbox, AI/order extraction, FRC-3 journeys, MCP surface, CodFlow extraction) | `operations/*_LEDGER.md`, `operations/CODFLOW_EXTRACTION_REGISTER.md` |
+| Principal engineering audit (2026-12-27) and 75-finding remediation plan (`A`–`H`) | `operations/PRINCIPAL_AUDIT_2026_12_27.md`, `operations/AUDIT_REMEDIATION_PLAN.md` |
 | Source-level transformation track and evidence-closed rows | `operations/TRANSFORMATION_REGISTER.md` |
 | Research and adopted findings | `research/RESEARCH.md`, `research/CODFLOW_EXTRACTION.md` |
 | Security, threat models, Law 18-07 mapping, and privacy inventory | `security/`, `privacy/` |

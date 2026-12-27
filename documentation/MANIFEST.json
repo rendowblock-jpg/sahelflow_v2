@@ -16,6 +16,9 @@
     "documentation/operations/AI_ORDER_EXTRACTION_CAPABILITY_LEDGER.md": {
       "maxBytes": 21800
     },
+    "documentation/operations/AUDIT_REMEDIATION_PLAN.md": {
+      "maxBytes": 38000
+    },
     "documentation/operations/CODFLOW_EXTRACTION_REGISTER.md": {
       "maxBytes": 18800
     },
@@ -24,6 +27,9 @@
     },
     "documentation/operations/MCP_AGENT_SURFACE_LEDGER.md": {
       "maxBytes": 10100
+    },
+    "documentation/operations/PRINCIPAL_AUDIT_2026_12_27.md": {
+      "maxBytes": 47000
     },
     "documentation/operations/TRANSFORMATION_REGISTER.md": {
       "maxBytes": 66200
@@ -80,9 +86,11 @@
   "releaseNameFiles": [
     "CHANGELOG.md",
     "documentation/operations/AI_ORDER_EXTRACTION_CAPABILITY_LEDGER.md",
+    "documentation/operations/AUDIT_REMEDIATION_PLAN.md",
     "documentation/operations/CODFLOW_EXTRACTION_REGISTER.md",
     "documentation/operations/FRC3_REQUIRED_CAPABILITY_JOURNEY_LEDGER.md",
     "documentation/operations/MCP_AGENT_SURFACE_LEDGER.md",
+    "documentation/operations/PRINCIPAL_AUDIT_2026_12_27.md",
     "documentation/operations/TRANSFORMATION_REGISTER.md",
     "documentation/operations/WHATSAPP_INBOX_CAPABILITY_LEDGER.md",
     "documentation/product/DECISIONS.md",
