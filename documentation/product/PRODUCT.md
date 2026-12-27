@@ -1,7 +1,7 @@
 # SahelFlow 1.0 — Product Contract
 
 > **Status:** Founder-approved product baseline
-> **Last consolidated:** 2026-10-24
+> **Last consolidated:** 2026-12-27 (reconciled through FD-094)
 > **Public release:** SahelFlow 1.0 / app version 1.0.0
 > **Commercial edition:** One complete edition
 
@@ -111,32 +111,32 @@ SahelFlow 1.0 includes real multi-user operations under the authoritative owner 
 
 Shared staff accounts, client-only authorization, silent last-write-wins, employee surveillance, payroll, attendance, Active Directory, enterprise SSO, and independent team databases are excluded from the first release.
 
-## 7. Android and browser companion
+## 7. Native Android companion (`SahelFlow Mobile`)
 
-The installable Android PWA and responsive browser workspace are full operational companions with limited administration.
+By Founder decision FD-094, SahelFlow ships a **standalone native Android APK companion** (`mobile/`, React Native + Expo SDK 53) that supersedes the legacy browser-only PWA shell (`control-plane/pwa/`) while preserving the desktop-authoritative business model.
 
-They support approved daily work such as dashboards, orders, confirmation queues, AI-draft review, customer contact handoff, notes, customer risk/history, products/stock lookup, delivery/return visibility, inbox preview, limited analytics, team queues, and durable command status.
+The mobile companion supports full daily COD operations on the road — Pulse KPI home, orders and confirmation queues, WhatsApp/Darija AI inbox, customer risk/history, QR pairing and return barcode scanning, 69-wilaya order creation, and an **Autonomous PC-Off Revenue Engine** so sellers never lose orders or shipments when their Windows PC is powered off:
 
-Destructive administration, license transfer, recovery keys, backup restoration, integration secrets, shop deletion, advanced diagnostics, and other high-risk administration remain desktop-only unless separately certified.
+- direct encrypted storefront order pull when desktop is offline;
+- direct Algerian courier dispatch (Yalidine, Guepex, ZR Express, EcoTrack, NOEST) with Smart Carrier Comparator and idempotent `command.deliveries.record_direct` desktop reconciliation (zero duplicate bookings when the PC turns back on);
+- 100×150mm A6 PDF bordereau generation for thermal or mobile printing;
+- direct Meta Cloud API messaging or 1-tap `wa.me` handoff;
+- hardware-backed Ed25519/X25519/AES-256-GCM encryption (Android Keystore) and Biometric lock.
+
+Destructive administration, license transfer, recovery keys, backup restoration, shop deletion, and advanced diagnostics remain desktop-only unless separately certified.
 
 ## 8. Storefront standard
 
-SahelFlow operates one shared multi-tenant storefront platform with isolated tenant data and immutable releases. This section is the contract; what is built, and what is only designed, is stated in `../system/ARCHITECTURE.md` section 12 and `../system/CURRENT_STATE.md`.
+SahelFlow operates one shared multi-tenant storefront platform with isolated tenant data and immutable releases. This section is the contract; what is built and what remains pending production infrastructure is stated in `../system/ARCHITECTURE.md` section 12 and `../system/CURRENT_STATE.md`.
 
 Every entitled shop receives:
 
-- a hosted store at `shop.sahelflow.com/<slug>` (FD-074); there is no separate store domain, and a custom seller domain stays conditional on its own certification;
-- an Arabic-first store (FD-077): Arabic is the default language and the first design target, with French and English beside it;
-- product photos hosted by SahelFlow (FD-076), not linked from sites SahelFlow does not control;
-- controlled brand customization;
-- private preview;
-- validation;
-- atomic publish;
-- version history and rollback;
-- durable COD checkout while the desktop is offline;
-- bounded cloud stock allocation to prevent overselling.
-
-Launch includes three genuinely distinct templates. The template ids are the list `STOREFRONT_TEMPLATE_IDS` in `src/lib/storefront/presentation-types.ts` (`ARCHITECTURE.md` section 2.5 lists the copies); the Studio names the roles of the original three: `atlas` minimal conversion, `sahara` visual editorial, `oasis` bold COD landing. Prime, Souk and Reel (FD-078) are in that list too.
+- a hosted store at `shop.sahelflow.com/<slug>` (FD-074); custom seller domains stay conditional on their own certification;
+- an Arabic-first store (FD-077): Arabic is the default language and primary design target, with French and English beside it;
+- product photos hosted by SahelFlow (FD-076), not linked from uncontrolled third-party hosts;
+- **6 flagship Couture styles** curated in Full-Canvas Store Studio (FD-093): `Noir` (obsidian velvet & champagne gold luxury maison), `Bloom` (velvet burgundy & porcelain rose botanical couture), `Lumen` (titanium pearl & cobalt hardware showcase), `Atelier` (warm alabaster & terracotta editorial lookbook), `Pulse` (carbon & ruby COD velocity drop), and `Souk` (midnight slate & emerald modern flagship boutique). Legacy IDs remain in `STOREFRONT_TEMPLATE_IDS` (`src/lib/storefront/presentation-types.ts`) for backward compatibility;
+- exact-parity Cloudflare Edge Worker live preview (`POST /api/storefront/preview`) with 60fps `sf-studio:live-patch` editing, quantity offer ladders, fake-order honeypot/timing gates, 69-wilaya Algerian checkout, and Meta/TikTok/Snapchat ad tracking;
+- validation, atomic publish, version history, rollback, durable COD checkout while the desktop is offline, and bounded cloud stock allocation to prevent overselling.
 
 The north-star outcome is **profitable confirmed and delivered COD orders per 1,000 qualified visitors**. Public `best-in-market` claims require comparative evidence, real seller results, production performance data, and independent review.
 
@@ -170,14 +170,14 @@ Normal retention is 7 daily, 4 weekly, 6 monthly, and up to 3 pinned points per 
 
 ## 11. AI policy
 
-SahelFlow uses the seller's own Google AI Studio Gemini API key. The launch default is the currently certified stable model `gemini-3.5-flash`, subject to versioned provider-policy updates.
+SahelFlow uses seller-owned (BYOK) AI credentials across **Google AI Studio (Gemini)** and **Groq** (text + vision fallback), plus deterministic offline Darija order extraction (FD-091).
 
-- SahelFlow does not fund normal seller inference or pool seller requests through a SahelFlow Gemini key.
+- SahelFlow does not fund normal seller inference or pool seller requests through a SahelFlow API key.
 - Core product operation never depends on AI availability.
+- **Language & tone policy (FD-090):** The AI Agent understands Algerian Darija (text and voice-note transcription) and French/Arabic mixed messages, while responding to sellers in clean, professional Arabic (or the active interface locale).
 - The default free-tier mode is privacy-safe and must not silently transmit raw customer PII, confidential records, credentials, financial details, or complete WhatsApp histories.
 - Local deterministic extraction, tokenization, redaction, structured validation, and manual fallback are required.
-- A professional Arabic/French/English wizard guides key creation, restrictions, secure storage, safe testing, privacy acknowledgement, quota/error diagnosis, rotation, and disconnection.
-- AI suggestions are drafts or explicitly approved actions, never unreviewed owner-authority mutations.
+- AI suggestions and Vocal-to-Order extractions are drafts or explicitly approved actions, never unreviewed owner-authority mutations.
 
 ## 12. Synchronization and external events
 
@@ -248,8 +248,8 @@ SahelFlow 1.0 cannot become Stable until all launch-required systems satisfy the
 
 Unless separately amended and certified, the first release excludes:
 
-- native Android application;
-- macOS and native Linux releases;
+- native iOS application (Android native companion APK is included per FD-094);
+- macOS and native Linux desktop releases;
 - ARM64 and Wine equivalence claims;
 - multiple authoritative Windows databases;
 - cloud multi-master business database;
@@ -280,15 +280,15 @@ capability detail and journey/state requirements are owned by
 | Catalog and inventory | Products, variants, stock reservations/movements, adjustments, history, low-stock work and safe import/export |
 | Customers and risk | Search, history, duplicate handling, blacklist/risk factors, protected PII and audit |
 | Orders | Manual, WhatsApp, storefront, commerce and import intake; confirmation, explicit state machines, stock effects, idempotency and history |
-| WhatsApp | Connection, inbox/history, extraction review, sending, delivery states, reconnect/recovery and bounded resource use |
-| Notifications and attention | Durable per-actor Notification Center, exact-once event routing, unread/read/archive lifecycle, privacy-safe native alerts, quiet hours, deep links and degraded recovery |
-| AI | Seller-owned Gemini key, privacy-safe policy, typed results, explicit approvals, health/error states and deterministic/manual fallbacks |
-| Delivery and returns | Certified shipment lifecycle, tracking, cancellation, delivery failure, physical return, exchange/refund compensation and audit |
-| COD and accounting | Collected/remitted state, carrier receivables, fees, discrepancies, expenses, corrections, realized economics and export |
-| Analytics | Operational, financial, confirmation, delivery, return and team metrics with bounded indexed aggregation |
-| Automations | Conditions, multi-step actions, dry run, durable outbox, retries, permissions, approvals, receipts and audit |
-| Storefronts | Shared hosted platform, three templates, preview/publish/rollback, delegated allocation and durable COD receipt |
-| PWA/browser companion | Permission-filtered projections, signed commands, queues and honest offline/stale/pending/conflict states |
+| WhatsApp | Dual-mode connection (Meta Cloud API BYOK + Baileys with Anti-Ban Guard), inbox/history, Darija text & voice extraction review, sending, delivery states, reconnect/recovery and bounded resource use |
+| Notifications and attention | Durable per-actor Notification Center, exact-once event routing, unread/read/archive/delete lifecycle, Windows system-tray residency and native desktop push alerts, quiet hours, deep links and degraded recovery |
+| AI | Seller-owned Gemini and Groq BYOK keys, Darija Vocal-to-Order extraction, professional Arabic responses, privacy-safe policy, typed results, explicit approvals, health/error states and deterministic/manual fallbacks |
+| Delivery and returns | 36+ Algerian courier presets, 69-wilaya mapping, Smart Carrier Comparator, live Stop-Desk sync, 100×150mm A6 Code128B batch bordereaux, tracking, cancellation, delivery failure, physical return, exchange/refund compensation and audit |
+| COD and accounting | Collected/remitted state, carrier receivables, fees, discrepancies, expenses, True CPDO & Net Profit After Ad Spend (ROAS), corrections, realized economics and export |
+| Analytics | Operational, financial, confirmation, delivery, return, ad attribution (Meta/TikTok/Snapchat CAPI) and team metrics with bounded indexed aggregation |
+| Automations | 1-click COD playbooks, conditions, multi-step actions, dry run, durable outbox, retries, permissions, approvals, receipts and audit |
+| Storefronts | Shared hosted platform, 6 flagship Couture styles (`Noir`, `Bloom`, `Lumen`, `Atelier`, `Pulse`, `Souk`), Full-Canvas live-patch Studio, quantity offers, fake-order gate, preview/publish/rollback, delegated allocation and durable COD receipt |
+| Native Android companion | Standalone Expo/RN APK (`mobile/`), hardware-backed E2EE + Biometrics, permission-filtered projections, signed commands, QR/barcode scanner, and Autonomous PC-Off Revenue Engine with zero-duplicate desktop reconciliation |
 | Backup/recovery | Local encrypted bundles, zero-knowledge cloud history, verification, clean-install restore, migration rollback and service-exit portability |
 | Diagnostics and Founder operations | Privacy-safe health/support evidence plus licensing, payment, transfer, incident, usage and release administration |
 | Updates and migrations | Exact-source signed channels, verified pre-migration backup, compatibility refusal, rollback/forward-fix and recovery |

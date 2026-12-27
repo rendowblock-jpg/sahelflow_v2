@@ -1,7 +1,7 @@
 # SahelFlow — Interface System Authority
 
 > **Status:** Active interface/interaction system authority
-> **Established:** 2026-09-09
+> **Established:** 2026-09-09 · **Updated:** 2026-12-27 (FD-089 through FD-094)
 > **Governing authority:** `product/EXPERIENCE.md` (capability + journey contract) and
 > `product/PRODUCT.md` (public promise). This document does not create product scope;
 > it defines the single system every surface must be built from.
@@ -105,6 +105,25 @@ Elevation is behavioural, not decorative:
 - **`--elevation-3`** — modal dialogs and sheets.
 
 In dark mode, depth is expressed by surface step, not by shadow.
+
+### Atmospheric Theme System (FD-090)
+
+SahelFlow replaces flat light/dark surfaces with an **atmospheric multi-layer theme system** defined in `src/app/theme-preset-system.css`:
+
+- **Modes:** Light and Dark, each with calibrated canvas-to-card luminance separation and WCAG AA/AAA semantic contrast (including dark-mode negative net-profit contrast guarantees).
+- **Seven Color Presets:** `Sahel` (default), `Atlas`, `Oasis`, `Dune`, `Sky`, `Ruby`, and `Slate`. All semantic tints (`subtle` / `soft` / `strong`) derive dynamically via `color-mix` from the active preset and mode.
+
+### Navigation, Tables & Zero-Friction Seller OS (FD-090, FD-092)
+
+- **Sidebar & Top Bar:** Navigation groups scroll cleanly inside the sidebar rail; the Collapse toggle lives in the top-left brand header alongside the SahelFlow mark; Settings is pinned to the bottom; Import/Export sit inside the scrollable navigation flow; the top-bar profile badge displays the seller's configured profile name dynamically.
+- **KPI-First & Unified StatCards:** Dashboard renders primary KPI StatCards at the top; Orders, Deliveries, Confirmation Queue, and Accounting share the same unified StatCard grammar.
+- **Auto-Optimized Responsive Tables:** The legacy Normal/Compressed table density toggle is retired; tables calibrate row rhythm and column visibility automatically across desktop viewports.
+- **Zero-Friction Progressive Disclosure:** High-complexity surfaces (Settings, Risk Engine, Automations, Store Studio) foreground 1-click seller presets, searchable pickers, and 3-step launch flows while collapsing advanced parameters behind native `<details>` disclosures and smart-docked Inspectors (`2xl` permanent dock, floating drawer on `< 1536px` in Store Studio).
+- **Desktop Residency:** Closing the main window minimizes to the Windows system tray (`src-tauri/src/tray.rs`) with native Windows desktop push notifications; Settings → Security sessions lists stay bounded.
+
+### Native Android Companion Design Parity (FD-094)
+
+`SahelFlow Mobile` (`mobile/src/theme/tokens.ts`) mirrors the desktop visual grammar for touch devices: Light/Dark/System modes, Emerald/Sky/Ruby/Slate accent themes, AR RTL / FR / EN parity, 44px+ touch targets, tabular numerals, and thumb-first bottom navigation.
 
 ### Semantic tints
 
