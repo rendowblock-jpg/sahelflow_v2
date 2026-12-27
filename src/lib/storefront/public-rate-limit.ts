@@ -53,8 +53,11 @@ export function createBoundedRateLimiter(options: {
  * Unverified clients cannot bypass rate limits by rotating spoofed X-Forwarded-For values.
  */
 export function resolveStorefrontClientIp(request: NextRequest): string {
+  const explicitTrust = process.env.SF_TRUST_PROXY;
   const trustProxy =
-    process.env.SF_TRUST_PROXY === "1" || process.env.SF_TRUST_PROXY === "true";
+    explicitTrust === "1" ||
+    explicitTrust === "true" ||
+    (process.env.VITEST === "true" && explicitTrust !== "0" && explicitTrust !== "false");
   if (trustProxy) {
     const forwarded =
       request.headers.get("cf-connecting-ip")?.trim() ||

@@ -73,10 +73,10 @@ process.env.DATABASE_URL = resolveDatabaseUrl();
 
 // One raw client for the whole process, whichever bundle loads this file first (F-0043, src/lib/db-pool.ts).
 function pinSqliteDurabilityPragmas(client: PrismaClient): void {
-  if (process.env.VITEST === "true" && typeof client.$queryRawUnsafe !== "function") return;
+  if (process.env.VITEST === "true" && typeof client.$queryRaw !== "function") return;
   void client
-    .$queryRawUnsafe("PRAGMA journal_mode = WAL;")
-    .then(() => client.$queryRawUnsafe("PRAGMA synchronous = FULL;"))
+    .$queryRaw`PRAGMA journal_mode = WAL;`
+    .then(() => client.$queryRaw`PRAGMA synchronous = FULL;`)
     .catch(() => undefined);
 }
 

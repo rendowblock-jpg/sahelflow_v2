@@ -8,7 +8,7 @@ import { dataRoot } from "@/lib/storage/data-root";
 export const dynamic = "force-dynamic";
 
 const SAFE_SEGMENT = /^[A-Za-z0-9._-]{1,120}$/;
-const SAFE_FILENAME = /^[A-Za-z0-9._-]{1,160}.(webp|png|jpe?g|gif|avif)$/i;
+const SAFE_FILENAME = /^[A-Za-z0-9._-]{1,160}\.(webp|png|jpe?g|gif|avif)$/i;
 
 const MIME_BY_EXT: Record<string, string> = {
   webp: "image/webp",
@@ -57,7 +57,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
         headers: {
           "Content-Type": contentType,
           "X-Content-Type-Options": "nosniff",
-          "Cache-Control": "public, max-age=31536000, immutable",
+          "Cache-Control": "private, max-age=3600",
         },
       });
     } catch {

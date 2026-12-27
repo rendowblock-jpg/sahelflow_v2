@@ -402,7 +402,9 @@ fn write_json_atomic(path: &Path, value: &impl Serialize) -> Result<(), String> 
         let is_link = meta.file_type().is_symlink();
         if is_link {
             let _ = fs::remove_file(&temporary);
-            return Err("native license acknowledgement path is a link or reparse point".to_owned());
+            return Err(
+                "native license acknowledgement path is a link or reparse point".to_owned(),
+            );
         }
     }
     crate::runtime_protocol::atomic_replace_file(&temporary, path).map_err(|error| {

@@ -153,7 +153,7 @@ function v2Headers(credentials: DeliveryCredentials): Record<string, string> {
 
 /** Resolve a wilaya name (FR/AR/code) to its 1–58 code from reference data. */
 function zrV2CachePrefix(credentials: DeliveryCredentials): string {
-  const tenant = zrV2CachePrefix(credentials);
+  const tenant = credentials.tenant?.trim() ?? "";
   const tokenHash = createHash("sha256")
     .update(credentials.apiToken ?? "", "utf8")
     .digest("hex")
@@ -476,6 +476,7 @@ export async function zrV2CreateShipment(
       return { success: false, trackingId: "", cost: 0, error: "Identifiants ZR Express manquants." };
     }
     const tenant = zrV2CachePrefix(credentials);
+    let parcelPostAttempted = false;
 
     try {
       const wilayaCode = resolveWilayaCode(request.customer.wilaya);
@@ -556,6 +557,7 @@ export async function zrV2CreateShipment(
         ...(request.isExchange ? { isExchange: true } : {}),
       };
 
+      parcelPostAttempted = true;
       const createResponse = await zrV2Fetch(credentials, "/parcels", {
         method: "POST",
         body: JSON.stringify(parcelPayload),
@@ -615,11 +617,19 @@ export async function zrV2CreateShipment(
       };
     } catch (error) {
       if (error instanceof SahelFlowError) throw error;
-      throw new SahelFlowError(
-        error instanceof Error ? error.message : "Erreur de connexion ZR Express",
-        "ZR_V2_OUTCOME_AMBIGUOUS",
-        502,
-      );
+      if (parcelPostAttempted) {
+        throw new SahelFlowError(
+          error instanceof Error ? error.message : "Erreur de connexion ZR Express",
+          "ZR_V2_OUTCOME_AMBIGUOUS",
+          502,
+        );
+      }
+      return {
+        success: false,
+        trackingId: "",
+        cost: 0,
+        error: error instanceof Error ? error.message : "Erreur de connexion ZR Express",
+      };
     }
 }
 

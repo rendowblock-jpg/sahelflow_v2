@@ -250,7 +250,6 @@ async function fetchPreview(
       outboundFetch(url, {
         ...init,
         allowHttp: true,
-        timeoutMs: PREVIEW_TIMEOUT_MS,
       }));
 
   for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {

@@ -42,9 +42,9 @@ export function CodRoasCard({
 }) {
   const router = useRouter();
   const { locale: activeLocale } = useI18n();
-  const effectiveLocale = activeLocale ?? initialLocale;
-  const isAr = effectiveLocale === "ar";
-  const isFr = effectiveLocale === "fr";
+  const locale = activeLocale ?? initialLocale;
+  const isAr = locale === "ar";
+  const isFr = locale === "fr";
   const ui = (ar: string, fr: string, en: string) => (isAr ? ar : isFr ? fr : en);
 
   const [summary, setSummary] = useState<RoasSummary | null>(null);

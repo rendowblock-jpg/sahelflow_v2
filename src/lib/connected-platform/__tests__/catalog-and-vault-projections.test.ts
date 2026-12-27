@@ -10,6 +10,15 @@ const h = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({
+  shopContext: {
+    workspaceId: "1".repeat(32),
+    installationId: "2".repeat(32),
+    shopId: "shop-test-a",
+    shopIncarnationId: "3".repeat(32),
+    registryRevision: 1,
+    databaseFileId: "shop-a.db",
+    migrationSetSha256: "4".repeat(64),
+  },
   db: {
     product: {
       count: h.productCount,
@@ -182,7 +191,7 @@ describe("catalog and owner-scoped autonomous_vault projections", () => {
   it("seals encrypted autonomous_vault for owner devices only", async () => {
     const desktop = generateConnectedX25519KeyPair();
     const phone = generateConnectedX25519KeyPair();
-    let sent: ConnectedEnvelope | null = null;
+    const captured: { envelope: ConnectedEnvelope | null } = { envelope: null };
     const client = {
       listDevices: async () => ({
         devices: [
@@ -195,7 +204,7 @@ describe("catalog and owner-scoped autonomous_vault projections", () => {
         ],
       }),
       putProjection: async (envelope: ConnectedEnvelope) => {
-        sent = envelope;
+        captured.envelope = envelope;
         return { status: "stored", sequence: envelope.sequence };
       },
     };
@@ -209,14 +218,14 @@ describe("catalog and owner-scoped autonomous_vault projections", () => {
     });
 
     expect(result).toEqual({ sequence: 1, skipped: false });
-    expect(sent?.messageType).toBe("projection.autonomous_vault");
+    expect(captured.envelope?.messageType).toBe("projection.autonomous_vault");
     // Ciphertext must never expose courier credentials in plaintext on the relay.
-    expect(JSON.stringify(sent)).not.toContain("yal-secret");
+    expect(JSON.stringify(captured.envelope)).not.toContain("yal-secret");
 
     const opened = openConnectedEnvelope<{
       couriers: Array<{ provider: string; credentials: Record<string, string> }>;
     }>(
-      sent,
+      captured.envelope,
       desktop.signingPublicKey,
       phone.encryptionPrivateKeyPkcs8,
       new Date("2026-12-27T12:05:00.000Z"),

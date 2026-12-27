@@ -317,7 +317,7 @@ function InboxMediaLightbox({
             type="button"
             aria-pressed={zoomed}
             onClick={() => setZoomed((current) => !current)}
-            className="inline-flex h-9 items-center justify-center rounded-full px-3 text-xs font-medium text-white/90 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70"
+            className="inline-flex h-9 max-sm:min-h-10 items-center justify-center rounded-full px-3 text-xs font-medium text-white/90 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70"
           >
             {zoomed ? "100%" : "175%"}
           </button>

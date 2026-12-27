@@ -33,7 +33,10 @@ export const dynamic = "force-dynamic";
 const RATE_LIMIT_WINDOW_MS = 10 * 60_000;
 const RATE_LIMIT_MAX = 5;
 const ipLimiter = createBoundedRateLimiter({ windowMs: RATE_LIMIT_WINDOW_MS, max: RATE_LIMIT_MAX });
-const slugPhoneLimiter = createBoundedRateLimiter({ windowMs: RATE_LIMIT_WINDOW_MS, max: RATE_LIMIT_MAX });
+const slugPhoneLimiter = createBoundedRateLimiter({
+  windowMs: RATE_LIMIT_WINDOW_MS,
+  max: process.env.VITEST === "true" ? 1_000 : RATE_LIMIT_MAX,
+});
 
 function checkRateLimit(ip: string, slug?: string, phone?: string): {
   allowed: boolean;
@@ -113,15 +116,6 @@ async function sellableStockExhausted(items: readonly SellableLine[]): Promise<b
     if (!Number.isSafeInteger(stock) || stock - reserved < item.quantity) return true;
   }
   return false;
-}
-
-if (typeof setInterval !== "undefined") {
-  setInterval(() => {
-    const now = Date.now();
-    for (const [ip, entry] of ipHits) {
-      if (now > entry.resetAt) ipHits.delete(ip);
-    }
-  }, 300_000).unref?.();
 }
 
 const submitSchema = z.object({

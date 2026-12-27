@@ -8,7 +8,6 @@ import { otpSendSchema, sendStorefrontOtp } from "@/lib/storefront/otp-service";
 export const dynamic = "force-dynamic";
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60_000;
-const RATE_LIMIT_MAX = 10;
 const ipLimiter = createBoundedRateLimiter({ windowMs: RATE_LIMIT_WINDOW_MS, max: 10 });
 
 function checkRateLimit(ip: string): boolean {

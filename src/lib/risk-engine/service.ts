@@ -264,13 +264,11 @@ function applySahelShieldDelta(
   if (!signal || !signal.enabled || signal.riskDelta === 0) return assessment;
   const score = Math.max(0, Math.min(100, assessment.score + signal.riskDelta));
   const level =
-    score >= config.thresholds.critical
-      ? "critical"
-      : score >= config.thresholds.high
-        ? "high"
-        : score >= config.thresholds.medium
-          ? "medium"
-          : "low";
+    score >= config.thresholds.high
+      ? "high"
+      : score >= config.thresholds.medium
+        ? "medium"
+        : "low";
   return {
     ...assessment,
     score,

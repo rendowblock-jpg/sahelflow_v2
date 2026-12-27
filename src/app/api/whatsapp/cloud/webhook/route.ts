@@ -1,11 +1,17 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandler } from "@/lib/api/with-error-handler";
 import { db, shopContext } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import {
   loadWhatsAppCloudCredentials,
   verifyCloudWebhookSignature,
 } from "@/lib/whatsapp/cloud-api-client";
+import {
+  persistWhatsAppInbound,
+  type WhatsAppInboundEnvelope,
+} from "@/lib/whatsapp/inbound-ingress";
+import { processWhatsAppInbound } from "@/lib/whatsapp/inbound-processor";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +60,15 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     entry?: Array<{
       changes?: Array<{
         value?: {
-          messages?: Array<{ id?: string; from?: string; type?: string; text?: { body?: string } }>;
+          metadata?: { phone_number_id?: string };
+          contacts?: Array<{ wa_id?: string; profile?: { name?: string } }>;
+          messages?: Array<{
+            id?: string;
+            from?: string;
+            timestamp?: string;
+            type?: string;
+            text?: { body?: string };
+          }>;
           statuses?: Array<{ id?: string; status?: string }>;
         };
       }>;
@@ -67,12 +81,73 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
   }
 
   let messagesSeen = 0;
+  let messagesPersisted = 0;
   let statusesSeen = 0;
+  const nowIso = new Date().toISOString();
+
   for (const entry of parsed.entry ?? []) {
     for (const change of entry.changes ?? []) {
-      messagesSeen += change.value?.messages?.length ?? 0;
-      statusesSeen += change.value?.statuses?.length ?? 0;
+      const value = change.value;
+      if (!value) continue;
+      const accountId = value.metadata?.phone_number_id?.trim() || creds.phoneNumberId;
+      const contactNames = new Map<string, string>();
+      for (const c of value.contacts ?? []) {
+        if (c.wa_id && c.profile?.name) contactNames.set(c.wa_id, c.profile.name);
+      }
+
+      for (const msg of value.messages ?? []) {
+        messagesSeen += 1;
+        const msgId = msg.id?.trim();
+        const fromDigits = (msg.from ?? "").replace(/\D/g, "");
+        const textBody = msg.text?.body?.trim();
+        if (!msgId || !fromDigits || !textBody) continue;
+
+        const tsSeconds = Number.parseInt(msg.timestamp ?? "", 10);
+        const messageTimestamp =
+          Number.isFinite(tsSeconds) && tsSeconds > 0
+            ? tsSeconds
+            : Math.floor(Date.now() / 1000);
+        const spoolId = createHash("sha256")
+          .update(`whatsapp-cloud:${accountId}:${msgId}`, "utf8")
+          .digest("hex");
+
+        const envelope: WhatsAppInboundEnvelope = {
+          spoolId,
+          accountId,
+          receivedAt: nowIso,
+          message: {
+            key: {
+              remoteJid: `${fromDigits}@s.whatsapp.net`,
+              fromMe: false,
+              id: msgId,
+            },
+            message: { conversation: textBody },
+            messageTimestamp,
+            ...(contactNames.get(fromDigits) ? { pushName: contactNames.get(fromDigits) } : {}),
+          },
+        };
+
+        const ctx = {
+          prisma: db,
+          shop: shopContext,
+          whatsAppProviderAccountId: accountId,
+        };
+        try {
+          const persisted = await persistWhatsAppInbound(ctx, envelope);
+          await processWhatsAppInbound(ctx, persisted.ingressEventId);
+          messagesPersisted += 1;
+        } catch (err) {
+          logger.warn("api.POST /api/whatsapp/cloud/webhook.persist_failed", {
+            messageId: msgId,
+            reason: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+      statusesSeen += value.statuses?.length ?? 0;
     }
   }
-  return NextResponse.json({ ok: true, received: { messagesSeen, statusesSeen } });
+  return NextResponse.json({
+    ok: true,
+    received: { messagesSeen, messagesPersisted, statusesSeen },
+  });
 }, "POST /api/whatsapp/cloud/webhook");

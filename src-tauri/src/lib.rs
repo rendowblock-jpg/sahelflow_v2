@@ -21,6 +21,7 @@ pub mod native_splash;
 mod packaged_auth;
 mod packaged_runtime;
 mod process_authority;
+mod runtime_integrity;
 mod runtime_protocol;
 mod runtime_supervisor;
 mod second_launch;
@@ -1042,7 +1043,9 @@ fn stage_verified_update_bytes(
     if let Err(error) = file.write_all(bytes).and_then(|_| file.sync_all()) {
         drop(file);
         let _ = std::fs::remove_file(&staged_path);
-        return Err(format!("could not stage downloaded update on disk: {error}"));
+        return Err(format!(
+            "could not stage downloaded update on disk: {error}"
+        ));
     }
     Ok((staged_path, expected_sha256))
 }
@@ -1815,6 +1818,10 @@ fn prepare_runtime(app: &tauri::AppHandle) -> Result<PreparedRuntime, Box<dyn st
         &packaged_standalone,
         env!("CARGO_PKG_VERSION"),
     )
+    .and_then(|server| {
+        runtime_integrity::verify_critical_standalone_files(&packaged_standalone)?;
+        Ok(server)
+    })
     .map_err(|error| {
         IoError::new(
             ErrorKind::InvalidData,
@@ -2820,10 +2827,8 @@ mod audit_hardening_tests {
         ));
         let _ = std::fs::remove_dir_all(&dir);
         let payload = b"signed-installer-payload-v1";
-        let (staged, digest) =
-            stage_verified_update_bytes(&dir, payload).expect("stage update");
-        let verified =
-            read_and_verify_staged_update(&staged, &digest).expect("verify unmodified");
+        let (staged, digest) = stage_verified_update_bytes(&dir, payload).expect("stage update");
+        let verified = read_and_verify_staged_update(&staged, &digest).expect("verify unmodified");
         assert_eq!(verified, payload);
 
         std::fs::write(&staged, b"tampered-installer-payload!").expect("tamper file");

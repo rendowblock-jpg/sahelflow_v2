@@ -289,7 +289,7 @@ export function renderStudioPreviewHtml(input: StudioPreviewRequest): {
           altText: img.altText,
         };
       })
-      .filter((img): img is { url: string; altText?: string | null } => img !== null);
+      .filter((img): img is { url: string; altText: string | null | undefined } => img !== null);
     if (safeLandingImages.length > 0) {
       const stackMarkup = `<section class="sf-lp-stack" style="gap:${gap}px" data-sf-section="media">${safeLandingImages
         .map(

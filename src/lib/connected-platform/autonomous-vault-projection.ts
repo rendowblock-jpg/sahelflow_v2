@@ -87,7 +87,8 @@ export async function publishRemoteAutonomousVaultProjection(
   for (const provider of PROVIDERS) {
     const rawCreds = await loadDeliveryCredentials(serviceContext, provider);
     const entries = Object.entries(rawCreds).filter(
-      ([, val]) => typeof val === "string" && val.trim().length > 0,
+      (entry): entry is [string, string] =>
+        typeof entry[1] === "string" && entry[1].trim().length > 0,
     );
     if (entries.length > 0) {
       couriers.push({

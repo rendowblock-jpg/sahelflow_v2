@@ -54,7 +54,7 @@ describe("Audit Package D integration regressions", () => {
           consumerKey: "ck_test",
           consumerSecret: "cs_test",
         },
-        {},
+        { watermark: "2026-01-01T00:00:00.000Z" },
       ),
     ).rejects.toThrow(/https/i);
   });

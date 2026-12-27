@@ -11,37 +11,39 @@ describe("protected-pii cache poisoning regression (P0-4)", () => {
       .digest("hex");
 
     try {
-      const store = new Map<string, { key: string; value: string }>();
+      type AuthorityRow = {
+        purpose: string;
+        keyId: string;
+        keyVersion: number;
+        wrappedKey: string;
+        wrapAlgorithm: string;
+        wrapKeyVersion: number;
+        createdAt: Date;
+        updatedAt: Date;
+      };
+      const store = new Map<string, AuthorityRow>();
       const fakeDb = {
-        setting: {
-          findUnique: vi.fn(async ({ where }: { where: { key: string } }) => {
-            return store.get(where.key) ?? null;
+        protectedKeyAuthority: {
+          findUnique: vi.fn(async ({ where }: { where: { purpose: string } }) => {
+            return store.get(where.purpose) ?? null;
           }),
-          upsert: vi.fn(
-            async ({
-              where,
-              create,
-              update,
-            }: {
-              where: { key: string };
-              create: { key: string; value: string };
-              update: { value: string };
-            }) => {
-              const existing = store.get(where.key);
-              const next = existing
-                ? { key: where.key, value: update.value }
-                : create;
-              store.set(where.key, next);
-              return next;
-            },
-          ),
+          create: vi.fn(async ({ data }: { data: Omit<AuthorityRow, "createdAt" | "updatedAt"> }) => {
+            const now = new Date();
+            const row: AuthorityRow = { ...data, createdAt: now, updatedAt: now };
+            store.set(data.purpose, row);
+            return row;
+          }),
         },
       } as unknown as Parameters<typeof createProtectedPiiCodec>[0];
 
       const ctx: ShopContext = {
-        workspaceId: "ws-cache-poison-test",
+        workspaceId: "1".repeat(32),
+        installationId: "2".repeat(32),
         shopId: "shop-cache-poison-test",
-        shopIncarnationId: "inc-cache-poison-test",
+        shopIncarnationId: "3".repeat(32),
+        registryRevision: 1,
+        databaseFileId: "shop-cache-poison-test.db",
+        migrationSetSha256: "4".repeat(64),
       };
 
       const codec = createProtectedPiiCodec(fakeDb, ctx);
@@ -55,9 +57,9 @@ describe("protected-pii cache poisoning regression (P0-4)", () => {
         { name: "Amine", phone: "0551234567" },
         "cust-1",
       );
-      const writtenPhoneHash = encrypted.phoneHash as string;
+      const writtenPhoneHash = encrypted.phone as string;
       expect(typeof writtenPhoneHash).toBe("string");
-      expect(writtenPhoneHash.length).toBeGreaterThan(16);
+      expect(writtenPhoneHash.length).toBe(64);
 
       // Second order lookup in the SAME process MUST see the promoted shop blind-index hash
       const beforeSecondOrder = await codec.customerPhoneIndexes("0551234567");

@@ -21,7 +21,6 @@ export const dynamic = "force-dynamic";
  */
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60_000;
-const RATE_LIMIT_MAX = 5;
 const ipLimiter = createBoundedRateLimiter({ windowMs: RATE_LIMIT_WINDOW_MS, max: 5 });
 
 function checkRateLimit(ip: string): boolean {

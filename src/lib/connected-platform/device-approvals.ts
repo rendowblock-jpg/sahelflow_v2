@@ -82,21 +82,44 @@ export function deviceApprovalsPath(): string {
 }
 
 const APPROVAL_MAC_DOMAIN = "sahelflow.connected.device-approvals.mac.v1\0";
+const HEX_32 = /^[0-9a-f]{32}$/i;
+
+function normalize32HexIdentity(value: string, label: string): string {
+  const trimmed = value.trim();
+  if (HEX_32.test(trimmed)) return trimmed.toLowerCase();
+  return createHash("sha256")
+    .update(`sahelflow.connected.device-approvals.id.v1\0${label}\0`, "utf8")
+    .update(trimmed, "utf8")
+    .digest("hex")
+    .slice(0, 32);
+}
+
+function isPackagedOrProductionRuntime(): boolean {
+  if (process.env.SF_INSTALLATION_ROOT_SOURCE === "native-stdin-v1") return true;
+  if (HEX_32.test(process.env.SF_RUNTIME_INSTANCE_ID ?? "")) return true;
+  const isVitest =
+    process.env.VITEST === "true" ||
+    Boolean(process.env.VITEST_WORKER_ID || process.env.VITEST_POOL_ID);
+  return process.env.NODE_ENV === "production" && !isVitest;
+}
 
 function resolveApprovalAuthKey(workspaceId: string): Buffer {
-  const installationId = process.env.SF_INSTALLATION_ID?.trim() || "local-installation";
+  const rawInstallationId = process.env.SF_INSTALLATION_ID?.trim() || "local-installation";
   let root: Buffer;
   try {
     root = getMasterKey();
-  } catch {
+  } catch (error) {
+    if (isPackagedOrProductionRuntime()) {
+      throw error;
+    }
     root = createHash("sha256")
       .update("sahelflow.device-approvals.fallback.v1\0")
       .update(process.env.SF_TEST_ROOT ?? dataRoot(), "utf8")
       .digest();
   }
   return deriveInstallationKey(root, {
-    workspaceId,
-    installationId,
+    workspaceId: normalize32HexIdentity(workspaceId, "workspace"),
+    installationId: normalize32HexIdentity(rawInstallationId, "installation"),
     purpose: "connected-installation-authority",
     version: 1,
   }).key;

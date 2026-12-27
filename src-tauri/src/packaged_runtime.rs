@@ -1,6 +1,4 @@
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
 use std::fs::{self, Metadata};
 use std::io::{Error as IoError, ErrorKind};
 use std::path::{Path, PathBuf};
@@ -15,8 +13,6 @@ struct StandaloneManifest {
     app_version: String,
     tree_sha256: String,
     file_count: u64,
-    #[serde(default)]
-    critical_files: BTreeMap<String, String>,
 }
 
 /// Resolve the standalone runtime installed by the signed MSI.
@@ -31,8 +27,7 @@ pub fn resolve_installed_standalone(
     expected_app_version: &str,
 ) -> Result<PathBuf, IoError> {
     ensure_directory(installed_root, "installed standalone runtime")?;
-    let manifest = load_manifest(installed_root, expected_app_version)?;
-    verify_critical_files(installed_root, &manifest.critical_files)?;
+    load_manifest(installed_root, expected_app_version)?;
     server_path(installed_root)
 }
 
@@ -68,46 +63,6 @@ fn load_manifest(root: &Path, expected_app_version: &str) -> Result<StandaloneMa
         ));
     }
     Ok(manifest)
-}
-
-fn verify_critical_files(
-    root: &Path,
-    critical_files: &BTreeMap<String, String>,
-) -> Result<(), IoError> {
-    for (relative_path, expected_digest) in critical_files {
-        if relative_path.is_empty()
-            || relative_path.starts_with('/')
-            || relative_path.contains("\\")
-            || relative_path.split('/').any(|segment| segment.is_empty() || segment == "." || segment == "..")
-        {
-            return Err(IoError::new(
-                ErrorKind::InvalidData,
-                format!("standalone manifest critical file path is invalid: {relative_path}"),
-            ));
-        }
-        if !is_sha256(expected_digest) {
-            return Err(IoError::new(
-                ErrorKind::InvalidData,
-                format!("standalone manifest critical file digest is invalid: {relative_path}"),
-            ));
-        }
-        let target = root.join(relative_path);
-        ensure_file(&target, "critical standalone runtime file")?;
-        let bytes = fs::read(&target)?;
-        let digest = Sha256::digest(&bytes);
-        let mut observed = String::with_capacity(64);
-        for byte in digest {
-            use std::fmt::Write as _;
-            let _ = write!(&mut observed, "{byte:02x}");
-        }
-        if !observed.eq_ignore_ascii_case(expected_digest) {
-            return Err(IoError::new(
-                ErrorKind::InvalidData,
-                format!("standalone runtime integrity mismatch for {relative_path}"),
-            ));
-        }
-    }
-    Ok(())
 }
 
 fn server_path(root: &Path) -> Result<PathBuf, IoError> {
@@ -199,7 +154,6 @@ mod tests {
             app_version: VERSION.to_string(),
             tree_sha256: "a".repeat(64),
             file_count: 2,
-            critical_files: BTreeMap::new(),
         };
         let mut bytes = serde_json::to_vec_pretty(&manifest).expect("manifest");
         bytes.push(b'\n');

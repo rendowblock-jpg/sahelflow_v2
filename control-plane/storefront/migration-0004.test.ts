@@ -145,6 +145,8 @@ describe("migration 0004: existing databases accept prime, souk and reel", () =>
     const migrated = oldDatabase();
     seed(migrated);
     applyAsBatch(migrated, MIGRATION);
+    // Migration 0008 adds hot-path indexes (including on storefront_release) after 0004; apply it so migrated matches today's fresh schema.
+    applyAsBatch(migrated, readFileSync(join(ROOT, "migrations/0008_hot_path_indexes.sql"), "utf8"));
     const fresh = new Sqlite(":memory:");
     fresh.exec(SCHEMA);
     expect(objects(migrated)).toEqual(objects(fresh));

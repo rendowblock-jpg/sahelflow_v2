@@ -272,7 +272,10 @@ fn reject_trace_link(path: &Path) -> Result<(), IoError> {
             if is_link {
                 return Err(IoError::new(
                     ErrorKind::InvalidData,
-                    format!("startup trace path is a link or reparse point: {}", path.display()),
+                    format!(
+                        "startup trace path is a link or reparse point: {}",
+                        path.display()
+                    ),
                 ));
             }
             Ok(())

@@ -81,7 +81,6 @@ const bookingSchema = z.object({
   correlationId: z.string().trim().min(1).max(200).optional(),
   stopDeskId: z.string().trim().min(1).max(120).optional(),
   fromWilaya: z.string().trim().min(1).max(120).optional(),
-  deliveryFee: z.number().int().nonnegative().optional(),
   isExchange: z.boolean().optional(),
 });
 
@@ -114,7 +113,6 @@ const bookingPayloadSchema = z.object({
     weight: z.number().positive(),
     notes: z.string().optional(),
     isExchange: z.boolean().optional(),
-    deliveryFee: z.number().int().nonnegative().optional(),
     stopDeskId: z.string().trim().min(1).max(120).optional(),
     fromWilaya: z.string().trim().min(1).max(120).optional(),
   }),
@@ -406,7 +404,6 @@ export async function queueCanonicalCourierBooking(
         notes: order.notes ?? undefined,
         ...(data.stopDeskId ? { stopDeskId: data.stopDeskId } : {}),
         ...(data.fromWilaya ? { fromWilaya: data.fromWilaya } : {}),
-        ...(data.deliveryFee !== undefined ? { deliveryFee: data.deliveryFee } : {}),
         ...(data.isExchange ? { isExchange: true } : {}),
       };
       const result: CourierBookingResult = {

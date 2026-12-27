@@ -84,6 +84,8 @@ const ALLOWLIST: Readonly<Record<string, AllowEntry>> = {
   "storefront/reviews/route.ts#POST": { door: "public", why: "order-verified review (order number + phone), rate-limited, one generic failure answer" },
   "storefront/submit/route.ts#POST": { door: "public", why: "shopper checkout submission; rate-limited, unknown or draft slug is refused" },
   "telemetry/client-error/route.ts#POST": { door: "public", why: "bounded (16 KB), Zod-validated, rate-limited (30/min) client crash beacon for pre-auth/lockout/runtime screens; no business data read or written" },
+  "whatsapp/cloud/webhook/route.ts#GET": { door: "public", why: "Meta Cloud API webhook verification handshake; constant-time hub.verify_token check against stored seller verify token" },
+  "whatsapp/cloud/webhook/route.ts#POST": { door: "public", why: "Meta Cloud API inbound webhook; constant-time X-Hub-Signature-256 HMAC check against stored seller App Secret" },
   "internal/launch-appearance/route.ts#POST": { door: "runtime-token", why: "launch cookie compared in constant time with SF_RUNTIME_APP_TOKEN" },
   "internal/runtime-bootstrap/route.ts#GET": { door: "runtime-token", why: "bootstrap token compared in constant time with SF_RUNTIME_APP_TOKEN" },
   "internal/runtime-bootstrap/confirm/route.ts#GET": { door: "runtime-token", why: "launch cookie compared in constant time with SF_RUNTIME_APP_TOKEN" },

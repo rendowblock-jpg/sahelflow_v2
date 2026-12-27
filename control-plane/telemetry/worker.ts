@@ -123,7 +123,7 @@ export function scrubTelemetryText(raw: string): string {
     .replace(/Bearer\s+[A-Za-z0-9._~+/-]{12,}=*/gi, "Bearer [REDACTED]")
     .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{6,}\b/g, "[REDACTED_JWT]")
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[REDACTED_EMAIL]")
-    .replace(/(?:\+213|00213|\b0)[567]\d(?:[\s.-]?\d{2}){3,4}\b/g, "[REDACTED_PHONE]")
+    .replace(/(?:\+213|00213|\b0)[\s.-]?[567](?:[\s.-]?\d){8}\b/g, "[REDACTED_PHONE]")
     .replace(/[A-Za-z]:\\Users\\[^\\\s"':)]+/gi, "C:\\Users\\[USER]")
     .replace(/\/(?:Users|home)\/[^/\s"':)]+/g, "/[USER]");
 }

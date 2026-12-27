@@ -681,14 +681,18 @@ describe("POST /api/extraction/image: the rate limit", () => {
 });
 
 describe("POST /api/extraction/image: the stored key and the extraction", () => {
-  it("reads the stored Gemini key from the shop's own secret store and hands it to the extractor as the only option", async () => {
+  it("reads the stored Gemini and Groq keys from the shop's own secret store and hands them to the extractor", async () => {
     await call();
-    expect(h.getSecret).toHaveBeenCalledTimes(1);
+    expect(h.getSecret).toHaveBeenCalledTimes(2);
     const [context, key] = firstCall(h.getSecret) as [{ prisma: unknown; shop: unknown }, string];
     expect(context.prisma).toBe(db);
     expect(context.shop).toBe(shopContext);
     expect(key).toBe("gemini_api_key");
-    expect(firstCall(h.extract)[1]).toStrictEqual({ geminiApiKey: STORED_KEY });
+    expect(h.getSecret.mock.calls[1]?.[1]).toBe("groq_api_key");
+    expect(firstCall(h.extract)[1]).toStrictEqual({
+      geminiApiKey: STORED_KEY,
+      groqApiKey: STORED_KEY,
+    });
   });
 
   it("passes no key, not an empty one, when none is stored", async () => {
@@ -724,7 +728,10 @@ describe("POST /api/extraction/image: the stored key and the extraction", () => 
 
   it("lets nothing else in the form reach the extractor: not a provider, not a key, not a type", async () => {
     await call({ fields: { provider: "https://evil.example", geminiApiKey: "AIza-from-the-browser", mimeType: "image/gif", apiKey: "x", model: "other" } });
-    expect(firstCall(h.extract)[1]).toStrictEqual({ geminiApiKey: STORED_KEY });
+    expect(firstCall(h.extract)[1]).toStrictEqual({
+      geminiApiKey: STORED_KEY,
+      groqApiKey: STORED_KEY,
+    });
     expect(extractInput().mimeType).toBe("image/png");
     expect(JSON.stringify([...firstCall(h.extract).slice(1), extractInput().fileName])).not.toContain("evil.example");
   });

@@ -95,9 +95,9 @@ function currentManifest(root: string, appVersion: string): StandaloneManifest {
   for (const file of files) {
     if (
       file.path === "server.js" ||
-      /(?:^|/)query_engine-.*.(?:dll.node|so.node|dylib.node)$/i.test(file.path) ||
-      /(?:^|/)node(?:.exe)?$/i.test(file.path) ||
-      /(?:^|/)rotate-installation-root.(?:cjs|mjs|js)$/i.test(file.path)
+      /(?:^|\/)query_engine-.*\.(?:dll\.node|so\.node|dylib\.node)$/i.test(file.path) ||
+      /(?:^|\/)node(?:\.exe)?$/i.test(file.path) ||
+      /(?:^|\/)rotate-installation-root\.(?:cjs|mjs|js)$/i.test(file.path)
     ) {
       criticalFiles[file.path] = file.sha256;
     }
