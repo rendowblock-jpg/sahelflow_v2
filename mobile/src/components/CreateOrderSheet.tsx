@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { Sparkles, X } from "lucide-react-native";
+import { Building2, Home, Search, Sparkles, X } from "lucide-react-native";
 
 import { extractOrderFromDarijaText } from "@/autonomous/darija-ai";
 import { ActionButton } from "@/components/ui/Primitives";
@@ -27,10 +27,23 @@ export function CreateOrderSheet({
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [wilayaCode, setWilayaCode] = useState("16");
+  const [wilayaSearch, setWilayaSearch] = useState("");
   const [commune, setCommune] = useState("");
   const [productId, setProductId] = useState(products[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>("stopdesk");
+
+  const filteredWilayas = useMemo(() => {
+    const q = wilayaSearch.trim().toLowerCase();
+    if (!q) return ALGERIA_WILAYAS;
+    return ALGERIA_WILAYAS.filter(
+      (w) =>
+        w.code.includes(q) ||
+        String(Number(w.code)).includes(q) ||
+        w.fr.toLowerCase().includes(q) ||
+        w.ar.includes(q),
+    );
+  }, [wilayaSearch]);
 
   async function handleAiExtract() {
     if (!darijaInput.trim()) return;
@@ -66,6 +79,7 @@ export function CreateOrderSheet({
     setDarijaInput("");
     setCustomerName("");
     setCustomerPhone("");
+    setWilayaSearch("");
     setCommune("");
     setQuantity(1);
     onClose();
@@ -143,8 +157,34 @@ export function CreateOrderSheet({
               style={inputStyle}
             />
 
+            {/* All 69 Searchable Algerian Wilayas (Audit P2-4) */}
+            <View
+              style={[
+                styles.wilayaSearchRow,
+                {
+                  backgroundColor: palette.surface,
+                  borderColor: palette.borderStrong,
+                  flexDirection: isRtl ? "row-reverse" : "row",
+                },
+              ]}
+            >
+              <Search size={15} color={palette.textSubtle} />
+              <TextInput
+                value={wilayaSearch}
+                onChangeText={setWilayaSearch}
+                placeholder={t("create.wilayaSearch")}
+                placeholderTextColor={palette.textSubtle}
+                style={{
+                  flex: 1,
+                  color: palette.text,
+                  fontSize: 13.5,
+                  textAlign: isRtl ? "right" : "left",
+                }}
+              />
+            </View>
+
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {ALGERIA_WILAYAS.slice(0, 35).map((w) => {
+              {filteredWilayas.map((w) => {
                 const active = w.code === wilayaCode;
                 return (
                   <Pressable
@@ -174,6 +214,41 @@ export function CreateOrderSheet({
                 );
               })}
             </ScrollView>
+
+            {/* Delivery Mode Toggle (Home vs Stop-Desk) */}
+            <View style={styles.modeRow}>
+              {(["stopdesk", "home"] as const).map((m) => {
+                const active = deliveryMode === m;
+                return (
+                  <Pressable
+                    key={m}
+                    onPress={() => setDeliveryMode(m)}
+                    style={[
+                      styles.modeBtn,
+                      {
+                        backgroundColor: active ? palette.primarySoft : palette.surface,
+                        borderColor: active ? palette.primary : palette.border,
+                      },
+                    ]}
+                  >
+                    {m === "stopdesk" ? (
+                      <Building2 size={16} color={active ? palette.primary : palette.textMuted} />
+                    ) : (
+                      <Home size={16} color={active ? palette.primary : palette.textMuted} />
+                    )}
+                    <Text
+                      style={{
+                        color: active ? palette.primary : palette.text,
+                        fontSize: 12.5,
+                        fontWeight: "700",
+                      }}
+                    >
+                      {m === "stopdesk" ? t("dispatch.stopdesk") : t("dispatch.home")}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
 
             <TextInput
               value={commune}
@@ -280,6 +355,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 14.5,
+  },
+  wilayaSearchRow: {
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: 12,
+    height: 42,
+  },
+  modeRow: { flexDirection: "row", gap: 8 },
+  modeBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
   },
   chip: {
     paddingHorizontal: 12,

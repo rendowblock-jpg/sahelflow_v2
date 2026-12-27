@@ -25,9 +25,11 @@ export function PulseHomeScreen({
 }) {
   const { palette } = useTheme();
   const { t, isRtl, formatDzd } = useI18n();
-  const { connectionMode, outbox, pulse, orders, syncing, syncNow, vault } = useAppStore();
+  const { connectionMode, outbox, pulse, orders, syncing, syncNow, exitDemoMode, vault } =
+    useAppStore();
 
   const queuedCount = outbox.filter((c) => c.state === "queued").length;
+  const conflictCount = outbox.filter((c) => c.state === "conflict").length;
   const maxWeekOrders = Math.max(1, ...pulse.weekTrend.map((d) => d.orders));
 
   return (
@@ -49,7 +51,7 @@ export function PulseHomeScreen({
             </Text>
           </View>
           <StatusPill
-            label={vault.storefrontActive ? "LIVE" : "PAUSED"}
+            label={vault.storefrontActive ? t("pulse.live") : t("pulse.paused")}
             tone={vault.storefrontActive ? "success" : "warning"}
           />
         </View>
@@ -57,8 +59,10 @@ export function PulseHomeScreen({
         <ModeBanner
           mode={connectionMode}
           queuedCount={queuedCount}
+          conflictCount={conflictCount}
           syncing={syncing}
           onSync={() => void syncNow()}
+          onExitDemo={connectionMode === "demo" ? exitDemoMode : undefined}
         />
 
         {/* Executive Hero Profit + COD Card */}
@@ -113,7 +117,7 @@ export function PulseHomeScreen({
             },
             {
               label: t("pulse.deliveryRate"),
-              val: `${pulse.deliveryRatePct}%`,
+              val: pulse.deliveryRatePct === null ? "—" : `${pulse.deliveryRatePct}%`,
               icon: CheckCircle2,
               tone: palette.success,
               soft: palette.successSoft,
@@ -170,7 +174,7 @@ export function PulseHomeScreen({
           </View>
         </GlassCard>
 
-        {/* 7-Day Velocity Bar Chart */}
+        {/* 7-Day Velocity Bar Chart (Real Order Aggregates) */}
         <GlassCard style={{ gap: 12 }}>
           <Text
             style={[
@@ -182,7 +186,7 @@ export function PulseHomeScreen({
           </Text>
           <View style={styles.chartWrap}>
             {pulse.weekTrend.map((pt, i) => {
-              const h = Math.max(16, Math.round((pt.orders / maxWeekOrders) * 86));
+              const h = pt.orders === 0 ? 8 : Math.max(16, Math.round((pt.orders / maxWeekOrders) * 86));
               const isLast = i === pulse.weekTrend.length - 1;
               return (
                 <View key={pt.label} style={styles.barCol}>

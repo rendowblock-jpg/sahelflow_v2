@@ -4,9 +4,10 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
-  useState,
 } from "react";
+import { AppState } from "react-native";
 import Constants from "expo-constants";
 
 import {
@@ -15,13 +16,21 @@ import {
 } from "@/autonomous/couriers";
 import {
   buildConfirmationMessage,
+  callCustomerPhone,
   openPhoneWhatsApp,
   sendWhatsAppCloudApiDirect,
 } from "@/autonomous/whatsapp";
-import { parsePairingInput } from "@/crypto/e2ee";
+import { parsePairingInput, randomHex } from "@/crypto/e2ee";
 import { wilayaByCode } from "@/data/algeria-wilayas";
+import { useI18n } from "@/i18n/I18nContext";
 import { clearLockConfig, getLockConfig } from "@/services/biometrics";
 import { initNotificationChannels, notifyNewCodOrder } from "@/services/notifications";
+import {
+  loadLocalSnapshot,
+  pruneTerminalOutbox,
+  saveLocalSnapshot,
+  wipeLocalDatabase,
+} from "@/storage/db";
 import {
   DEMO_CONVERSATIONS,
   DEMO_ORDERS,
@@ -29,24 +38,102 @@ import {
   DEMO_VAULT,
 } from "@/storage/demo-seed";
 import {
-  loadLocalSnapshot,
-  saveLocalSnapshot,
-  wipeLocalDatabase,
-} from "@/storage/db";
-import type {
-  AppConnectionMode,
-  AutonomousVault,
-  CarrierCredential,
-  DeliveryMode,
-  ExecutivePulse,
-  MobileConversation,
-  MobileOrder,
-  MobileProduct,
-  OutboxCommand,
-  OutboxCommandKind,
+  EMPTY_VAULT,
+  type AppConnectionMode,
+  type AutonomousVault,
+  type CarrierCredential,
+  type DashboardProjectionMetrics,
+  type DeliveryMode,
+  type ExecutivePulse,
+  type MobileConversation,
+  type MobileOrder,
+  type MobileProduct,
+  type OutboxCommand,
+  type OutboxCommandKind,
+  type RejectReasonKey,
 } from "@/storage/types";
+import { computePulse } from "@/state/pulse";
 import { RelayClient } from "@/sync/relay-client";
 import { pullLiveStorefrontOrders } from "@/sync/storefront-pull";
+
+interface AppModel {
+  ready: boolean;
+  paired: boolean;
+  locked: boolean;
+  connectionMode: AppConnectionMode;
+  syncing: boolean;
+  vault: AutonomousVault;
+  orders: MobileOrder[];
+  products: MobileProduct[];
+  conversations: MobileConversation[];
+  outbox: OutboxCommand[];
+  lastPcSyncAt: string | null;
+  dashboardMetrics: DashboardProjectionMetrics | null;
+  toast: string | null;
+}
+
+const INITIAL_MODEL: AppModel = {
+  ready: false,
+  paired: false,
+  locked: false,
+  connectionMode: "autonomous_pc_off",
+  syncing: false,
+  vault: EMPTY_VAULT,
+  orders: [],
+  products: [],
+  conversations: [],
+  outbox: [],
+  lastPcSyncAt: null,
+  dashboardMetrics: null,
+  toast: null,
+};
+
+type AppAction =
+  | { type: "PATCH"; patch: Partial<AppModel> }
+  | { type: "SET_TOAST"; toast: string | null }
+  | { type: "SET_LOCKED"; locked: boolean }
+  | { type: "SET_SYNCING"; syncing: boolean }
+  | { type: "ENTER_DEMO" }
+  | { type: "EXIT_DEMO" }
+  | { type: "WIPE" };
+
+function appReducer(state: AppModel, action: AppAction): AppModel {
+  switch (action.type) {
+    case "PATCH":
+      return { ...state, ...action.patch };
+    case "SET_TOAST":
+      return { ...state, toast: action.toast };
+    case "SET_LOCKED":
+      return { ...state, locked: action.locked };
+    case "SET_SYNCING":
+      return { ...state, syncing: action.syncing };
+    case "ENTER_DEMO":
+      return {
+        ...state,
+        paired: true,
+        connectionMode: "demo",
+        vault: DEMO_VAULT,
+        orders: DEMO_ORDERS,
+        products: DEMO_PRODUCTS,
+        conversations: DEMO_CONVERSATIONS,
+        outbox: [],
+        lastPcSyncAt: new Date().toISOString(),
+        dashboardMetrics: null,
+      };
+    case "EXIT_DEMO":
+      return {
+        ...INITIAL_MODEL,
+        ready: true,
+      };
+    case "WIPE":
+      return {
+        ...INITIAL_MODEL,
+        ready: true,
+      };
+    default:
+      return state;
+  }
+}
 
 interface AppStoreValue {
   ready: boolean;
@@ -63,11 +150,15 @@ interface AppStoreValue {
   toast: string | null;
   clearToast: () => void;
   unlockApp: () => void;
+  lockAppNow: () => void;
   enterDemoMode: () => Promise<void>;
+  exitDemoMode: () => void;
   pairFromCode: (raw: string) => Promise<{ ok: boolean; error?: string }>;
   syncNow: () => Promise<void>;
+  callCustomer: (phone: string) => Promise<void>;
+  openWhatsAppOrder: (order: MobileOrder) => Promise<void>;
   confirmOrder: (orderId: string) => Promise<void>;
-  cancelOrder: (orderId: string) => Promise<void>;
+  cancelOrder: (orderId: string, reasonKey?: RejectReasonKey) => Promise<void>;
   markNoAnswer: (orderId: string) => Promise<void>;
   dispatchOrder: (params: {
     orderId: string;
@@ -102,60 +193,11 @@ interface AppStoreValue {
 const AppStoreContext = createContext<AppStoreValue | null>(null);
 
 function makeId(prefix: string): string {
-  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-}
-
-function computePulse(orders: readonly MobileOrder[], lastPcSyncAt: string | null): ExecutivePulse {
-  const pendingConfirmCount = orders.filter((o) => o.status === "pending").length;
-  const confirmedReadyToShipCount = orders.filter((o) => o.status === "confirmed").length;
-  const inDeliveryCount = orders.filter((o) => o.status === "dispatched").length;
-  const delivered = orders.filter((o) => o.status === "delivered");
-  const returned = orders.filter((o) => o.status === "returned");
-
-  const codToCollectDzd = orders
-    .filter((o) => o.status === "dispatched" || o.status === "confirmed")
-    .reduce((sum, o) => sum + o.totalDzd, 0);
-
-  const realizedRevenue = delivered.reduce((sum, o) => sum + o.subtotalDzd, 0);
-  const pipelineRevenue = orders
-    .filter((o) => o.status === "dispatched" || o.status === "confirmed")
-    .reduce((sum, o) => sum + o.subtotalDzd, 0);
-  // Conservative Algerian COD net margin estimate (38% after COGS, ads, shipping & returns)
-  const netProfitDzd = Math.round((realizedRevenue + pipelineRevenue * 0.72) * 0.38);
-
-  const closedCount = delivered.length + returned.length;
-  const deliveryRatePct =
-    closedCount > 0 ? Math.round((delivered.length / closedCount) * 100) : 86;
-  const cpdoDzd = delivered.length > 0 ? 540 : 580;
-
-  const weekTrend = [
-    { label: "D-6", orders: 14, revenueDzd: 64200 },
-    { label: "D-5", orders: 19, revenueDzd: 88400 },
-    { label: "D-4", orders: 16, revenueDzd: 73100 },
-    { label: "D-3", orders: 24, revenueDzd: 112800 },
-    { label: "D-2", orders: 21, revenueDzd: 96500 },
-    { label: "D-1", orders: 28, revenueDzd: 131400 },
-    {
-      label: "Now",
-      orders: Math.max(orders.length, 12),
-      revenueDzd: Math.max(realizedRevenue + pipelineRevenue, 58000),
-    },
-  ];
-
-  return {
-    netProfitDzd,
-    codToCollectDzd,
-    pendingConfirmCount,
-    confirmedReadyToShipCount,
-    inDeliveryCount,
-    deliveryRatePct,
-    cpdoDzd,
-    weekTrend,
-    lastPcSyncAt,
-  };
+  return `${prefix}_${Date.now().toString(36)}_${randomHex(4)}`;
 }
 
 export function AppStoreProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const extra = (Constants.expoConfig?.extra ?? {}) as {
     relayBaseUrl?: string;
     storefrontBaseUrl?: string;
@@ -164,38 +206,42 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const storefrontUrl = extra.storefrontBaseUrl ?? "https://shop.sahelflow.com";
   const relayRef = useRef(new RelayClient(relayUrl));
 
-  const [ready, setReady] = useState(false);
-  const [paired, setPaired] = useState(false);
-  const [locked, setLocked] = useState(false);
-  const [connectionMode, setConnectionMode] = useState<AppConnectionMode>("demo");
-  const [syncing, setSyncing] = useState(false);
-  const [vault, setVault] = useState<AutonomousVault>(DEMO_VAULT);
-  const [orders, setOrders] = useState<MobileOrder[]>([]);
-  const [products, setProducts] = useState<MobileProduct[]>([]);
-  const [conversations, setConversations] = useState<MobileConversation[]>([]);
-  const [outbox, setOutbox] = useState<OutboxCommand[]>([]);
-  const [lastPcSyncAt, setLastPcSyncAt] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [state, dispatch] = useReducer(appReducer, INITIAL_MODEL);
+  const stateRef = useRef<AppModel>(state);
+  stateRef.current = state;
 
   const showToast = useCallback((msg: string) => {
-    setToast(msg);
+    dispatch({ type: "SET_TOAST", toast: msg });
   }, []);
 
-  const persist = useCallback(
-    (next: {
-      orders: MobileOrder[];
-      products: MobileProduct[];
-      conversations: MobileConversation[];
-      outbox: OutboxCommand[];
-      storefrontActive: boolean;
-      lastPcSyncAt: string | null;
-    }) => {
-      void saveLocalSnapshot(next);
+  const persistIfLive = useCallback((next: AppModel) => {
+    if (next.connectionMode === "demo") {
+      // Audit P1-25: Demo Mode is strictly in-memory — zero SQLite writes.
+      return;
+    }
+    void saveLocalSnapshot({
+      orders: next.orders,
+      products: next.products,
+      conversations: next.conversations,
+      outbox: pruneTerminalOutbox(next.outbox),
+      storefrontActive: next.vault.storefrontActive,
+      lastPcSyncAt: next.lastPcSyncAt,
+      dashboardMetrics: next.dashboardMetrics,
+    });
+  }, []);
+
+  const commitPatch = useCallback(
+    (patch: Partial<AppModel>) => {
+      const next: AppModel = { ...stateRef.current, ...patch };
+      stateRef.current = next;
+      dispatch({ type: "PATCH", patch });
+      persistIfLive(next);
+      return next;
     },
-    [],
+    [persistIfLive],
   );
 
-  // Boot: restore Keystore credentials, Biometric Lock gate, and local SQLite operational mirror
+  // Boot: restore Keystore credentials, App Lock gate, and encrypted SQLite operational mirror
   useEffect(() => {
     void (async () => {
       await initNotificationChannels();
@@ -206,86 +252,84 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         relayRef.current.getAutonomousVault(),
       ]);
 
-      if (lockCfg) setLocked(true);
-      if (storedVault) setVault(storedVault);
-
-      if (snap) {
-        setOrders(snap.orders);
-        setProducts(snap.products);
-        setConversations(snap.conversations);
-        setOutbox(snap.outbox);
-        setLastPcSyncAt(snap.lastPcSyncAt);
-        setVault((prev) => ({ ...prev, storefrontActive: snap.storefrontActive }));
-      }
+      const patch: Partial<AppModel> = {
+        ready: true,
+        locked: Boolean(lockCfg),
+      };
 
       if (creds) {
-        setPaired(true);
-        setConnectionMode("autonomous_pc_off");
-      } else if (snap && snap.orders.length > 0) {
-        setPaired(true);
-        setConnectionMode("demo");
+        patch.paired = true;
+        patch.connectionMode = "autonomous_pc_off";
+        patch.vault = storedVault ?? EMPTY_VAULT;
+        if (snap) {
+          patch.orders = snap.orders;
+          patch.products = snap.products;
+          patch.conversations = snap.conversations;
+          patch.outbox = snap.outbox;
+          patch.lastPcSyncAt = snap.lastPcSyncAt;
+          patch.dashboardMetrics = snap.dashboardMetrics ?? null;
+          patch.vault = {
+            ...(storedVault ?? EMPTY_VAULT),
+            storefrontActive: snap.storefrontActive,
+          };
+        }
       }
 
-      setReady(true);
+      dispatch({ type: "PATCH", patch });
     })();
   }, []);
 
-  const enqueueCommand = useCallback(
-    (kind: OutboxCommandKind, payload: Record<string, unknown>, idempotencyKey?: string) => {
-      const cmd: OutboxCommand = {
-        id: makeId("cmd"),
-        idempotencyKey: idempotencyKey ?? `${kind}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`,
-        kind,
-        payload,
-        state: "queued",
-        createdAt: new Date().toISOString(),
-      };
-      setOutbox((prev) => {
-        const next = [cmd, ...prev];
-        persist({
-          orders,
-          products,
-          conversations,
-          outbox: next,
-          storefrontActive: vault.storefrontActive,
-          lastPcSyncAt,
+  // Audit P0-9: Automatically re-lock when app backgrounds or becomes inactive
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextAppState) => {
+      if (nextAppState === "background" || nextAppState === "inactive") {
+        void getLockConfig().then((cfg) => {
+          if (cfg) {
+            dispatch({ type: "SET_LOCKED", locked: true });
+          }
         });
-        return next;
-      });
-      return cmd;
-    },
-    [conversations, lastPcSyncAt, orders, persist, products, vault.storefrontActive],
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const buildCommand = useCallback(
+    (
+      kind: OutboxCommandKind,
+      payload: Record<string, unknown>,
+      idempotencyKey?: string,
+    ): OutboxCommand => ({
+      id: makeId("cmd"),
+      idempotencyKey: idempotencyKey ?? `idem_${randomHex(10)}`,
+      kind,
+      payload,
+      state: "queued",
+      createdAt: new Date().toISOString(),
+    }),
+    [],
   );
 
   const enterDemoMode = useCallback(async () => {
-    setVault(DEMO_VAULT);
-    setOrders(DEMO_ORDERS);
-    setProducts(DEMO_PRODUCTS);
-    setConversations(DEMO_CONVERSATIONS);
-    setOutbox([]);
-    setLastPcSyncAt(new Date().toISOString());
-    setConnectionMode("demo");
-    setPaired(true);
-    await saveLocalSnapshot({
-      orders: DEMO_ORDERS,
-      products: DEMO_PRODUCTS,
-      conversations: DEMO_CONVERSATIONS,
-      outbox: [],
-      storefrontActive: true,
-      lastPcSyncAt: new Date().toISOString(),
-    });
+    // Strictly in-memory: never writes demo data to SQLite or Keystore
+    dispatch({ type: "ENTER_DEMO" });
+  }, []);
+
+  const exitDemoMode = useCallback(() => {
+    dispatch({ type: "EXIT_DEMO" });
   }, []);
 
   const syncNow = useCallback(async () => {
-    if (syncing) return;
-    setSyncing(true);
+    const current = stateRef.current;
+    if (current.syncing) return;
+    dispatch({ type: "SET_SYNCING", syncing: true });
     try {
-      if (connectionMode === "demo") {
-        // Simulate pulling a fresh storefront order in demo mode so the Founder can experience live Autonomous intake
-        const nextNum = `SF-${2642 + orders.length}`;
+      if (current.connectionMode === "demo") {
+        const nextNum = `SF-${2642 + current.orders.length}`;
         const fresh: MobileOrder = {
           id: makeId("sf_rcpt"),
           orderNumber: nextNum,
+          version: 1,
+          noteVersion: 0,
           customerName: "رفيق زروقي",
           customerPhone: "0559182736",
           wilayaCode: "16",
@@ -310,100 +354,97 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
-        setOrders((prev) => {
-          const next = [fresh, ...prev];
-          persist({
-            orders: next,
-            products,
-            conversations,
-            outbox,
-            storefrontActive: vault.storefrontActive,
+        dispatch({
+          type: "PATCH",
+          patch: {
+            orders: [fresh, ...current.orders],
             lastPcSyncAt: new Date().toISOString(),
-          });
-          return next;
+          },
         });
         await notifyNewCodOrder({
-          title: `طلب جديد ${fresh.orderNumber} — ${fresh.totalDzd} دج`,
+          title: `${fresh.orderNumber} — ${fresh.totalDzd} DA`,
           body: `${fresh.customerName} · ${wilayaByCode(fresh.wilayaCode).ar}`,
         });
         showToast(`+${fresh.orderNumber} (${fresh.customerName})`);
         return;
       }
 
-      // Live paired mode: flush outbox + pull E2EE projections + direct storefront receipts
-      const sentIds = await relayRef.current.flushOutbox(outbox);
-      const nextOutbox =
-        sentIds.length > 0
-          ? outbox.map((c) => (sentIds.includes(c.id) ? { ...c, state: "sent" as const } : c))
-          : outbox;
+      // Live paired mode: rotate bearer token if due + flush outbox + pull E2EE projections + pull storefront receipts
+      await relayRef.current.rotateDeviceTokenIfDue();
 
-      const [bundle, keys] = await Promise.all([
+      const flushRes = await relayRef.current.flushOutbox(current.outbox);
+      if (flushRes.revoked) {
+        await relayRef.current.wipeCredentials();
+        await wipeLocalDatabase();
+        dispatch({ type: "WIPE" });
+        showToast(t("toast.deviceRevoked"));
+        return;
+      }
+
+      const nextOutbox = pruneTerminalOutbox(
+        current.outbox.map((c) => {
+          if (flushRes.sentIds.includes(c.id)) return { ...c, state: "sent" as const };
+          if (flushRes.conflictIds.includes(c.id)) {
+            return { ...c, state: "conflict" as const, error: "VERSION_CONFLICT" };
+          }
+          if (flushRes.rejectedIds.includes(c.id)) {
+            return { ...c, state: "rejected" as const, error: "REJECTED_BY_RELAY" };
+          }
+          return c;
+        }),
+      );
+
+      if (flushRes.conflictIds.length > 0) {
+        showToast(t("toast.syncConflict"));
+      }
+
+      const [bundle, creds, keys] = await Promise.all([
         relayRef.current.pullProjections(),
+        relayRef.current.getCredentials(),
         relayRef.current.getKeyBundle(),
       ]);
 
       if (bundle.revoked) {
         await relayRef.current.wipeCredentials();
         await wipeLocalDatabase();
-        setPaired(false);
+        dispatch({ type: "WIPE" });
+        showToast(t("toast.deviceRevoked"));
         return;
       }
 
-      const activeVault = bundle.vault ?? vault;
-      if (bundle.vault) setVault(bundle.vault);
-      setConnectionMode(bundle.pcOnline ? "pc_online" : "autonomous_pc_off");
-
-      const baseOrders = bundle.orders ?? orders;
+      const activeVault = bundle.vault ?? current.vault;
+      const baseOrders = bundle.orders ?? current.orders;
       const directReceipts = await pullLiveStorefrontOrders({
         storefrontBaseUrl: storefrontUrl,
+        credentials: creds,
         vault: activeVault,
         encryptionPrivateKey: keys?.encryptionPrivateKey,
         existingOrderIds: new Set(baseOrders.map((o) => o.id)),
       });
 
       const mergedOrders = [...directReceipts, ...baseOrders];
-      const nextProducts = bundle.products ?? products;
-      const nextConvs = bundle.conversations ?? conversations;
-      const nextSync = bundle.lastPcSyncAt ?? lastPcSyncAt;
-
-      setOrders(mergedOrders);
-      setProducts(nextProducts);
-      setConversations(nextConvs);
-      setOutbox(nextOutbox);
-      setLastPcSyncAt(nextSync);
+      commitPatch({
+        vault: activeVault,
+        connectionMode: bundle.pcOnline ? "pc_online" : "autonomous_pc_off",
+        orders: mergedOrders,
+        products: bundle.products ?? current.products,
+        conversations: bundle.conversations ?? current.conversations,
+        outbox: nextOutbox,
+        lastPcSyncAt: bundle.lastPcSyncAt ?? current.lastPcSyncAt,
+        dashboardMetrics: bundle.dashboardMetrics ?? current.dashboardMetrics,
+      });
 
       if (directReceipts.length > 0) {
         const newest = directReceipts[0]!;
         await notifyNewCodOrder({
-          title: `New Storefront Order ${newest.orderNumber}`,
+          title: `${t("toast.newOrder")} ${newest.orderNumber}`,
           body: `${newest.customerName} — ${newest.totalDzd} DA`,
         });
       }
-
-      persist({
-        orders: mergedOrders,
-        products: nextProducts,
-        conversations: nextConvs,
-        outbox: nextOutbox,
-        storefrontActive: activeVault.storefrontActive,
-        lastPcSyncAt: nextSync,
-      });
     } finally {
-      setSyncing(false);
+      dispatch({ type: "SET_SYNCING", syncing: false });
     }
-  }, [
-    connectionMode,
-    conversations,
-    lastPcSyncAt,
-    orders,
-    outbox,
-    persist,
-    products,
-    showToast,
-    storefrontUrl,
-    syncing,
-    vault,
-  ]);
+  }, [commitPatch, showToast, storefrontUrl, t]);
 
   const pairFromCode = useCallback(
     async (raw: string): Promise<{ ok: boolean; error?: string }> => {
@@ -411,83 +452,143 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       if (!parsed) return { ok: false, error: "INVALID_PAIRING_CODE" };
       const res = await relayRef.current.pairWithDesktop(parsed);
       if (!res.ok) return { ok: false, error: res.error };
-      setPaired(true);
-      setConnectionMode("pc_online");
+      commitPatch({
+        paired: true,
+        connectionMode: "pc_online",
+        vault: EMPTY_VAULT,
+        orders: [],
+        products: [],
+        conversations: [],
+        outbox: [],
+        dashboardMetrics: null,
+      });
       await syncNow();
       return { ok: true };
     },
-    [syncNow],
+    [commitPatch, syncNow],
   );
 
-  const updateOrderLocal = useCallback(
-    (orderId: string, updater: (o: MobileOrder) => MobileOrder) => {
-      setOrders((prev) => {
-        const next = prev.map((o) => (o.id === orderId ? updater(o) : o));
-        persist({
-          orders: next,
-          products,
-          conversations,
-          outbox,
-          storefrontActive: vault.storefrontActive,
-          lastPcSyncAt,
-        });
-        return next;
-      });
+  const callCustomer = useCallback(
+    async (phone: string) => {
+      if (stateRef.current.connectionMode === "demo") {
+        showToast(t("toast.demoActionBlocked"));
+        return;
+      }
+      await callCustomerPhone(phone);
     },
-    [conversations, lastPcSyncAt, outbox, persist, products, vault.storefrontActive],
+    [showToast, t],
+  );
+
+  const openWhatsAppOrder = useCallback(
+    async (order: MobileOrder) => {
+      if (stateRef.current.connectionMode === "demo") {
+        showToast(t("toast.demoActionBlocked"));
+        return;
+      }
+      await openPhoneWhatsApp(
+        order.customerPhone,
+        buildConfirmationMessage(order, stateRef.current.vault.shopName, "confirm"),
+      );
+    },
+    [showToast, t],
   );
 
   const confirmOrder = useCallback(
     async (orderId: string) => {
-      updateOrderLocal(orderId, (o) => ({
-        ...o,
-        status: "confirmed",
-        updatedAt: new Date().toISOString(),
-      }));
-      enqueueCommand("command.orders.confirm", { orderId }, `confirm:${orderId}`);
-      showToast("✓ Confirmed");
+      const cur = stateRef.current;
+      const target = cur.orders.find((o) => o.id === orderId);
+      if (!target) return;
+      const nextOrders = cur.orders.map((o) =>
+        o.id === orderId ? { ...o, status: "confirmed" as const, updatedAt: new Date().toISOString() } : o,
+      );
+      const nextOutbox =
+        cur.connectionMode === "demo"
+          ? cur.outbox
+          : [
+              buildCommand(
+                "command.orders.confirm",
+                { orderId, expectedVersion: Math.max(1, target.version ?? 1) },
+                `confirm_${orderId}_${target.version ?? 1}`,
+              ),
+              ...cur.outbox,
+            ];
+      commitPatch({ orders: nextOrders, outbox: nextOutbox });
+      showToast(t("toast.confirmed"));
     },
-    [enqueueCommand, showToast, updateOrderLocal],
+    [buildCommand, commitPatch, showToast, t],
   );
 
   const cancelOrder = useCallback(
-    async (orderId: string) => {
-      updateOrderLocal(orderId, (o) => ({
-        ...o,
-        status: "cancelled",
-        updatedAt: new Date().toISOString(),
-      }));
-      enqueueCommand("command.orders.reject", { orderId }, `reject:${orderId}`);
-      showToast("✕ Cancelled");
+    async (orderId: string, reasonKey: RejectReasonKey = "customerCancelled") => {
+      const cur = stateRef.current;
+      const target = cur.orders.find((o) => o.id === orderId);
+      if (!target) return;
+      const nextOrders = cur.orders.map((o) =>
+        o.id === orderId ? { ...o, status: "cancelled" as const, updatedAt: new Date().toISOString() } : o,
+      );
+      const nextOutbox =
+        cur.connectionMode === "demo"
+          ? cur.outbox
+          : [
+              buildCommand(
+                "command.orders.reject",
+                {
+                  orderId,
+                  expectedVersion: Math.max(1, target.version ?? 1),
+                  reasonKey,
+                },
+                `reject_${orderId}_${target.version ?? 1}`,
+              ),
+              ...cur.outbox,
+            ];
+      commitPatch({ orders: nextOrders, outbox: nextOutbox });
+      showToast(t("toast.cancelled"));
     },
-    [enqueueCommand, showToast, updateOrderLocal],
+    [buildCommand, commitPatch, showToast, t],
   );
 
   const markNoAnswer = useCallback(
     async (orderId: string) => {
-      const target = orders.find((o) => o.id === orderId);
-      updateOrderLocal(orderId, (o) => ({
-        ...o,
-        callAttempts: o.callAttempts + 1,
-        updatedAt: new Date().toISOString(),
-      }));
-      enqueueCommand("command.comments.write", {
-        orderId,
-        note: `No answer (attempt ${(target?.callAttempts ?? 0) + 1})`,
+      const cur = stateRef.current;
+      const target = cur.orders.find((o) => o.id === orderId);
+      if (!target) return;
+      const nextAttempts = target.callAttempts + 1;
+      const nextOrders = cur.orders.map((o) =>
+        o.id === orderId
+          ? { ...o, callAttempts: nextAttempts, updatedAt: new Date().toISOString() }
+          : o,
+      );
+      const nextOutbox =
+        cur.connectionMode === "demo"
+          ? cur.outbox
+          : [
+              buildCommand("command.comments.write", {
+                entityType: "order",
+                entityId: orderId,
+                body: `No answer (attempt ${nextAttempts})`,
+                mentionMemberIds: [],
+                expectedVersion: Math.max(0, target.noteVersion ?? 0),
+              }),
+              ...cur.outbox,
+            ];
+      commitPatch({ orders: nextOrders, outbox: nextOutbox });
+
+      if (cur.connectionMode === "demo") {
+        showToast(t("toast.demoActionBlocked"));
+        return;
+      }
+
+      const text = buildConfirmationMessage(target, cur.vault.shopName, "relance");
+      const cloud = await sendWhatsAppCloudApiDirect({
+        vault: cur.vault,
+        toPhone: target.customerPhone,
+        body: text,
       });
-      if (target) {
-        const text = buildConfirmationMessage(target, vault.shopName, "relance");
-        const cloud = await sendWhatsAppCloudApiDirect({
-          vault,
-          toPhone: target.customerPhone,
-          body: text,
-        });
-        if (!cloud.ok) {
-          await openPhoneWhatsApp(target.customerPhone, text);
-        }
+      if (!cloud.ok) {
+        await openPhoneWhatsApp(target.customerPhone, text);
       }
     },
-    [enqueueCommand, orders, updateOrderLocal, vault],
+    [buildCommand, commitPatch, showToast, t],
   );
 
   const dispatchOrder = useCallback(
@@ -497,7 +598,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       deliveryMode: DeliveryMode;
       shippingFeeDzd: number;
     }): Promise<DirectDispatchResult | { ok: false; error: string }> => {
-      const target = orders.find((o) => o.id === params.orderId);
+      const cur = stateRef.current;
+      const target = cur.orders.find((o) => o.id === params.orderId);
       if (!target) return { ok: false, error: "ORDER_NOT_FOUND" };
 
       const res = await dispatchParcelDirect({
@@ -505,32 +607,43 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         carrier: params.carrier,
         deliveryMode: params.deliveryMode,
         shippingFeeDzd: params.shippingFeeDzd,
-        shopName: vault.shopName,
+        shopName: cur.vault.shopName,
+        isDemoMode: cur.connectionMode === "demo",
       });
       if (!res.ok) return res;
 
-      updateOrderLocal(params.orderId, (o) => ({
-        ...o,
-        status: "dispatched",
-        deliveryMode: params.deliveryMode,
-        shippingFeeDzd: params.shippingFeeDzd,
-        totalDzd: o.subtotalDzd + params.shippingFeeDzd,
-        carrierId: res.carrierId,
-        trackingNumber: res.trackingNumber,
-        dispatchedDirectFromMobile: true,
-        updatedAt: new Date().toISOString(),
-      }));
-
-      // Record idempotent direct-dispatch receipt so PC reconciles tracking with ZERO duplicate parcel
-      enqueueCommand(
-        "command.deliveries.record_direct",
-        res.reconciliationPayload,
-        `direct_dispatch:${target.id}:${res.trackingNumber}`,
+      const latest = stateRef.current;
+      const nextOrders = latest.orders.map((o) =>
+        o.id === params.orderId
+          ? {
+              ...o,
+              status: "dispatched" as const,
+              deliveryMode: params.deliveryMode,
+              shippingFeeDzd: params.shippingFeeDzd,
+              totalDzd: o.subtotalDzd + params.shippingFeeDzd,
+              carrierId: res.carrierId,
+              trackingNumber: res.trackingNumber,
+              dispatchedDirectFromMobile: true,
+              updatedAt: new Date().toISOString(),
+            }
+          : o,
       );
+      const nextOutbox =
+        latest.connectionMode === "demo"
+          ? latest.outbox
+          : [
+              buildCommand(
+                "command.deliveries.record_direct",
+                res.reconciliationPayload,
+                `direct_${target.id}_${res.trackingNumber.replace(/[^A-Za-z0-9_-]/g, "")}`,
+              ),
+              ...latest.outbox,
+            ];
+      commitPatch({ orders: nextOrders, outbox: nextOutbox });
       showToast(`📦 ${res.trackingNumber}`);
       return res;
     },
-    [enqueueCommand, orders, showToast, updateOrderLocal, vault.shopName],
+    [buildCommand, commitPatch, showToast],
   );
 
   const createOrder = useCallback(
@@ -545,7 +658,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       deliveryMode: DeliveryMode;
       source?: "manual" | "whatsapp";
     }): Promise<MobileOrder> => {
-      const product = products.find((p) => p.id === input.productId) ?? products[0];
+      const cur = stateRef.current;
+      const product = cur.products.find((p) => p.id === input.productId) ?? cur.products[0];
       const wilaya = wilayaByCode(input.wilayaCode);
       const fee = input.deliveryMode === "stopdesk" ? wilaya.deskFee : wilaya.homeFee;
       const unit = product?.priceDzd ?? 3500;
@@ -554,7 +668,9 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
 
       const created: MobileOrder = {
         id: makeId("mob_ord"),
-        orderNumber: `SF-${2700 + orders.length}`,
+        orderNumber: `SF-${2700 + cur.orders.length}`,
+        version: 1,
+        noteVersion: 0,
         customerName: input.customerName.trim(),
         customerPhone: input.customerPhone.trim(),
         wilayaCode: wilaya.code,
@@ -580,23 +696,15 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         updatedAt: now,
       };
 
-      setOrders((prev) => {
-        const next = [created, ...prev];
-        persist({
-          orders: next,
-          products,
-          conversations,
-          outbox,
-          storefrontActive: vault.storefrontActive,
-          lastPcSyncAt,
-        });
-        return next;
-      });
-      enqueueCommand("command.orders.create", { order: created }, `create:${created.id}`);
+      const nextOutbox =
+        cur.connectionMode === "demo"
+          ? cur.outbox
+          : [buildCommand("command.orders.create", { order: created }, `create_${created.id}`), ...cur.outbox];
+      commitPatch({ orders: [created, ...cur.orders], outbox: nextOutbox });
       showToast(`+ ${created.orderNumber}`);
       return created;
     },
-    [conversations, enqueueCommand, lastPcSyncAt, orders.length, outbox, persist, products, showToast, vault.storefrontActive],
+    [buildCommand, commitPatch, showToast],
   );
 
   const replyConversation = useCallback(
@@ -605,77 +713,77 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       body: string,
       mode: "auto" | "phone_wa" | "queue_pc",
     ) => {
-      const conv = conversations.find((c) => c.id === conversationId);
-      if (!conv || !body.trim()) return;
+      const cur = stateRef.current;
+      const conv = cur.conversations.find((c) => c.id === conversationId);
+      const cleanBody = body.trim();
+      if (!conv || !cleanBody) return;
 
       let channel: "cloud_api" | "phone_wa" | "queued_pc" = "queued_pc";
-      if (mode === "phone_wa") {
-        await openPhoneWhatsApp(conv.customerPhone, body.trim());
+      let queuedCmd: OutboxCommand | null = null;
+
+      if (cur.connectionMode === "demo") {
+        channel = "phone_wa";
+        showToast(t("toast.demoActionBlocked"));
+      } else if (mode === "phone_wa") {
+        await openPhoneWhatsApp(conv.customerPhone, cleanBody);
         channel = "phone_wa";
       } else if (mode === "auto") {
         const cloud = await sendWhatsAppCloudApiDirect({
-          vault,
+          vault: cur.vault,
           toPhone: conv.customerPhone,
-          body: body.trim(),
+          body: cleanBody,
         });
         if (cloud.ok) {
           channel = "cloud_api";
-        } else if (connectionMode === "autonomous_pc_off") {
-          await openPhoneWhatsApp(conv.customerPhone, body.trim());
+        } else if (cur.connectionMode === "autonomous_pc_off") {
+          await openPhoneWhatsApp(conv.customerPhone, cleanBody);
           channel = "phone_wa";
         } else {
-          enqueueCommand("command.messages.reply", {
+          queuedCmd = buildCommand("command.messages.reply", {
             conversationId,
-            phone: conv.customerPhone,
-            body: body.trim(),
+            body: cleanBody,
           });
           channel = "queued_pc";
         }
       } else {
-        enqueueCommand("command.messages.reply", {
+        queuedCmd = buildCommand("command.messages.reply", {
           conversationId,
-          phone: conv.customerPhone,
-          body: body.trim(),
+          body: cleanBody,
         });
         channel = "queued_pc";
       }
 
       const now = new Date().toISOString();
-      setConversations((prev) => {
-        const next = prev.map((c) =>
-          c.id === conversationId
-            ? {
-                ...c,
-                unreadCount: 0,
-                lastMessageAt: now,
-                messages: [
-                  ...c.messages,
-                  { id: makeId("msg"), direction: "out" as const, body: body.trim(), sentAt: now, channel },
-                ],
-              }
-            : c,
-        );
-        persist({
-          orders,
-          products,
-          conversations: next,
-          outbox,
-          storefrontActive: vault.storefrontActive,
-          lastPcSyncAt,
-        });
-        return next;
+      const latest = stateRef.current;
+      const nextConvs = latest.conversations.map((c) =>
+        c.id === conversationId
+          ? {
+              ...c,
+              unreadCount: 0,
+              lastMessageAt: now,
+              messages: [
+                ...c.messages,
+                { id: makeId("msg"), direction: "out" as const, body: cleanBody, sentAt: now, channel },
+              ],
+            }
+          : c,
+      );
+      commitPatch({
+        conversations: nextConvs,
+        outbox: queuedCmd ? [queuedCmd, ...latest.outbox] : latest.outbox,
       });
     },
-    [connectionMode, conversations, enqueueCommand, lastPcSyncAt, orders, outbox, persist, products, vault],
+    [buildCommand, commitPatch, showToast, t],
   );
 
   const approveAiDraft = useCallback(
     async (conversationId: string): Promise<MobileOrder | null> => {
-      const conv = conversations.find((c) => c.id === conversationId);
+      const cur = stateRef.current;
+      const conv = cur.conversations.find((c) => c.id === conversationId);
       if (!conv?.aiDraft) return null;
       const draft = conv.aiDraft;
       const matchedProd =
-        products.find((p) => p.name.includes(draft.productName.slice(0, 10))) ?? products[0];
+        cur.products.find((p) => p.name.includes(draft.productName.slice(0, 10))) ?? cur.products[0];
       const created = await createOrder({
         customerName: draft.customerName,
         customerPhone: draft.customerPhone,
@@ -687,105 +795,108 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         deliveryMode: "stopdesk",
         source: "whatsapp",
       });
-      setConversations((prev) =>
-        prev.map((c) => (c.id === conversationId ? { ...c, aiDraft: undefined, unreadCount: 0 } : c)),
-      );
+      const latest = stateRef.current;
+      commitPatch({
+        conversations: latest.conversations.map((c) =>
+          c.id === conversationId ? { ...c, aiDraft: undefined, unreadCount: 0 } : c,
+        ),
+      });
       return created;
     },
-    [conversations, createOrder, products],
+    [commitPatch, createOrder],
   );
 
   const scanReturnBarcode = useCallback(
     async (barcode: string): Promise<{ matchedOrder: MobileOrder | null }> => {
+      const cur = stateRef.current;
       const clean = barcode.trim().toUpperCase();
       const matched =
-        orders.find(
+        cur.orders.find(
           (o) =>
-            o.trackingNumber?.toUpperCase() === clean ||
-            o.orderNumber.toUpperCase() === clean,
+            o.trackingNumber?.toUpperCase() === clean || o.orderNumber.toUpperCase() === clean,
         ) ?? null;
 
+      let nextOrders = cur.orders;
+      let nextProducts = cur.products;
       if (matched) {
-        updateOrderLocal(matched.id, (o) => ({
-          ...o,
-          status: "returned",
-          updatedAt: new Date().toISOString(),
-        }));
-        // Optimistically restore stock for returned items
-        setProducts((prev) =>
-          prev.map((p) => {
-            const retQty = matched.items
-              .filter((i) => i.productId === p.id)
-              .reduce((s, i) => s + i.quantity, 0);
-            return retQty > 0 ? { ...p, stock: p.stock + retQty } : p;
-          }),
+        nextOrders = cur.orders.map((o) =>
+          o.id === matched.id
+            ? { ...o, status: "returned" as const, updatedAt: new Date().toISOString() }
+            : o,
         );
+        nextProducts = cur.products.map((p) => {
+          const retQty = matched.items
+            .filter((i) => i.productId === p.id)
+            .reduce((s, i) => s + i.quantity, 0);
+          return retQty > 0 ? { ...p, stock: p.stock + retQty } : p;
+        });
       }
 
-      enqueueCommand(
-        "command.returns.scan",
-        { barcode: clean, orderId: matched?.id ?? null, scannedAt: new Date().toISOString() },
-        `return_scan:${clean}`,
+      const nextOutbox =
+        cur.connectionMode === "demo"
+          ? cur.outbox
+          : [
+              buildCommand(
+                "command.returns.scan",
+                { barcode: clean, orderId: matched?.id ?? null, scannedAt: new Date().toISOString() },
+                `return_${clean.replace(/[^A-Za-z0-9_-]/g, "")}`,
+              ),
+              ...cur.outbox,
+            ];
+      commitPatch({ orders: nextOrders, products: nextProducts, outbox: nextOutbox });
+      showToast(
+        matched ? `↩ ${matched.orderNumber} ${t("orders.status.returned")}` : `↩ ${clean}`,
       );
-      showToast(matched ? `↩ ${matched.orderNumber} Returned` : `↩ Logged ${clean}`);
       return { matchedOrder: matched };
     },
-    [enqueueCommand, orders, showToast, updateOrderLocal],
+    [buildCommand, commitPatch, showToast, t],
   );
 
   const adjustProductStock = useCallback(
     async (productId: string, delta: number) => {
-      setProducts((prev) => {
-        const next = prev.map((p) =>
-          p.id === productId ? { ...p, stock: Math.max(0, p.stock + delta) } : p,
-        );
-        persist({
-          orders,
-          products: next,
-          conversations,
-          outbox,
-          storefrontActive: vault.storefrontActive,
-          lastPcSyncAt,
-        });
-        return next;
-      });
-      enqueueCommand("command.products.update_stock", { productId, delta });
+      const cur = stateRef.current;
+      const nextProducts = cur.products.map((p) =>
+        p.id === productId ? { ...p, stock: Math.max(0, p.stock + delta) } : p,
+      );
+      const nextOutbox =
+        cur.connectionMode === "demo"
+          ? cur.outbox
+          : [buildCommand("command.products.update_stock", { productId, delta }), ...cur.outbox];
+      commitPatch({ products: nextProducts, outbox: nextOutbox });
     },
-    [conversations, enqueueCommand, lastPcSyncAt, orders, outbox, persist, vault.storefrontActive],
+    [buildCommand, commitPatch],
   );
 
   const toggleProductActive = useCallback(
     async (productId: string) => {
-      setProducts((prev) => {
-        const next = prev.map((p) => (p.id === productId ? { ...p, active: !p.active } : p));
-        persist({
-          orders,
-          products: next,
-          conversations,
-          outbox,
-          storefrontActive: vault.storefrontActive,
-          lastPcSyncAt,
-        });
-        return next;
-      });
-      enqueueCommand("command.products.update_stock", { productId, toggleActive: true });
+      const cur = stateRef.current;
+      const nextProducts = cur.products.map((p) =>
+        p.id === productId ? { ...p, active: !p.active } : p,
+      );
+      const nextOutbox =
+        cur.connectionMode === "demo"
+          ? cur.outbox
+          : [
+              buildCommand("command.products.update_stock", { productId, toggleActive: true }),
+              ...cur.outbox,
+            ];
+      commitPatch({ products: nextProducts, outbox: nextOutbox });
     },
-    [conversations, enqueueCommand, lastPcSyncAt, orders, outbox, persist, vault.storefrontActive],
+    [buildCommand, commitPatch],
   );
 
   const toggleStorefrontActive = useCallback(async () => {
-    const nextActive = !vault.storefrontActive;
-    setVault((prev) => ({ ...prev, storefrontActive: nextActive }));
-    persist({
-      orders,
-      products,
-      conversations,
-      outbox,
-      storefrontActive: nextActive,
-      lastPcSyncAt,
+    const cur = stateRef.current;
+    const nextActive = !cur.vault.storefrontActive;
+    const nextOutbox =
+      cur.connectionMode === "demo"
+        ? cur.outbox
+        : [buildCommand("command.storefront.toggle", { active: nextActive }), ...cur.outbox];
+    commitPatch({
+      vault: { ...cur.vault, storefrontActive: nextActive },
+      outbox: nextOutbox,
     });
-    enqueueCommand("command.storefront.toggle", { active: nextActive });
-  }, [conversations, enqueueCommand, lastPcSyncAt, orders, outbox, persist, products, vault.storefrontActive]);
+  }, [buildCommand, commitPatch]);
 
   const unpairAndWipe = useCallback(async () => {
     await Promise.all([
@@ -793,36 +904,37 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       wipeLocalDatabase(),
       clearLockConfig(),
     ]);
-    setOrders([]);
-    setProducts([]);
-    setConversations([]);
-    setOutbox([]);
-    setVault(DEMO_VAULT);
-    setPaired(false);
-    setLocked(false);
+    dispatch({ type: "WIPE" });
   }, []);
 
-  const pulse = useMemo(() => computePulse(orders, lastPcSyncAt), [orders, lastPcSyncAt]);
+  const pulse = useMemo(
+    () => computePulse(state.orders, state.lastPcSyncAt, state.dashboardMetrics),
+    [state.orders, state.lastPcSyncAt, state.dashboardMetrics],
+  );
 
   const value = useMemo<AppStoreValue>(
     () => ({
-      ready,
-      paired,
-      locked,
-      connectionMode,
-      syncing,
-      vault,
-      orders,
-      products,
-      conversations,
-      outbox,
+      ready: state.ready,
+      paired: state.paired,
+      locked: state.locked,
+      connectionMode: state.connectionMode,
+      syncing: state.syncing,
+      vault: state.vault,
+      orders: state.orders,
+      products: state.products,
+      conversations: state.conversations,
+      outbox: state.outbox,
       pulse,
-      toast,
-      clearToast: () => setToast(null),
-      unlockApp: () => setLocked(false),
+      toast: state.toast,
+      clearToast: () => dispatch({ type: "SET_TOAST", toast: null }),
+      unlockApp: () => dispatch({ type: "SET_LOCKED", locked: false }),
+      lockAppNow: () => dispatch({ type: "SET_LOCKED", locked: true }),
       enterDemoMode,
+      exitDemoMode,
       pairFromCode,
       syncNow,
+      callCustomer,
+      openWhatsAppOrder,
       confirmOrder,
       cancelOrder,
       markNoAnswer,
@@ -837,21 +949,14 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       unpairAndWipe,
     }),
     [
-      ready,
-      paired,
-      locked,
-      connectionMode,
-      syncing,
-      vault,
-      orders,
-      products,
-      conversations,
-      outbox,
+      state,
       pulse,
-      toast,
       enterDemoMode,
+      exitDemoMode,
       pairFromCode,
       syncNow,
+      callCustomer,
+      openWhatsAppOrder,
       confirmOrder,
       cancelOrder,
       markNoAnswer,

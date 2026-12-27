@@ -11,6 +11,12 @@ export type DeliveryMode = "home" | "stopdesk";
 export type CarrierId = "yalidine" | "guepex" | "zr_express" | "ecotrack" | "noest";
 export type AppConnectionMode = "demo" | "pc_online" | "autonomous_pc_off";
 
+export type RejectReasonKey =
+  | "customerCancelled"
+  | "fakeOrder"
+  | "unreachable"
+  | "postponed";
+
 export interface MobileOrderItem {
   productId: string;
   productName: string;
@@ -22,6 +28,10 @@ export interface MobileOrderItem {
 export interface MobileOrder {
   id: string;
   orderNumber: string;
+  /** Optimistic concurrency version from Desktop projection (sent back in confirm/reject/direct_delivery). */
+  version?: number;
+  /** Note aggregate version from Desktop projection (sent back in command.comments.write). */
+  noteVersion?: number;
   customerName: string;
   customerPhone: string;
   wilayaCode: string;
@@ -80,6 +90,7 @@ export interface MobileConversation {
   customerPhone: string;
   unreadCount: number;
   lastMessageAt: string;
+  noteVersion?: number;
   messages: MobileMessage[];
   aiDraft?: AiOrderDraft;
 }
@@ -91,6 +102,8 @@ export interface CarrierCredential {
   apiUrl: string;
   apiId?: string;
   apiToken: string;
+  fromWilaya?: string;
+  stopDeskId?: string;
   defaultHomeFeeDzd: number;
   defaultDeskFeeDzd: number;
 }
@@ -98,8 +111,10 @@ export interface CarrierCredential {
 export interface AutonomousVault {
   shopName: string;
   storefrontSlug: string;
+  storefrontId?: string;
   storefrontActive: boolean;
-  storefrontReceiptToken?: string;
+  receiptPublicKeyJwk?: string;
+  receiptPrivateKeyPkcs8?: string;
   carriers: CarrierCredential[];
   whatsappCloudApi?: {
     phoneNumberId: string;
@@ -112,15 +127,25 @@ export interface AutonomousVault {
   };
 }
 
-export type OutboxCommandKind =
+export const EMPTY_VAULT: AutonomousVault = {
+  shopName: "SahelFlow",
+  storefrontSlug: "",
+  storefrontActive: false,
+  carriers: [],
+};
+
+export type DesktopExecutableCommandKind =
   | "command.orders.confirm"
   | "command.orders.reject"
-  | "command.orders.create"
-  | "command.orders.edit"
   | "command.comments.write"
   | "command.messages.reply"
+  | "command.deliveries.record_direct";
+
+export type OutboxCommandKind =
+  | DesktopExecutableCommandKind
+  | "command.orders.create"
+  | "command.orders.edit"
   | "command.deliveries.dispatch"
-  | "command.deliveries.record_direct"
   | "command.returns.scan"
   | "command.products.update_stock"
   | "command.storefront.toggle";
@@ -130,7 +155,7 @@ export interface OutboxCommand {
   idempotencyKey: string;
   kind: OutboxCommandKind;
   payload: Record<string, unknown>;
-  state: "queued" | "sent" | "committed" | "failed";
+  state: "queued" | "sent" | "committed" | "conflict" | "rejected" | "failed";
   createdAt: string;
   error?: string;
 }
@@ -141,24 +166,41 @@ export interface DailyOrderPoint {
   revenueDzd: number;
 }
 
+export interface DashboardProjectionMetrics {
+  netProfitDzd?: number;
+  codToCollectDzd?: number;
+  pendingConfirmCount?: number;
+  confirmedReadyToShipCount?: number;
+  inDeliveryCount?: number;
+  deliveryRatePct?: number;
+  cpdoDzd?: number;
+  weekTrend?: DailyOrderPoint[];
+}
+
 export interface ExecutivePulse {
-  netProfitDzd: number;
+  netProfitDzd: number | null;
   codToCollectDzd: number;
   pendingConfirmCount: number;
   confirmedReadyToShipCount: number;
   inDeliveryCount: number;
-  deliveryRatePct: number;
-  cpdoDzd: number;
+  deliveryRatePct: number | null;
+  cpdoDzd: number | null;
   weekTrend: DailyOrderPoint[];
   lastPcSyncAt: string | null;
 }
 
 export interface PairingCredentials {
   workspaceId: string;
+  memberId: string;
   deviceId: string;
+  installationId: string;
   deviceToken: string;
   desktopSigningPublicKey: string;
   desktopEncryptionPublicKey: string;
+  /** Desktop X25519 JWK when desktop advertises v2 directly or via projection metadata. */
+  desktopX25519PublicKey?: string;
+  revocationEpoch: number;
   shopId: string;
   pairedAt: string;
+  tokenExpiresAt?: number;
 }

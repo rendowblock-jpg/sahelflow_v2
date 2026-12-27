@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Building2, Home, Printer, Truck, X } from "lucide-react-native";
 
@@ -26,6 +26,13 @@ export function SmartDispatchSheet({
   const [selectedCarrierId, setSelectedCarrierId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDeliveryMode(order?.deliveryMode ?? "stopdesk");
+    setSelectedCarrierId(null);
+    setError(null);
+    setSubmitting(false);
+  }, [order?.id, order?.deliveryMode]);
 
   const quotes = useMemo(() => {
     if (!order) return [];

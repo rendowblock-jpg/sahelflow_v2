@@ -22,11 +22,6 @@ import {
 } from "lucide-react-native";
 
 import { shareA6BordereauPdf } from "@/autonomous/bordereau";
-import {
-  buildConfirmationMessage,
-  callCustomerPhone,
-  openPhoneWhatsApp,
-} from "@/autonomous/whatsapp";
 import { CreateOrderSheet } from "@/components/CreateOrderSheet";
 import { SmartDispatchSheet } from "@/components/SmartDispatchSheet";
 import { ActionButton, GlassCard, StatusPill } from "@/components/ui/Primitives";
@@ -42,7 +37,15 @@ type OrdersLane = "confirm" | "all" | "deliveries";
 export function OrdersScreen() {
   const { palette } = useTheme();
   const { t, isRtl, formatDzd } = useI18n();
-  const { orders, vault, confirmOrder, cancelOrder, markNoAnswer } = useAppStore();
+  const {
+    orders,
+    vault,
+    callCustomer,
+    openWhatsAppOrder,
+    confirmOrder,
+    cancelOrder,
+    markNoAnswer,
+  } = useAppStore();
 
   const [lane, setLane] = useState<OrdersLane>("confirm");
   const [query, setQuery] = useState("");
@@ -258,14 +261,14 @@ export function OrdersScreen() {
                 </Text>
               ) : null}
 
-              {/* Thumb-first action bar */}
+              {/* Thumb-first action bar (Demo-mode isolated via store actions) */}
               <View style={styles.actionsRow}>
                 <ActionButton
                   label={t("orders.call")}
                   size="sm"
                   variant="secondary"
                   icon={<Phone size={14} color={palette.text} />}
-                  onPress={() => void callCustomerPhone(item.customerPhone)}
+                  onPress={() => void callCustomer(item.customerPhone)}
                   style={{ flex: 1 }}
                 />
                 <ActionButton
@@ -273,12 +276,7 @@ export function OrdersScreen() {
                   size="sm"
                   variant="success"
                   icon={<MessageCircle size={14} color={palette.success} />}
-                  onPress={() =>
-                    void openPhoneWhatsApp(
-                      item.customerPhone,
-                      buildConfirmationMessage(item, vault.shopName, "confirm"),
-                    )
-                  }
+                  onPress={() => void openWhatsAppOrder(item)}
                   style={{ flex: 1 }}
                 />
               </View>

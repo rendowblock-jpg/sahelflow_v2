@@ -158,15 +158,15 @@ export function InboxScreen() {
               {[
                 {
                   label: t("inbox.quickConfirm"),
-                  text: "السلام عليكم، هل تؤكد طلبك لنرسله اليوم إن شاء الله؟",
+                  text: t("inbox.quickConfirmText"),
                 },
                 {
                   label: t("inbox.quickRelance"),
-                  text: "حاولنا الاتصال بك لتأكيد الطلب، يرجى الرد علينا هنا.",
+                  text: t("inbox.quickRelanceText"),
                 },
                 {
                   label: t("inbox.quickShipped"),
-                  text: "تم شحن طلبك بنجاح وسيصلك قريباً بإذن الله.",
+                  text: t("inbox.quickShippedText"),
                 },
               ].map((q) => (
                 <Pressable

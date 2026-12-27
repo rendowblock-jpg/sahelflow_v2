@@ -23,7 +23,6 @@ export function parseDarijaOrderOffline(
 ): ExtractedDarijaOrder {
   const text = rawText.trim();
 
-  // Extract Algerian mobile number
   const phoneMatch = text.match(/(?:\+?213[\s.-]?)?(0?[567](?:[\s.-]?\d){8})/);
   let phone = "";
   if (phoneMatch?.[1]) {
@@ -31,17 +30,15 @@ export function parseDarijaOrderOffline(
     phone = digits.length === 9 ? `0${digits}` : digits;
   }
 
-  // Match wilaya across all 69 wilayas & common Arabizi/French aliases
   const matchedWilaya = findWilayaInText(text) ?? wilayaByCode("16");
 
-  // Detect quantity (Arabic/Latin digits near product or start)
-  const qtyMatch = text.match(/(?:^|\s)([1-9])(?:\s*(?:حبات|قطع|خويا|pcs|x|×|سيروم|عطر|باقة|ساعة|flacon|pack))/i);
+  const qtyMatch = text.match(
+    /(?:^|\s)([1-9])(?:\s*(?:حبات|قطع|خويا|pcs|x|×|سيروم|عطر|باقة|ساعة|flacon|pack))/i,
+  );
   const quantity = qtyMatch?.[1] ? Math.min(10, Math.max(1, Number(qtyMatch[1]))) : 1;
 
-  // Detect Stop-Desk vs Home delivery
   const isDesk = /مكتب|بيرو|stop[\s-]?desk|bureau|agence|yalidine/i.test(text);
 
-  // Match best catalog product by keyword overlap
   const lower = text.toLowerCase();
   let bestProduct = products[0];
   let bestScore = -1;
@@ -60,7 +57,6 @@ export function parseDarijaOrderOffline(
     }
   }
 
-  // Extract name after "اسمي" / "je suis" / "nom" or fallback clean words
   let customerName = "";
   const nameMatch = text.match(/(?:اسمي|الاسم|nom\s*:?|je suis|انا)\s+([^\d,،.\n]{3,28})/i);
   if (nameMatch?.[1]) {
@@ -79,10 +75,29 @@ export function parseDarijaOrderOffline(
   };
 }
 
+function mergeParsedAiResult(
+  rawJson: string,
+  baseline: ExtractedDarijaOrder,
+): ExtractedDarijaOrder {
+  const parsed = JSON.parse(rawJson) as Partial<ExtractedDarijaOrder>;
+  return {
+    customerName: parsed.customerName || baseline.customerName,
+    customerPhone: parsed.customerPhone || baseline.customerPhone,
+    wilayaCode: parsed.wilayaCode
+      ? String(parsed.wilayaCode).replace(/\D/g, "").slice(0, 2).padStart(2, "0")
+      : baseline.wilayaCode,
+    commune: parsed.commune || baseline.commune,
+    productId: parsed.productId || baseline.productId,
+    quantity: Math.max(1, Number(parsed.quantity) || baseline.quantity),
+    deliveryMode: parsed.deliveryMode === "stopdesk" ? "stopdesk" : baseline.deliveryMode,
+    source: "cloud_ai",
+  };
+}
+
 /**
- * Autonomous PC-Off Darija AI Order Extractor:
- * Uses the seller's encrypted Groq/Gemini BYOK key directly from the phone when available,
- * and falls back seamlessly to the instant offline Darija parser when offline or unconfigured.
+ * Autonomous PC-Off Darija AI Order Extractor (Audit P2-4):
+ * Supports BOTH Groq Chat Completions AND Google Gemini `generateContent` using
+ * the seller's encrypted BYOK key, falling back cleanly to offline heuristics.
  */
 export async function extractOrderFromDarijaText(params: {
   text: string;
@@ -127,19 +142,38 @@ export async function extractOrderFromDarijaText(params: {
       };
       const rawJson = data.choices?.[0]?.message?.content;
       if (!rawJson) return baseline;
-      const parsed = JSON.parse(rawJson) as Partial<ExtractedDarijaOrder>;
-      return {
-        customerName: parsed.customerName || baseline.customerName,
-        customerPhone: parsed.customerPhone || baseline.customerPhone,
-        wilayaCode: parsed.wilayaCode
-          ? String(parsed.wilayaCode).padStart(2, "0")
-          : baseline.wilayaCode,
-        commune: parsed.commune || baseline.commune,
-        productId: parsed.productId || baseline.productId,
-        quantity: Math.max(1, Number(parsed.quantity) || baseline.quantity),
-        deliveryMode: parsed.deliveryMode === "stopdesk" ? "stopdesk" : baseline.deliveryMode,
-        source: "cloud_ai",
+      return mergeParsedAiResult(rawJson, baseline);
+    }
+
+    if (ai.provider === "gemini") {
+      const model = (ai.model ?? "gemini-2.0-flash").replace(/[^a-zA-Z0-9._-]/g, "");
+      const res = await fetchImpl(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": ai.apiKey,
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: `${systemPrompt}\nProducts:\n${catalogList}` }],
+            },
+            contents: [{ role: "user", parts: [{ text: params.text }] }],
+            generationConfig: {
+              temperature: 0,
+              responseMimeType: "application/json",
+            },
+          }),
+        },
+      );
+      if (!res.ok) return baseline;
+      const data = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
       };
+      const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawJson) return baseline;
+      return mergeParsedAiResult(rawJson, baseline);
     }
   } catch {
     return baseline;
