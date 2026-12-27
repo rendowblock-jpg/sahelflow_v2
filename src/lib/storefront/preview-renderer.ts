@@ -280,13 +280,25 @@ export function renderStudioPreviewHtml(input: StudioPreviewRequest): {
   // prepend the seamless image stack directly inside <main id="main">.
   if (requestedPage === "landing-page" && input.landingImages && input.landingImages.length > 0) {
     const gap = Math.max(0, Math.min(200, Math.round(input.landingImageGap ?? 0)));
-    const stackMarkup = `<section class="sf-lp-stack" style="gap:${gap}px" data-sf-section="media">${input.landingImages
-      .map(
-        (img) =>
-          `<img src="${escapeAttr(img.url)}" alt="${escapeAttr(img.altText ?? draft.name)}" loading="eager">`,
-      )
-      .join("")}</section>`;
-    html = html.replace('<main id="main">', `<main id="main">\n${stackMarkup}`);
+    const safeLandingImages = input.landingImages
+      .map((img) => {
+        const normalized = normalizePreviewImageUrl(img.url);
+        if (!normalized) return null;
+        return {
+          url: normalized.replace(`${LOCAL_UPLOAD_SENTINEL}/uploads/`, "/uploads/"),
+          altText: img.altText,
+        };
+      })
+      .filter((img): img is { url: string; altText?: string | null } => img !== null);
+    if (safeLandingImages.length > 0) {
+      const stackMarkup = `<section class="sf-lp-stack" style="gap:${gap}px" data-sf-section="media">${safeLandingImages
+        .map(
+          (img) =>
+            `<img src="${escapeAttr(img.url)}" alt="${escapeAttr(img.altText ?? draft.name)}" loading="eager">`,
+        )
+        .join("")}</section>`;
+      html = html.replace('<main id="main">', () => `<main id="main">\n${stackMarkup}`);
+    }
   }
 
   // Pass Studio inspector state via safe data-* attributes on <body> and load
@@ -309,12 +321,11 @@ export function renderStudioPreviewHtml(input: StudioPreviewRequest): {
     .join(" ");
 
   if (bodyDataAttrs) {
-    html = html.replace("<body ", `<body ${bodyDataAttrs} `);
+    html = html.replace("<body ", () => `<body ${bodyDataAttrs} `);
   }
-
   html = html.replace(
     "</body>",
-    '<script src="/api/storefront/preview-assets/studio-bridge.js" defer></script>\n</body>',
+    () => '<script src="/api/storefront/preview-assets/studio-bridge.js" defer></script>\n</body>',
   );
 
   return {

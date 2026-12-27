@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/hooks/use-i18n";
 
@@ -45,6 +46,7 @@ export function WhatsAppCloudPanel({ canManage }: { canManage: boolean }) {
   const [data, setData] = useState<CloudStatusBody | null>(null);
   const [selectedTab, setSelectedTab] = useState<"baileys" | "cloud_api">("baileys");
   const [editing, setEditing] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [accessToken, setAccessToken] = useState("");
   const [phoneNumberId, setPhoneNumberId] = useState("");
   const [wabaId, setWabaId] = useState("");
@@ -189,16 +191,30 @@ export function WhatsAppCloudPanel({ canManage }: { canManage: boolean }) {
 
   async function deleteCreds() {
     setBusy("delete");
+    setFeedback(null);
     try {
-      await fetch("/api/integrations/whatsapp-cloud", {
+      const res = await fetch("/api/integrations/whatsapp-cloud", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "delete" }),
       });
+      if (!res.ok) {
+        setFeedback({
+          ok: false,
+          text: ui("تعذّر حذف مفاتيح WhatsApp Cloud.", "Impossible de supprimer les clés WhatsApp Cloud.", "Could not remove WhatsApp Cloud credentials."),
+        });
+        return;
+      }
       setSelectedTab("baileys");
       await refresh();
+    } catch {
+      setFeedback({
+        ok: false,
+        text: ui("خطأ في الشبكة أثناء الحذف.", "Erreur réseau lors de la suppression.", "Network error removing credentials."),
+      });
     } finally {
       setBusy(null);
+      setConfirmDeleteOpen(false);
     }
   }
 
@@ -423,8 +439,16 @@ export function WhatsAppCloudPanel({ canManage }: { canManage: boolean }) {
                   {busy === "test" ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
                   {ui("اختبار الاتصال", "Tester", "Test connection")}
                 </Button>
-                <Button type="button" size="sm" variant="outline" className="text-destructive" disabled={!canManage || busy !== null} onClick={() => void deleteCreds()}>
-                  <Trash2 className="size-4" />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="text-destructive"
+                  disabled={!canManage || busy !== null}
+                  aria-label={ui("حذف مفاتيح WhatsApp Cloud", "Supprimer les clés WhatsApp Cloud", "Remove WhatsApp Cloud credentials")}
+                  onClick={() => setConfirmDeleteOpen(true)}
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
                 </Button>
               </div>
             )}
@@ -438,6 +462,18 @@ export function WhatsAppCloudPanel({ canManage }: { canManage: boolean }) {
           </div>
         ) : null}
       </CardContent>
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        onOpenChange={setConfirmDeleteOpen}
+        destructive
+        title={ui("حذف مفاتيح WhatsApp Cloud API", "Supprimer les clés WhatsApp Cloud API", "Remove WhatsApp Cloud API credentials")}
+        description={ui(
+          "سيعود الإرسال تلقائياً إلى وضع WhatsApp Web (Baileys).",
+          "L'envoi reviendra automatiquement sur le mode WhatsApp Web (Baileys).",
+          "Outbound messaging will switch back to WhatsApp Web (Baileys).",
+        )}
+        onConfirm={() => deleteCreds()}
+      />
     </Card>
   );
 }

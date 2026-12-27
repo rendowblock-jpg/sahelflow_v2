@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useI18n } from "@/hooks/use-i18n";
 import type { Locale } from "@/lib/i18n";
 import { formatDZD } from "@/lib/utils";
 
@@ -33,15 +34,17 @@ const PLATFORMS = ["meta", "tiktok", "snapchat", "google", "other"] as const;
 type AdPlatform = (typeof PLATFORMS)[number];
 
 export function CodRoasCard({
-  locale,
+  locale: initialLocale,
   canUpdate,
 }: {
   locale: Locale;
   canUpdate: boolean;
 }) {
   const router = useRouter();
-  const isAr = locale === "ar";
-  const isFr = locale === "fr";
+  const { locale: activeLocale } = useI18n();
+  const effectiveLocale = activeLocale ?? initialLocale;
+  const isAr = effectiveLocale === "ar";
+  const isFr = effectiveLocale === "fr";
   const ui = (ar: string, fr: string, en: string) => (isAr ? ar : isFr ? fr : en);
 
   const [summary, setSummary] = useState<RoasSummary | null>(null);
@@ -50,14 +53,19 @@ export function CodRoasCard({
   const [amount, setAmount] = useState("");
   const [campaign, setCampaign] = useState("");
   const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       const res = await fetch("/api/analytics/roas?days=30", { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) {
+        setErrorMsg("load_failed");
+        return;
+      }
       setSummary((await res.json()) as RoasSummary);
+      setErrorMsg(null);
     } catch {
-      // Quiet fallback
+      setErrorMsg("load_failed");
     }
   }, []);
 
@@ -70,6 +78,7 @@ export function CodRoasCard({
     const num = Number(amount);
     if (!Number.isFinite(num) || num <= 0 || saving) return;
     setSaving(true);
+    setErrorMsg(null);
     try {
       const res = await fetch("/api/analytics/roas", {
         method: "POST",
@@ -80,13 +89,18 @@ export function CodRoasCard({
           ...(campaign.trim() ? { campaignName: campaign.trim() } : {}),
         }),
       });
-      if (res.ok) {
-        setAdding(false);
-        setAmount("");
-        setCampaign("");
-        await refresh();
-        router.refresh();
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setErrorMsg(body.error || "save_failed");
+        return;
       }
+      setAdding(false);
+      setAmount("");
+      setCampaign("");
+      await refresh();
+      router.refresh();
+    } catch {
+      setErrorMsg("save_failed");
     } finally {
       setSaving(false);
     }
@@ -141,6 +155,20 @@ export function CodRoasCard({
         ) : null}
       </CardHeader>
       <CardContent className="space-y-4">
+        {errorMsg ? (
+          <div role="alert" className="flex items-center justify-between gap-2 rounded-control bg-destructive-soft px-3 py-2 text-xs text-destructive-ink">
+            <span>
+              {errorMsg === "load_failed"
+                ? ui("تعذّر تحميل بيانات الإعلانات.", "Impossible de charger les données pubs.", "Could not load ad spend metrics.")
+                : errorMsg === "save_failed"
+                  ? ui("تعذّر حفظ المصروف الإعلاني.", "Impossible d'enregistrer la dépense pub.", "Could not save ad spend.")
+                  : errorMsg}
+            </span>
+            <Button type="button" size="sm" variant="outline" onClick={() => void refresh()}>
+              {ui("إعادة المحاولة", "Réessayer", "Retry")}
+            </Button>
+          </div>
+        ) : null}
         {adding ? (
           <div className="grid gap-3 rounded-surface border border-border/80 bg-muted/25 p-3.5 sm:grid-cols-3">
             <div className="space-y-1.5 sm:col-span-3">
@@ -151,6 +179,7 @@ export function CodRoasCard({
                     key={p}
                     type="button"
                     size="sm"
+                    aria-pressed={platform === p}
                     variant={platform === p ? "default" : "outline"}
                     onClick={() => setPlatform(p)}
                     className="h-7 text-xs"
