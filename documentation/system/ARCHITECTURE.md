@@ -4,7 +4,7 @@
 > **Product authority:** [`../product/PRODUCT.md`](../product/PRODUCT.md)
 > **Experience authority:** [`../product/EXPERIENCE.md`](../product/EXPERIENCE.md)
 > **Current-state authority:** [`CURRENT_STATE.md`](CURRENT_STATE.md)
-> **Last consolidated:** 2026-10-21
+> **Last consolidated:** 2026-12-27 (reconciled through FD-094)
 
 This document defines the final target and invariants. It does not claim the
 current implementation already satisfies them; source and evidence status
@@ -26,14 +26,14 @@ This specification is the target; this table says where each plane's code is, so
 
 | Plane | Where | Notes |
 |---|---|---|
-| 2.1 Windows desktop | `src/` (app), `src-tauri/` (native shell and installer), `sidecars/` | |
-| 2.2 Cloudflare control plane | `control-plane/licensing`, `control-plane/backup`, `control-plane/connected`, `control-plane/storefront` | One Worker each. Only `licensing` has a committed `wrangler.toml`; the other three have `wrangler.jsonc.example` files, so for them this row reads the examples. Each has a D1 database; an R2 bucket is bound only in `backup`; only `licensing` has a custom domain. No Queues or Durable Objects appear in any of those files |
-| 2.3 Relay and projections | `control-plane/connected` | |
-| 2.4 Zero-knowledge backup | `control-plane/backup`, `src-tauri/src/backup_recovery` | |
-| 2.5 Hosted storefront | `control-plane/storefront` | Which public pages, hosted photos and templates are built is read from that folder, not from this document |
-| 2.6 PWA and browser clients | `src/app/manifest.ts`, `src/components/pwa`, `control-plane/pwa` (the phone app), `src/lib/connected-platform` (the desktop side of pairing and remote commands) | The relay it talks to is `control-plane/connected` (2.3). Whether the phone app is deployed or can be paired is read from `PHONE_PAIRING_AVAILABLE` in `src/lib/connected-platform/pairing-link.ts`, not from this table. |
-| 2.7 Providers | `src/lib/integrations`, `src/lib/ai`, `sidecars/whatsapp`, `sidecars/mcp` | |
-| 2.8 Founder administration | `tools/license-desk` (the Founder's offline licence desk) | No code referring to a separate online "Founder Console" was found |
+| 2.1 Windows desktop | `src/` (app), `src-tauri/` (native shell, system tray `src-tauri/src/tray.rs`, installer, updater), `sidecars/` | Atmospheric multi-theme UI, close-to-tray residency, native Windows push |
+| 2.2 Cloudflare control plane | `control-plane/licensing`, `control-plane/backup`, `control-plane/connected`, `control-plane/storefront` | One Worker each. Only `licensing` has a committed `wrangler.toml`; the other three have `wrangler.jsonc.example` files. Each has a D1 database; an R2 bucket is bound in `backup`; only `licensing` has a custom domain. No Queues or Durable Objects appear in those files |
+| 2.3 Relay and projections | `control-plane/connected` | E2EE relay envelopes & remote command queue |
+| 2.4 Zero-knowledge backup | `control-plane/backup`, `src-tauri/src/backup_recovery` | Client-encrypted backups & recovery ceremonies |
+| 2.5 Hosted storefront | `control-plane/storefront`, `src/lib/storefront/` | 6 flagship Couture styles (`noir`, `bloom`, `lumen`, `atelier`, `pulse`, `souk`), exact-parity Studio preview, quantity offers, fake-order gate, 69-wilaya checkout |
+| 2.6 Native Android companion & legacy PWA | `mobile/` (standalone Expo SDK 53 / React Native Android APK, FD-094), `src/lib/connected-platform/` (desktop relay/command side), `control-plane/pwa/` (legacy browser PWA retained for test continuity) | `mobile/` ships hardware-backed E2EE + Autonomous PC-Off Revenue Engine with isolated CI/release (`.github/workflows/mobile-ci.yml`, `.github/workflows/mobile-release.yml`). Live desktop pairing toggle lives at `PHONE_PAIRING_AVAILABLE` in `src/lib/connected-platform/pairing-link.ts`. |
+| 2.7 Providers & 2026 Algerian COD stack | `src/lib/integrations/`, `src/lib/whatsapp/`, `src/lib/delivery/`, `src/lib/marketing/`, `src/lib/accounting/`, `src/lib/ai/`, `sidecars/whatsapp`, `sidecars/mcp` | 36+ courier presets, Smart Comparator, A6 Code128B batch labels, Meta Cloud API BYOK + Baileys Anti-Ban Guard, Gemini + Groq Vision + Darija Voice AI, Meta/TikTok/Snap CAPI, True CPDO/ROAS, SahelShield |
+| 2.8 Founder administration | `tools/license-desk` (Founder's offline licence desk) | Offline permanent license signing; no online Founder Console with operational plaintext |
 
 Parts of this specification are intentionally ahead of the code. The ones found to have no implementation when this table was written are marked **(target, not built)** in place.
 
@@ -81,21 +81,24 @@ A cloud receipt, queue acknowledgement or projection is not a canonical desktop 
 - Accepts durable public checkout receipts while the desktop may be offline.
 - Relays/imports receipts to the allocated canonical desktop/shop.
 - Distinguishes receipt acceptance from canonical order commitment.
-- Serves each store at `https://shop.sahelflow.com/<slug>` with no separate store domain (FD-074), Arabic first (FD-077), with product photos hosted by SahelFlow (FD-076). The code defines eleven template ids: `sahara`, `atlas`, `oasis`, `prime`, `souk`, `reel` (Prime, Souk and Reel: FD-078), `noir`, `lumen`, `atelier`, `pulse` and `bloom`. The list is `STOREFRONT_TEMPLATE_IDS` in `src/lib/storefront/presentation-types.ts`; the Worker keeps a copy in `control-plane/storefront/shared.ts` (its bundle cannot import from `src/`), and `control-plane/storefront/schema.sql` and `control-plane/storefront/migrations/0004_template_ids_five_styles.sql` list the same ids. `control-plane/storefront/template-ids.test.ts` keeps all of them equal. `sahara`, `atlas` and `oasis` render from the shared stylesheet alone; each of the other eight adds its own stylesheet and is selected by the page's `data-voice` attribute (`control-plane/storefront/web/styles/`).
+- Serves each store at `https://shop.sahelflow.com/<slug>` with no separate store domain (FD-074), Arabic first (FD-077), with product photos hosted by SahelFlow (FD-076).
+- **Six Flagship Couture Styles (FD-093):** Store Studio curates 6 rebuilt, agency-grade storefront styles (`noir`, `bloom`, `lumen`, `atelier`, `pulse`, `souk`) with WCAG AA/AAA signature palettes in `src/lib/storefront/template-presets.ts` and edge-compiled hashed bundles (`shop.css` < 10 KB gzip, `shop.js` < 9.1 KB gzip). For backward compatibility with existing drafts and releases, `STOREFRONT_TEMPLATE_IDS` (`src/lib/storefront/presentation-types.ts`), `control-plane/storefront/shared.ts`, `control-plane/storefront/schema.sql`, and `control-plane/storefront/migrations/0004_template_ids_five_styles.sql` keep all eleven IDs synchronized via `control-plane/storefront/template-ids.test.ts`.
+- **Full-Canvas Exact-Parity Studio:** Desktop Store Studio renders the exact production Worker SSR output inside an isolated preview `<iframe>` (`POST /api/storefront/preview`) with 60fps `sf-studio:live-patch` token/text updates over `postMessage`, click-to-inspect sections, double-click inline editing, and a smart-docked Inspector (`2xl` permanent dock, floating drawer on `< 1536px`).
 
-### 2.6 PWA/browser clients
+### 2.6 Native Android companion (`mobile/`) & legacy PWA
 
-- Authenticate as tenant members/devices.
-- Read permitted encrypted projections and submit limited signed commands.
-- Never become a second authoritative database.
-- Exclude licensing, key recovery, backup restore, secrets, destructive shop administration and other high-risk desktop-only administration unless separately certified.
-- In the repository the phone app is its own build (`control-plane/pwa/build.mjs`), separate from the desktop web app's manifest and service-worker registration. Its commands pass through the relay (`control-plane/connected`) and the desktop runs them in `src/lib/connected-platform/remote-command-executor.ts`, which stays the authority for the result. Deployment and pairing are not stated here: read the places named in the table above.
+- **Primary mobile architecture (FD-094):** Standalone native Android APK built with React Native + Expo SDK 53 under `mobile/`, completely isolated from desktop TypeScript/ESLint/Vitest/CI configs (`scripts/classify-pr-risk.ts` `isMobileIsolatedPath`, `.github/workflows/mobile-ci.yml`, `.github/workflows/mobile-release.yml`).
+- **Cryptographic & hardware boundary:** Audited `@noble/curves` Ed25519 + X25519 + AES-256-GCM (`mobile/src/crypto/e2ee.ts`) backed by Android Keystore (`mobile/src/crypto/keystore.ts`), Biometric lock (`mobile/src/services/biometrics.ts`), local SQLite mirror (`mobile/src/storage/db.ts`), native camera QR Pairing & Return Barcode Scanner (`mobile/src/components/QrBarcodeScannerModal.tsx`), and signed APK auto-updater (`mobile/src/services/updater.ts`).
+- **Autonomous PC-Off Revenue Engine:** When the seller's Windows PC is offline, the mobile app can pull and decrypt new Cloudflare storefront orders (`mobile/src/sync/storefront-pull.ts`), compare and book Algerian couriers directly (`mobile/src/autonomous/couriers.ts`), generate 100×150mm A6 PDF bordereaux (`mobile/src/autonomous/bordereau.ts`), message customers via Meta Cloud API or 1-tap `wa.me` (`mobile/src/autonomous/whatsapp.ts`), and extract Darija orders (`mobile/src/autonomous/darija-ai.ts`). Every direct phone booking emits an idempotent `command.deliveries.record_direct` ledger envelope so desktop reconciles it with zero duplicate shipments upon reconnect.
+- **Desktop authority preserved:** Mobile never becomes an uncontrolled multi-master database; high-risk administration (licensing, key recovery, backup restore, destructive shop deletion) stays desktop-only.
+- **Legacy PWA:** `control-plane/pwa/build.mjs` remains in the repository for test continuity while superseded architecturally by `mobile/`. Desktop command execution lives in `src/lib/connected-platform/remote-command-executor.ts`, and pairing availability is governed by `PHONE_PAIRING_AVAILABLE` in `src/lib/connected-platform/pairing-link.ts`.
 
-### 2.7 Provider workers
+### 2.7 Provider workers & 2026 Algerian COD stack
 
-- WhatsApp, Gemini, courier, commerce and any approved export integrations.
-- Consume durable intents/events with idempotency, retry, reconciliation and capability-specific certification.
-- Expose only Founder-approved and currently certified capabilities.
+- **Dual-Mode WhatsApp (FD-091):** Official Meta WhatsApp Cloud API BYOK (`src/lib/whatsapp/cloud-api-client.ts`) alongside Baileys personal WhatsApp protected by Anti-Ban Guard (`src/lib/whatsapp/anti-ban-cadence.ts`, `sidecars/whatsapp/`).
+- **Algerian Logistics (FD-091):** 36+ courier presets (`src/lib/integrations/delivery/carrier-presets.ts`) covering Yalidine/Guepex/Yalitec/Easy&Speed with live Stop-Desk center sync, 32 EcoTrack/NOEST presets, 69-wilaya ZR Express v2 (`src/lib/integrations/delivery/zr-express-v2.ts`), Smart Carrier Comparator (`src/lib/integrations/delivery/comparator.ts`), and 100×150mm A6 Code128B batch bordereaux (`src/lib/delivery/batch-a6-labels.ts`).
+- **Ad Attribution, ROAS & Anti-Return (FD-091):** Meta, TikTok v1.3, and Snapchat v3 server-side CAPI (`src/lib/marketing/ad-capi.ts`), True CPDO & Net Profit After Ad Spend (`src/lib/accounting/ad-roas.ts`), and SahelShield zero-PII refuser network.
+- **Commerce & AI:** Shopify, WooCommerce, YouCan, Google Sheets bridge, Gemini + Groq Vision + Darija Vocal-to-Order AI, and local MCP sidecar (`sidecars/mcp/`). Every provider consumes durable intents/events with idempotency, retry, reconciliation, and capability-specific certification.
 
 ### 2.8 Founder administration and public/support surfaces
 
@@ -616,7 +619,8 @@ No specific courier is a locked Founder promise merely because current code or a
 - Draft builder data is separate from immutable release artifacts.
 - Each publish creates versioned release data with template, catalog/allocation, media, domain and rollback parent.
 - Desktop owns physical stock; cloud consumes only delegated allocation.
-- Three materially distinct templates pass independent visual, mobile, performance, RTL, accessibility and checkout evidence.
+- Six flagship Couture styles (`noir`, `bloom`, `lumen`, `atelier`, `pulse`, `souk`) pass visual, mobile, edge-bundle budget (`shop.css` < 10 KB gz, `shop.js` < 9.1 KB gz), RTL, accessibility, and checkout evidence (FD-093).
+- Quantity offer ladders (`src/lib/storefront/studio-offers.ts`), fake-order honeypot/timing gates, 69-wilaya checkout, and Meta/TikTok/Snapchat ad tracking (`src/lib/storefront/studio-tracking.ts`) compile into immutable release artifacts.
 
 ### 12.2 Checkout
 
@@ -635,14 +639,14 @@ Domain ownership/TLS are verified. Media is content-addressed, versioned, scanne
 
 ## 13. AI architecture
 
-- Seller owns and supplies the Google AI Studio key.
-- Provider/model registry is centrally versioned; `gemini-3.5-flash` is the current approved default, not an immutable scattered code assumption.
-- No key or provider outage never breaks core non-AI operation.
-- Professional AR/FR/EN wizard covers key creation, restrictions, safe test, privacy acknowledgement, secure storage, quota/error diagnosis, rotation and disconnection.
-- Deterministic local extraction, tokenization/redaction, schema validation and manual fallback are mandatory.
-- Default privacy-safe mode never silently sends raw customer data, confidential records, credentials, sensitive finance data or complete WhatsApp histories.
+- Seller owns and supplies BYOK credentials for **Google AI Studio (Gemini)** and/or **Groq** (text + vision fallback); SahelFlow never pools seller inference through a shared key.
+- Provider/model registry is centrally versioned and surfaced live in the AI Agent workspace (no hardcoded active-model badge, FD-090).
+- **Darija Vocal-to-Order & Language Policy (FD-090, FD-091):** Understands Algerian Darija (text and voice-note transcription) plus mixed Arabic/French inputs while responding in professional Arabic (or active UI locale).
+- No key or provider outage ever breaks core non-AI operation.
+- Deterministic local extraction, tokenization/redaction, schema validation, and manual fallback are mandatory.
+- Default privacy-safe mode never silently sends raw customer data, confidential records, credentials, sensitive finance data, or complete WhatsApp histories.
 - Payload builders are allowlisted and data-classified; raw objects are never serialized by convenience.
-- Real Darija/Arabic/French/mixed corpora validate extraction, redaction and error behavior.
+- Real Darija/Arabic/French/mixed corpora validate extraction, redaction, and error behavior.
 - Typed schemas validate responses.
 - Suggestions are drafts/action plans. Mutations require authenticated permission/current-state check and explicit bound approval where policy requires.
 - Safe request metadata is auditable without prohibited plaintext.
@@ -901,8 +905,8 @@ Stable requires all Founder gates plus:
 This specification does not authorize:
 
 - subscription or feature tiers;
-- native Android application;
-- macOS/native Linux Stable release;
+- native iOS application (native Android companion APK is authorized under FD-094);
+- macOS/native Linux desktop Stable release;
 - multiple canonical Windows installations under a standard license;
 - cloud multi-master operational database;
 - enterprise SSO/AD, payroll, attendance or surveillance;

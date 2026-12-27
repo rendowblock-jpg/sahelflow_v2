@@ -1214,3 +1214,55 @@ On 2026-11-24 and 2026-11-29 the Founder directed: "yes make the release and tel
   no ledger row and does not turn source or CI evidence into installed or
   live-provider evidence. Hosted Cloudflare D1 migrations remain separate and
   require explicit go-ahead.
+
+## FD-089 — AAA Production Polish, UI/UX Mastery & Market Breaker v1 (2026-12-24, ADOPTED)
+
+On 2026-12-23 and 2026-12-24 the Founder directed a full engineering cleanup to eliminate unfinished scaffolding and ship a cohesive production-grade Windows desktop experience:
+
+- **Scope:** HiDPI startup/splash window sizing fix, owner license activation and transfer UX clarity, privacy-safe automatic error telemetry, a 4-wave AAA UI/UX mastery overhaul across every screen and interaction, installer payload reduction (~95 MB), security hardening, smart Algerian order import, net-profit clarity, and keyboard-first Confirmation Queue operations.
+- **Releases:** Signed internal builds `1.0.0-internal.53` (PR #730), `1.0.0-internal.54` (PR #731), and `1.0.0-internal.55` (PR #732) under the FD-088 customer-online licensing authority (`sahelflow.com`).
+
+## FD-090 — Atmospheric Themes, Windows Tray Residency, Native Push & Workspace Ergonomics (2026-12-25, ADOPTED)
+
+On 2026-12-25 the Founder reviewed installed builds (`Internal.56`) and directed specific visual and operational upgrades:
+
+- **Atmospheric Theme System:** Replace flat themes with atmospheric multi-layer Light & Dark modes and 7 color themes (`Sahel`, `Atlas`, `Oasis`, `Dune`, `Sky`, `Ruby`, `Slate` in `src/app/theme-preset-system.css`).
+- **Layout & Tables:** Promote KPI StatCards to the top of the Dashboard, unify Orders StatCards with all other workspaces, retire the Normal/Compressed table density toggle in favor of auto-optimized responsive tables, update the built-in yearly Algerian e-commerce demo dataset, and bound the Settings → Security sessions list.
+- **Desktop Residency & Push:** Closing the main window (`X`) minimizes SahelFlow to the Windows system tray (`src-tauri/src/tray.rs`) so background sync and alerts stay active, paired with native Windows desktop push notifications for new orders and operational alerts.
+- **Sidebar, Profile & AI Polish:** Scrollable sidebar navigation groups with Collapse moved to the top-left brand header, Settings pinned to the bottom, dynamic seller profile name in the top-bar badge, persistent notification deletion, live active AI provider/model indicator, and professional Arabic AI Agent responses that understand Algerian Darija input.
+- **Releases:** Signed internal builds `1.0.0-internal.56` (PR #733) and `1.0.0-internal.57` (PR #734).
+
+## FD-091 — 2026 Algerian Market Dominance Stack & Dual-Mode WhatsApp (2026-12-26, ADOPTED)
+
+On 2026-12-26 the Founder approved the 2026 Algerian COD integration expansion while explicitly noting that solo sellers and developers without a Registre de Commerce cannot be blocked by official Meta Business verification alone:
+
+- **Courier & Logistics Stack:** Yalidine/Guepex/Yalitec/Easy&Speed presets with live `/centers/` Stop-Desk sync, 32 EcoTrack/NOEST carrier presets (`src/lib/integrations/delivery/carrier-presets.ts`), 69-wilaya ZR Express v2 (`01`–`69` administrative reform fallback), Smart Carrier Comparator (`src/lib/integrations/delivery/comparator.ts`), and 100×150mm A6 Code128B batch bordereaux PDF printing (`src/lib/delivery/batch-a6-labels.ts`).
+- **Dual-Mode WhatsApp:** Official Meta WhatsApp Cloud API BYOK (`src/lib/whatsapp/cloud-api-client.ts`) alongside Baileys personal WhatsApp protected by Anti-Ban Guard (`src/lib/whatsapp/anti-ban-cadence.ts`), giving every seller a friction-free path regardless of Registre de Commerce status.
+- **AI, Ad Attribution & Anti-Return:** Darija Vocal-to-Order AI + Groq Vision fallback; Meta, TikTok v1.3, and Snapchat v3 server-side CAPI (`src/lib/marketing/ad-capi.ts`); True CPDO & Net Profit After Ad Spend / ROAS (`src/lib/accounting/ad-roas.ts`); SahelShield zero-PII refuser network and Return-Killer playbooks.
+- **Release:** Signed internal build `1.0.0-internal.60` (PR #737). Live provider certification remains governed by FRC-1, FRC-4, and FRC-5.
+
+## FD-092 — Zero-Friction Algerian Seller OS (2026-12-26, ADOPTED)
+
+On 2026-12-26 the Founder identified cognitive overload across dense operational screens and approved a whole-app progressive-disclosure architecture:
+
+- **Decluttered Settings:** Searchable 36+ courier picker with collapsed Advanced disclosures, clean 2-mode WhatsApp panel, plain-language Ad Tracking & SahelShield panels, and collapsed Advanced AI controls.
+- **In-Flow Superpowers:** Smart Shipment Box on Orders (Home/Stop-Desk + live centers + comparator), 1-click Batch A6 Print on Deliveries, Inbox Darija Vocal-to-Order action, Confirmation Queue Return-Killer Relance strip, Accounting True CPDO/ROAS card, 1-click Risk Engine protection presets (Relaxed / Balanced / Strict + SahelShield), 1-click Automations COD playbooks, and 3-step Store Studio launch strip.
+- **Release:** Signed internal build `1.0.0-internal.61` (PR #738).
+
+## FD-093 — Six Flagship Couture Storefront Styles & Full-Canvas Store Studio (2026-12-27, ADOPTED)
+
+On 2026-12-26 and 2026-12-27 the Founder reviewed Store Studio and directed an agency-grade rebuild inspired by top-tier COD stores (Shopify/YouCan ergonomics and high-craft luxury storefronts):
+
+- **Curated 6-Style Catalog:** Curate Store Studio down from 10+ cluttered choices to **6 flagship Couture styles** — `Noir`, `Bloom`, `Lumen`, `Atelier`, `Pulse`, and `Souk` — rebuilt with WCAG AA/AAA palettes (`src/lib/storefront/template-presets.ts`) under strict Cloudflare Edge size budgets (`shop.css` < 10 KB gzip, `shop.js` < 9.1 KB gzip). Legacy template IDs remain in `STOREFRONT_TEMPLATE_IDS` for backward compatibility with older drafts and releases.
+- **Full-Canvas Exact-Parity Studio:** Render the exact production Cloudflare Edge Worker storefront inside an isolated Studio `<iframe>` (`POST /api/storefront/preview`) with 60fps `sf-studio:live-patch` over `postMessage`, click-to-inspect sections, double-click inline editing, smart-docked Inspector (`2xl` permanent dock, floating drawer on `< 1536px`), miniature style cards with signature palette reset on switch, and `<details>` advanced disclosures.
+- **Releases:** Signed internal builds `1.0.0-internal.58` (PR #735), `1.0.0-internal.59` (PR #736), and `1.0.0-internal.62` (PR #739).
+
+## FD-094 — Standalone Native Android Companion APK (`mobile/`) with Autonomous PC-Off Engine (2026-12-27, ADOPTED)
+
+On 2026-12-27 the Founder superseded the legacy browser-only PWA companion concept (`control-plane/pwa/`) and authorized a standalone native Android APK companion (`mobile/`) that keeps sellers earning even when their Windows PC is powered off:
+
+- **Scope amendment:** Amends `PRODUCT.md` (sections 7 and 16) and `ARCHITECTURE.md` (sections 2.6 and 20) to include a standalone native Android companion APK built with React Native + Expo SDK 53 (`mobile/`). Desktop remains the canonical business authority; mobile never becomes an uncontrolled multi-master database.
+- **Autonomous PC-Off Revenue Engine:** Direct Cloudflare storefront order pull & decryption (`mobile/src/sync/storefront-pull.ts`), direct zero-CORS Algerian courier dispatch (`mobile/src/autonomous/couriers.ts`) with idempotent `command.deliveries.record_direct` reconciliation back to desktop (zero duplicate bookings), 100×150mm A6 PDF bordereau generation (`mobile/src/autonomous/bordereau.ts`), direct Meta Cloud API / 1-tap `wa.me` handoff (`mobile/src/autonomous/whatsapp.ts`), and offline + Groq/Gemini BYOK Darija AI (`mobile/src/autonomous/darija-ai.ts`).
+- **Security & Hardware:** Audited `@noble/curves` Ed25519 + X25519 + AES-256-GCM backed by Android Keystore (`mobile/src/crypto/e2ee.ts`, `mobile/src/crypto/keystore.ts`), Biometric lock (`mobile/src/services/biometrics.ts`), local SQLite mirror (`mobile/src/storage/db.ts`), native camera QR Pairing & Return Barcode Scanner (`mobile/src/components/QrBarcodeScannerModal.tsx`), and signed APK auto-updater (`mobile/src/services/updater.ts`).
+- **Complete Workflow Isolation:** `mobile/` is excluded from root `tsconfig.json`, `eslint.config.mjs`, `vitest.config.ts`, and desktop PR risk lanes (`scripts/classify-pr-risk.ts`), with dedicated `.github/workflows/mobile-ci.yml` and `.github/workflows/mobile-release.yml`.
+- **Initial Publication:** `SahelFlow Mobile v1.0.0` (PR #740, tag `sahelflow-mobile-v1.0.0`, 2026-12-27). Live desktop ↔ phone relay activation (`PHONE_PAIRING_AVAILABLE`) remains a separate gated step (`CURRENT_STATE.md`).

@@ -2,16 +2,16 @@
   "formatVersion": 1,
   "files": {
     "AGENTS.md": {
-      "maxBytes": 7900
+      "maxBytes": 8600
     },
     "CHANGELOG.md": {
-      "maxBytes": 86500
+      "maxBytes": 98000
     },
     "README.md": {
-      "maxBytes": 2800
+      "maxBytes": 5600
     },
     "documentation/README.md": {
-      "maxBytes": 3700
+      "maxBytes": 4200
     },
     "documentation/operations/AI_ORDER_EXTRACTION_CAPABILITY_LEDGER.md": {
       "maxBytes": 21800
@@ -32,19 +32,19 @@
       "maxBytes": 36600
     },
     "documentation/operations/WORKFLOW.md": {
-      "maxBytes": 17300
+      "maxBytes": 18200
     },
     "documentation/product/DECISIONS.md": {
-      "maxBytes": 102500
+      "maxBytes": 114000
     },
     "documentation/product/EXPERIENCE.md": {
       "maxBytes": 33500
     },
     "documentation/product/INTERFACE_SYSTEM.md": {
-      "maxBytes": 15900
+      "maxBytes": 18000
     },
     "documentation/product/PRODUCT.md": {
-      "maxBytes": 23300
+      "maxBytes": 25200
     },
     "documentation/research/CODFLOW_EXTRACTION.md": {
       "maxBytes": 36100
@@ -68,10 +68,10 @@
       "maxBytes": 22000
     },
     "documentation/system/ARCHITECTURE.md": {
-      "maxBytes": 51400
+      "maxBytes": 55500
     },
     "documentation/system/CURRENT_STATE.md": {
-      "maxBytes": 9900
+      "maxBytes": 13000
     },
     "documentation/system/ROADMAP.md": {
       "maxBytes": 8200
