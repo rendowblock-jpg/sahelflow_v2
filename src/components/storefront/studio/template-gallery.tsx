@@ -94,58 +94,90 @@ function TemplatePreview({ id }: { id: StorefrontTemplateId }) {
       </div>
 
       {id === "noir" ? (
-        <div className="absolute inset-x-0 bottom-0 top-4 bg-[#0d0c0b]">
-          <span className="absolute left-1/2 top-2 h-16 w-16 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(217,199,163,0.45)_0%,rgba(138,118,80,0.2)_42%,transparent_72%)]" />
-          <span className="absolute left-1/2 top-3 h-11 w-9 -translate-x-1/2 rounded-sm border border-[#d9c7a3]/45 bg-[#1b1814] shadow-lg" />
-          <span className="absolute inset-x-10 bottom-5 h-1.5 rounded-full bg-[#f1ebdf]/85" />
-          <span className="absolute left-1/2 bottom-2 h-2.5 w-14 -translate-x-1/2 border border-[#d9c7a3]/80" />
+        <div className="absolute inset-x-0 bottom-0 top-4 grid grid-cols-[1.1fr_0.9fr] items-center gap-2 bg-[#09090b] p-2.5">
+          <div className="space-y-1.5">
+            <span className="block h-1 w-8 rounded-full bg-[#d8c39e]/75" />
+            <span className="block h-2 w-full rounded-full bg-[#f5f0e6]/90" />
+            <span className="block h-1.5 w-3/4 rounded-full bg-[#f5f0e6]/35" />
+            <span className="mt-2 block h-3 w-12 rounded-[3px] bg-[#d8c39e]" />
+          </div>
+          <div className="relative flex h-full items-center justify-center rounded-md border border-[#d8c39e]/35 bg-[#131210] p-1">
+            <span className="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(216,195,158,0.28),transparent_70%)]" />
+            <span className="h-10 w-8 rounded-[3px] bg-gradient-to-b from-[#2b261f] to-[#171410] ring-1 ring-[#d8c39e]/30" />
+          </div>
         </div>
       ) : id === "bloom" ? (
-        <div className="absolute inset-x-0 bottom-0 top-4 bg-[#fcf6f8]">
-          <span className="absolute inset-x-0 top-0 h-[56%] bg-gradient-to-b from-[#1a050d] to-[#260914]" />
-          <span className="absolute start-1/2 top-2 h-11 w-9 -translate-x-1/2 rounded-t-full border border-white/25 bg-gradient-to-b from-[#f3b8ca] to-[#9a173e] rtl:translate-x-1/2" />
-          <span className="absolute inset-x-9 bottom-4 h-1.5 rounded-full bg-[#220b14]/75" />
-          <span className="absolute inset-x-12 bottom-1.5 h-2 rounded-full bg-[#9a173e]" />
+        <div className="absolute inset-x-0 bottom-0 top-4 bg-[#fcf8fa]">
+          <div className="relative grid h-[62%] grid-cols-[0.85fr_1.15fr] items-center gap-2 bg-gradient-to-br from-[#1d050e] via-[#120308] to-[#290815] px-2.5 py-1.5">
+            <span className="h-10 w-8 justify-self-center rounded-t-xl rounded-b-md border border-[#e5a0b8]/45 bg-gradient-to-b from-[#f3b8ca] to-[#8f1739] shadow-md" />
+            <div className="space-y-1">
+              <span className="block h-1 w-8 rounded-full bg-[#f5b8cd]/80" />
+              <span className="block h-1.5 w-full rounded-full bg-white/90" />
+              <span className="mt-1 block h-2.5 w-11 rounded-full bg-gradient-to-r from-[#db4b78] to-[#9f1239]" />
+            </div>
+          </div>
+          <div className="flex items-center justify-between px-2.5 pt-2">
+            <span className="h-2.5 w-14 rounded-full bg-[#8f1739]/15 ring-1 ring-[#8f1739]/25" />
+            <span className="h-2.5 w-12 rounded-full bg-[#8f1739]" />
+          </div>
         </div>
       ) : id === "lumen" ? (
-        <div className="absolute inset-x-0 bottom-0 top-4 bg-[#f4f6f8] p-2">
-          <div className="grid h-full grid-cols-2 gap-2">
-            <div className="rounded-sm border border-[#0e1114]/15 bg-white p-1.5 shadow-xs">
-              <span className="block h-full w-full rounded-[2px] bg-gradient-to-br from-[#0e1114] to-[#29323c]" />
+        <div className="absolute inset-x-0 bottom-0 top-4 bg-[#f5f7fa] p-2">
+          <div className="grid h-full grid-cols-[1fr_1fr] gap-2">
+            <div className="flex items-center justify-center rounded-md border border-[#0b0f17]/10 bg-white p-1.5 shadow-xs">
+              <span className="h-10 w-10 rounded-lg bg-gradient-to-br from-[#1e293b] to-[#0b0f17] shadow-sm" />
             </div>
             <div className="flex flex-col justify-center gap-1.5">
-              <span className="h-1.5 w-8 bg-[#d93a0b]" />
-              <span className="h-1.5 w-full bg-[#0e1114]/70" />
-              <span className="h-1 w-4/5 bg-[#0e1114]/25" />
-              <span className="mt-1 h-2.5 w-12 bg-[#0e1114]" />
+              <span className="h-1.5 w-8 rounded-full bg-[#2563eb]" />
+              <span className="h-2 w-full rounded-full bg-[#0b0f17]/85" />
+              <span className="h-3.5 w-full rounded-[4px] border border-[#0b0f17]/10 bg-white" />
+              <span className="h-2.5 w-12 rounded-full bg-[#0b0f17]" />
             </div>
           </div>
         </div>
       ) : id === "atelier" ? (
-        <div className="absolute inset-x-0 bottom-0 top-4 bg-[#f3eadc]">
-          <span className="absolute start-3 top-2.5 h-12 w-10 rotate-[-4deg] rounded-sm border-2 border-white bg-[#a9461f]/85 shadow-sm" />
-          <span className="absolute start-12 top-4 h-12 w-12 rotate-[4deg] rounded-sm border-2 border-white bg-[#5e6b3a]/75 shadow-sm" />
-          <span className="absolute end-3 top-3 size-6 rounded-full border-2 border-[#a9461f] bg-[#f3eadc]" />
-          <span className="absolute inset-x-3 bottom-2.5 h-1.5 rounded-full bg-[#2a1f18]/75" />
+        <div className="absolute inset-x-0 bottom-0 top-4 flex flex-col bg-[#f7f3ec]">
+          <div className="grid flex-1 grid-cols-[0.9fr_1.1fr] items-center gap-2 px-2.5 py-1.5">
+            <span className="h-10 w-9 justify-self-center rounded-[4px] border border-[#1f1915]/15 bg-white p-0.5 shadow-xs">
+              <span className="block h-full w-full rounded-[2px] bg-gradient-to-b from-[#d8b288] to-[#7c3218]" />
+            </span>
+            <div className="space-y-1">
+              <span className="block h-2 w-full rounded-full bg-[#1f1915]/85" />
+              <span className="block h-1 w-10 rounded-full bg-[#7c3218]" />
+              <span className="block h-2.5 w-11 rounded-[4px] bg-[#7c3218]" />
+            </div>
+          </div>
+          <div className="flex h-4 items-center justify-around bg-[#1a1410] px-3">
+            <span className="h-1 w-6 rounded-full bg-[#dfb98f]/85" />
+            <span className="h-1 w-6 rounded-full bg-[#dfb98f]/85" />
+            <span className="h-1 w-6 rounded-full bg-[#dfb98f]/85" />
+          </div>
         </div>
       ) : id === "pulse" ? (
-        <div className="absolute inset-x-0 bottom-0 top-4 bg-[#ddf93a]">
-          <span className="absolute inset-x-0 top-0 h-2.5 bg-[#0b0b0b]" />
-          <span className="absolute inset-x-2 top-4 h-3.5 bg-[#0b0b0b]" />
-          <span className="absolute inset-x-2 top-9 h-3.5 w-2/3 bg-[#0b0b0b]" />
-          <span className="absolute bottom-2 end-3 size-7 rotate-12 rounded-full border-2 border-[#0b0b0b] bg-[#e5271b]" />
+        <div className="absolute inset-x-0 bottom-0 top-4 flex flex-col bg-[#090b10]">
+          <span className="h-2 w-full bg-gradient-to-r from-[#c81e45] via-[#9f1239] to-[#c81e45]" />
+          <div className="grid flex-1 grid-cols-[1.05fr_0.95fr] items-center gap-2 px-2.5 py-1.5">
+            <div className="space-y-1.5">
+              <span className="block h-2 w-full rounded-full bg-white" />
+              <span className="block h-1.5 w-3/4 rounded-full bg-[#f59e0b]/85" />
+              <span className="block h-3 w-12 rounded-[4px] bg-gradient-to-r from-[#e11d48] to-[#be123c]" />
+            </div>
+            <div className="relative h-11 rounded-md border border-white/15 bg-[#121620]">
+              <span className="absolute bottom-1 end-1 h-2.5 w-7 rounded-[3px] border border-[#e11d48]/70 bg-[#090b10]/90" />
+            </div>
+          </div>
         </div>
       ) : (
-        <div className="absolute inset-x-0 bottom-0 top-4 bg-white p-2">
-          <div className="grid grid-cols-3 gap-1.5">
-            <span className="h-9 rounded-control bg-[#d3e0be]" />
-            <span className="h-9 rounded-control bg-[#f6d5c4]" />
-            <span className="h-9 rounded-control bg-[#d9d0f0]" />
-            <span className="h-4 rounded-control bg-[#15172a]/10" />
-            <span className="h-4 rounded-control bg-[#15172a]/10" />
-            <span className="h-4 rounded-control bg-[#15172a]/10" />
+        <div className="absolute inset-x-0 bottom-0 top-4 bg-white p-1.5">
+          <div className="mb-1.5 flex h-6 items-center justify-between rounded-md bg-gradient-to-r from-[#0f172a] to-[#132238] px-2">
+            <span className="h-1.5 w-12 rounded-full bg-white/90" />
+            <span className="h-2.5 w-7 rounded-full bg-[#10b981]" />
           </div>
-          <span className="absolute inset-x-2 bottom-1.5 h-2 rounded-full bg-[#15172a]" />
+          <div className="grid grid-cols-3 gap-1.5">
+            <span className="h-8 rounded-md border border-[#0f172a]/10 bg-[#f3f4f6]" />
+            <span className="h-8 rounded-md border border-[#0f172a]/10 bg-[#f3f4f6]" />
+            <span className="h-8 rounded-md border border-[#0f172a]/10 bg-[#f3f4f6]" />
+          </div>
         </div>
       )}
     </div>

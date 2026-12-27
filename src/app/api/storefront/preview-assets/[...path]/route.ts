@@ -282,7 +282,7 @@ const STUDIO_BRIDGE_JS = `(function(){
     }, 120);
   }, { passive: true });
 
-  // Listen to host highlight / scroll commands
+  // Listen to host highlight / scroll & 60fps instant live-patch commands
   window.addEventListener("message", function(event) {
     if (ORIGIN !== "*" && event.origin !== ORIGIN) return;
     var msg = event.data;
@@ -291,6 +291,40 @@ const STUDIO_BRIDGE_JS = `(function(){
       var el = applySelected(msg.sectionId || null, msg.sectionType || null);
       if (msg.scroll && el) {
         el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return;
+    }
+    if (msg.type === "sf-studio:live-patch") {
+      if (msg.cssVars && typeof msg.cssVars === "object") {
+        Object.keys(msg.cssVars).forEach(function(key) {
+          var val = msg.cssVars[key];
+          if (typeof val === "string" && key.indexOf("--") === 0) {
+            document.body.style.setProperty(key, val);
+          }
+        });
+      }
+      if (typeof msg.radius === "string") document.body.setAttribute("data-radius", msg.radius);
+      if (typeof msg.density === "string") document.body.setAttribute("data-density", msg.density);
+      if (typeof msg.ratio === "string") document.body.setAttribute("data-ratio", msg.ratio);
+      if (typeof msg.scheme === "string") document.body.setAttribute("data-scheme", msg.scheme);
+      if (msg.text && typeof msg.text === "object") {
+        if (typeof msg.text.headline === "string" && msg.text.headline.trim()) {
+          var h1 = document.querySelector(".sf-h1, .nx-brand, .lx-brand, .ax-brand, .px-giant, .bx-brand");
+          if (h1 && !h1.isContentEditable) h1.textContent = msg.text.headline;
+        }
+        if (typeof msg.text.body === "string" && msg.text.body.trim()) {
+          var lead = document.querySelector(".sf-hero .sf-lead, .nx-stage .sf-sub, .nx-cover .sf-lead, .lx-top .sf-sub, .lx-cover .sf-lead, .ax-quote .sf-sub, .ax-cover .sf-lead, .px-hero .sf-sub, .px-cover .sf-lead, .bx-intro .sf-sub, .bx-cover .sf-lead");
+          if (lead && !lead.isContentEditable) lead.textContent = msg.text.body;
+        }
+        if (typeof msg.text.ctaLabel === "string" && msg.text.ctaLabel.trim()) {
+          var ctaSpan = document.querySelector(".sf-hero .sf-btn span, .nx-cta span, .lx-cta span, .ax-cta span, .px-cta span, .bx-cta span");
+          if (ctaSpan && !ctaSpan.isContentEditable) ctaSpan.textContent = msg.text.ctaLabel;
+        }
+        if (typeof msg.text.announcement === "string" && msg.text.announcement.trim()) {
+          document.querySelectorAll(".sf-ann-set span").forEach(function(span) {
+            if (!span.isContentEditable) span.textContent = msg.text.announcement;
+          });
+        }
       }
     }
   });

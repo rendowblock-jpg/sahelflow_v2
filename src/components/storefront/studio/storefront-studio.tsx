@@ -101,7 +101,7 @@ export function StorefrontStudio({
   const [panelChoice, setPanelCollapsed] = useState<boolean | null>(null);
   const isPhone = usePhoneViewport();
   const panelCollapsed = panelChoice ?? isPhone;
-  // null = default (docked open on >=xl desktop, closed sheet on <xl); explicit false collapses on desktop too.
+  // null = default (docked open on >=2xl ultrawide, closed drawer on <2xl laptops so live canvas gets ~80% width).
   const [inspectorChoice, setInspectorOpen] = useState<boolean | null>(null);
   const inspectorOpen = inspectorChoice === true;
   const inspectorHiddenOnDesktop = inspectorChoice === false;
@@ -566,10 +566,10 @@ export function StorefrontStudio({
         publishing={publishBusy}
         publishLine={publishStatusView(publishPhase, t)}
         activeWaitsForPublish={activeWaitsForPublish({ published: publishedActive, current: draft.isActive })}
-        inspectorOpen={!inspectorHiddenOnDesktop}
+        inspectorOpen={inspectorOpen || (inspectorChoice === null && typeof window !== "undefined" && window.innerWidth >= 1536)}
         onToggleInspector={() =>
           setInspectorOpen((current) =>
-            current === null ? window.innerWidth < 1280 : !current,
+            current === null ? window.innerWidth < 1536 : !current,
           )
         }
         previewPage={previewPage}
@@ -623,7 +623,7 @@ export function StorefrontStudio({
           {panelCollapsed ? null : (
             <div
               data-studio-panel={panel}
-              className="w-[272px] shrink-0 min-h-0 overflow-y-auto border-e bg-background px-3 py-4 max-lg:w-[248px] max-md:absolute max-md:inset-x-0 max-md:bottom-full max-md:z-30 max-md:max-h-[60vh] max-md:w-full max-md:border-e-0 max-md:border-t max-md:shadow-(--elevation-3)"
+              className="w-[260px] shrink-0 min-h-0 overflow-y-auto border-e bg-background px-3 py-4 max-lg:w-[244px] max-md:absolute max-md:inset-x-0 max-md:bottom-full max-md:z-30 max-md:max-h-[60vh] max-md:w-full max-md:border-e-0 max-md:border-t max-md:shadow-(--elevation-3)"
             >
               {/* Guided 3-step quick launch strip (only while draft or missing essentials; auto-vanishes when live & ready) */}
               {!draft.isActive || draft.selectedProductIds.length === 0 || shippingMissing ? (
@@ -820,10 +820,10 @@ export function StorefrontStudio({
           aria-label={t("storefront.studio.inspector")}
           data-studio-inspector="true"
           className={cn(
-            "min-h-0 w-[300px] shrink-0 overflow-y-auto border-s bg-background p-4",
-            "max-xl:absolute max-xl:inset-y-0 max-xl:end-0 max-xl:z-20 max-xl:shadow-(--elevation-3)",
+            "min-h-0 w-[308px] shrink-0 overflow-y-auto border-s bg-background p-4",
+            "max-2xl:absolute max-2xl:inset-y-0 max-2xl:end-0 max-2xl:z-20 max-2xl:shadow-(--elevation-3)",
             "max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:max-h-[70%] max-md:w-full max-md:border-s-0 max-md:border-t",
-            inspectorHiddenOnDesktop ? "hidden" : !inspectorOpen && "max-xl:hidden",
+            inspectorHiddenOnDesktop ? "hidden" : !inspectorOpen && "max-2xl:hidden",
           )}
         >
           <button
