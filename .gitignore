@@ -69,5 +69,15 @@ Thumbs.db
 # App metadata (per-machine shop registry)
 data/app-meta.json
 
+# Mobile Companion APK (standalone Expo / React Native workspace)
+mobile/node_modules/
+mobile/.expo/
+mobile/android/
+mobile/ios/
+mobile/dist/
+mobile/*.keystore
+mobile/*.jks
+mobile/google-services.json
+
 # Legacy local auth secret file (never commit)
 data/auth-secret

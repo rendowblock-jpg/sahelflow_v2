@@ -1,0 +1,141 @@
+name: Release SahelFlow Mobile APK (Android)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Mobile release version (e.g. 1.0.0)"
+        required: true
+        default: "1.0.0"
+      release_notes:
+        description: "Release notes shown in GitHub Release & in-app updater"
+        required: false
+        default: "SahelFlow Mobile Companion — Autonomous COD Android APK"
+  push:
+    tags:
+      - "mobile-v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mobile-release
+  cancel-in-progress: false
+
+jobs:
+  build-signed-apk:
+    name: Build & Publish Signed Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Resolve release version
+        id: ver
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            V="${GITHUB_REF_NAME#mobile-v}"
+          else
+            V="${{ inputs.version }}"
+          fi
+          echo "version=${V}" >> "$GITHUB_OUTPUT"
+          echo "tag=sahelflow-mobile-v${V}" >> "$GITHUB_OUTPUT"
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci --legacy-peer-deps
+
+      - name: Verify TypeScript & unit tests before release
+        working-directory: mobile
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Expo Android Prebuild
+        working-directory: mobile
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Prepare Android Release Keystore
+        working-directory: mobile/android/app
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${KEYSTORE_B64}" ]; then
+            echo "${KEYSTORE_B64}" | base64 --decode > sahelflow-release.keystore
+            echo "STORE_PASS=${STORE_PASS}" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=${KEY_ALIAS}" >> "$GITHUB_ENV"
+            echo "KEY_PASS=${KEY_PASS}" >> "$GITHUB_ENV"
+            echo "SIGNING_KIND=production-secret-keystore" >> "$GITHUB_ENV"
+          else
+            # Deterministic fallback signing key when production keystore secrets are not yet configured
+            keytool -genkeypair -v -storetype PKCS12 \
+              -keystore sahelflow-release.keystore \
+              -alias sahelflow-mobile \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass sahelflow2026 -keypass sahelflow2026 \
+              -dname "CN=SahelFlow Mobile, O=SahelFlow, C=DZ"
+            echo "STORE_PASS=sahelflow2026" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=sahelflow-mobile" >> "$GITHUB_ENV"
+            echo "KEY_PASS=sahelflow2026" >> "$GITHUB_ENV"
+            echo "SIGNING_KIND=ephemeral-internal-keystore" >> "$GITHUB_ENV"
+          fi
+
+      - name: Assemble & Sign Release APK
+        working-directory: mobile/android
+        run: |
+          set -euo pipefail
+          ./gradlew assembleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="$(pwd)/app/sahelflow-release.keystore" \
+            -Pandroid.injected.signing.store.password="${STORE_PASS}" \
+            -Pandroid.injected.signing.key.alias="${KEY_ALIAS}" \
+            -Pandroid.injected.signing.key.password="${KEY_PASS}"
+
+      - name: Package APK & latest-android.json manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p mobile-release-out
+          APK_NAME="SahelFlow-Mobile-v${{ steps.ver.outputs.version }}.apk"
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk "mobile-release-out/${APK_NAME}"
+          SHA=$(sha256sum "mobile-release-out/${APK_NAME}" | awk '{print $1}')
+          echo "${SHA}  ${APK_NAME}" > "mobile-release-out/${APK_NAME}.sha256"
+          cat > mobile-release-out/latest-android.json <<EOF
+          {
+            "version": "${{ steps.ver.outputs.version }}",
+            "versionCode": 1,
+            "apkUrl": "https://github.com/${{ github.repository }}/releases/download/${{ steps.ver.outputs.tag }}/${APK_NAME}",
+            "sha256": "${SHA}",
+            "signing": "${SIGNING_KIND}",
+            "notes": "${{ inputs.release_notes || 'SahelFlow Mobile Companion APK' }}"
+          }
+          EOF
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.ver.outputs.tag }}"
+          TITLE="SahelFlow Mobile v${{ steps.ver.outputs.version }} (Android APK)"
+          gh release delete "${TAG}" --yes 2>/dev/null || true
+          gh release create "${TAG}" mobile-release-out/* \
+            --title "${TITLE}" \
+            --notes "Signed Android APK (${SIGNING_KIND}). Install directly on Android or scan QR from SahelFlow Desktop."
