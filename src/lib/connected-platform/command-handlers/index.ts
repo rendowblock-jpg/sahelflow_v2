@@ -1,4 +1,5 @@
 import type { ExecutableCommandKind } from "../command-policy";
+import { recordDirectDeliveryHandler } from "./deliveries";
 import { replyHandler } from "./messages";
 import { noteHandler } from "./notes";
 import { confirmHandler, rejectHandler } from "./orders";
@@ -10,4 +11,5 @@ export const HANDLERS: Readonly<Record<ExecutableCommandKind, CommandHandler>> =
   "command.orders.confirm": confirmHandler,
   "command.orders.reject": rejectHandler,
   "command.messages.reply": replyHandler,
+  "command.deliveries.record_direct": recordDirectDeliveryHandler,
 });

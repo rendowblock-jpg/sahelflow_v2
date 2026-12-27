@@ -37,8 +37,14 @@ function constMs(text: string, name: string): number {
 }
 
 describe("connected-platform contracts", () => {
-  it("lists the three projection kinds and maps them to relay message types", () => {
-    expect([...PROJECTION_KINDS]).toEqual(["dashboard", "orders", "conversations"]);
+  it("lists all projection kinds and maps them to relay message types", () => {
+    expect([...PROJECTION_KINDS]).toEqual([
+      "dashboard",
+      "orders",
+      "conversations",
+      "catalog",
+      "autonomous_vault",
+    ]);
     expect(projectionMessageType("orders")).toBe("projection.orders");
     for (const kind of PROJECTION_KINDS) {
       // protocol.ts accepts messageType matching this pattern.
@@ -54,6 +60,7 @@ describe("connected-platform contracts", () => {
       "command.orders.confirm",
       "command.orders.reject",
       "command.messages.reply",
+      "command.deliveries.record_direct",
     ]);
     for (const table of [COMMAND_PERMISSIONS, COMMAND_EXPIRY_MS, COMMAND_LABELS]) {
       expect(Object.keys(table).sort()).toEqual([...COMMAND_KINDS].sort());
@@ -81,6 +88,10 @@ describe("connected-platform contracts", () => {
       "orders.read",
       "conversations.read",
     ]);
+    expect(COMMAND_PERMISSIONS["command.deliveries.record_direct"].all).toEqual([
+      "deliveries.manage",
+      "orders.update",
+    ]);
   });
 
   it("commandPermitted needs ALL of `all` and one of `anyOf`", () => {
@@ -103,6 +114,7 @@ describe("connected-platform contracts", () => {
     expect(e["command.orders.confirm"]).toBe(12 * HOUR);
     expect(e["command.orders.reject"]).toBe(12 * HOUR);
     expect(e["command.comments.write"]).toBe(24 * HOUR);
+    expect(e["command.deliveries.record_direct"]).toBe(24 * HOUR);
     expect(e["command.messages.reply"]).toBeLessThan(e["command.orders.confirm"]);
     expect(e["command.orders.confirm"]).toBe(e["command.orders.reject"]);
     expect(e["command.orders.reject"]).toBeLessThan(e["command.comments.write"]);
@@ -155,7 +167,7 @@ describe("connected-platform contracts", () => {
     const policy = readText("./command-policy.ts");
     const block = /EXECUTABLE_COMMAND_KINDS = Object\.freeze\(\[([\s\S]*?)\]/.exec(policy);
     expect(block).not.toBeNull();
-    const kinds = [...(block?.[1] ?? "").matchAll(/"([a-z.]+)"/g)].map((m) => m[1]);
+    const kinds = [...(block?.[1] ?? "").matchAll(/"([a-z._]+)"/g)].map((m) => m[1]);
     expect(kinds.length).toBeGreaterThan(0);
     for (const kind of kinds) {
       expect(COMMAND_KINDS as readonly string[]).toContain(kind);

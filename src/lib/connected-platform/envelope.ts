@@ -3,10 +3,13 @@ import "server-only";
 import {
   decryptConnectedPayload,
   encryptConnectedPayload,
+  isX25519PrivateKeyPkcs8,
   signConnectedBytes,
   verifyConnectedBytes,
+  type EncryptConnectedPayloadOptions,
 } from "./payload-crypto";
 import {
+  CONNECTED_CIPHER_ALGORITHM_V2,
   canonicalConnectedEnvelopeBytes,
   isConnectedEnvelope,
   type ConnectedEnvelope,
@@ -76,11 +79,16 @@ export function createConnectedEnvelope(
   payload: unknown,
   recipientEncryptionPublicKeyJwk: string,
   senderSigningPrivateKeyPkcs8: string,
+  options?: Omit<EncryptConnectedPayloadOptions, "expectedCipherAlgorithm">,
 ): ConnectedEnvelope {
   const sealed = encryptConnectedPayload(
     payload,
     recipientEncryptionPublicKeyJwk,
     canonicalConnectedAadBytes(metadata),
+    {
+      ...options,
+      expectedCipherAlgorithm: metadata.cipherAlgorithm,
+    },
   );
   const unsigned: Omit<ConnectedEnvelope, "signature"> = {
     ...metadata,
@@ -101,6 +109,7 @@ export function openConnectedEnvelope<T>(
   senderSigningPublicKey: string,
   recipientEncryptionPrivateKeyPkcs8: string,
   now = new Date(),
+  fallbackX25519PrivateKeyPkcs8?: string,
 ): Readonly<{ envelope: ConnectedEnvelope; payload: T }> {
   if (!isConnectedEnvelope(value)) throw new Error("Connected envelope format is invalid");
   const envelope = value;
@@ -115,11 +124,18 @@ export function openConnectedEnvelope<T>(
     throw new Error("Connected envelope signature is invalid");
   }
   const metadata = envelopeMetadata(envelope);
+  const decryptionKey =
+    envelope.cipherAlgorithm === CONNECTED_CIPHER_ALGORITHM_V2 &&
+    fallbackX25519PrivateKeyPkcs8 &&
+    !isX25519PrivateKeyPkcs8(recipientEncryptionPrivateKeyPkcs8)
+      ? fallbackX25519PrivateKeyPkcs8
+      : recipientEncryptionPrivateKeyPkcs8;
   const payload = decryptConnectedPayload<T>(
     envelope.ciphertext,
-    recipientEncryptionPrivateKeyPkcs8,
+    decryptionKey,
     canonicalConnectedAadBytes(metadata),
     envelope.aadDigest,
+    envelope.cipherAlgorithm,
   );
   return Object.freeze({ envelope, payload });
 }

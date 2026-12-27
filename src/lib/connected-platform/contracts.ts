@@ -12,7 +12,13 @@
 // ---- Projections (what the desktop seals for the phone) -------------------
 
 // "alerts" joins this list later with the notifications track.
-export const PROJECTION_KINDS = ["dashboard", "orders", "conversations"] as const;
+export const PROJECTION_KINDS = [
+  "dashboard",
+  "orders",
+  "conversations",
+  "catalog",
+  "autonomous_vault",
+] as const;
 export type ProjectionKind = (typeof PROJECTION_KINDS)[number];
 
 export function isProjectionKind(value: unknown): value is ProjectionKind {
@@ -33,6 +39,7 @@ export const COMMAND_KINDS = [
   "command.orders.confirm",
   "command.orders.reject",
   "command.messages.reply",
+  "command.deliveries.record_direct",
 ] as const;
 export type CommandKind = (typeof COMMAND_KINDS)[number];
 
@@ -41,12 +48,14 @@ export function isCommandKind(value: unknown): value is CommandKind {
 }
 
 /** The word the phone shows ("note" for comments.write). */
-export type CommandLabel = "note" | "confirm" | "reject" | "reply";
+export type CommandLabel = "note" | "confirm" | "reject" | "reply" | "dispatch";
+
 export const COMMAND_LABELS = {
   "command.comments.write": "note",
   "command.orders.confirm": "confirm",
   "command.orders.reject": "reject",
   "command.messages.reply": "reply",
+  "command.deliveries.record_direct": "dispatch",
 } as const satisfies Record<CommandKind, CommandLabel>;
 
 /** `all`: every one is needed. `anyOf`: one is needed (empty = no extra need). */
@@ -54,12 +63,15 @@ export type CommandPermissionRule = Readonly<{
   all: readonly string[];
   anyOf: readonly string[];
 }>;
+
 export const COMMAND_PERMISSIONS = {
   "command.comments.write": { all: ["comments.write"], anyOf: ["orders.read", "conversations.read"] },
   "command.orders.confirm": { all: ["orders.update"], anyOf: [] },
   "command.orders.reject": { all: ["orders.update"], anyOf: [] },
   // The send route asks for both: a reply reaches a customer's phone number.
   "command.messages.reply": { all: ["conversations.reply", "customers.contact.read"], anyOf: [] },
+  // Reconciling a direct carrier shipment mutates both delivery and order authority.
+  "command.deliveries.record_direct": { all: ["deliveries.manage", "orders.update"], anyOf: [] },
 } as const satisfies Record<CommandKind, CommandPermissionRule>;
 
 export function commandPermitted(kind: CommandKind, granted: readonly string[]): boolean {
@@ -78,6 +90,7 @@ export const COMMAND_EXPIRY_MS = {
   "command.orders.confirm": 12 * HOUR_MS,
   "command.orders.reject": 12 * HOUR_MS,
   "command.comments.write": 24 * HOUR_MS,
+  "command.deliveries.record_direct": 24 * HOUR_MS,
 } as const satisfies Record<CommandKind, number>;
 
 /** The desktop kept results 5 min; a phone that was offline needs to read them. */
@@ -98,6 +111,8 @@ export type RejectReasonKey = (typeof REJECT_REASON_KEYS)[number];
 // ---- Size budgets (KB = 1024 bytes of plaintext before sealing) -------------
 
 export const ORDERS_PLAINTEXT_BUDGET = 60 * 1024;
+export const CATALOG_PLAINTEXT_BUDGET = 80 * 1024;
+export const AUTONOMOUS_VAULT_PLAINTEXT_BUDGET = 32 * 1024;
 export const CONVERSATIONS_PLAINTEXT_BUDGET = 150 * 1024;
 /** The sealer throws above this; it never cuts a payload silently. */
 export const SEAL_HARD_LIMIT = 250 * 1024;
@@ -107,6 +122,7 @@ export const SEAL_HARD_LIMIT = 250 * 1024;
 export const ORDERS_MAX_ROWS = 50;
 export const ORDERS_WINDOW_DAYS = 14;
 export const ORDER_ITEMS_PER_ROW = 3;
+export const CATALOG_MAX_PRODUCTS = 250;
 export const CONVERSATIONS_MAX = 20;
 export const MESSAGES_PER_CONVERSATION = 10;
 export const MESSAGE_TEXT_MAX_CHARS = 1000;
@@ -201,4 +217,59 @@ export type ConversationsProjectionWindow = Readonly<{
 export type ConversationsProjection = Readonly<{
   conversations: readonly ConversationRow[];
   window: ConversationsProjectionWindow;
+}>;
+
+// ---- projection.catalog ----------------------------------------------------------
+
+export type CatalogVariantProjectionRow = Readonly<{
+  id: string;
+  name: string;
+  sku?: string;
+  price?: number;
+  stock: number;
+}>;
+
+export type CatalogProductProjectionRow = Readonly<{
+  id: string;
+  name: string;
+  sku?: string;
+  price: number;
+  stock: number;
+  lowStockThreshold: number;
+  isActive: boolean;
+  variants: readonly CatalogVariantProjectionRow[];
+}>;
+
+export type CatalogProjectionWindow = Readonly<{
+  shown: number;
+  total: number;
+  truncated: boolean;
+}>;
+
+export type CatalogProjection = Readonly<{
+  products: readonly CatalogProductProjectionRow[];
+  window: CatalogProjectionWindow;
+}>;
+
+// ---- projection.autonomous_vault (OWNER-ONLY, ALWAYS E2EE) -----------------------
+
+export type AutonomousVaultCourierEntry = Readonly<{
+  provider: string;
+  credentials: Readonly<Record<string, string>>;
+}>;
+
+export type AutonomousVaultStorefrontConfig = Readonly<{
+  slug?: string;
+  storefrontId?: string;
+  receiptPublicKeyJwk?: string;
+  receiptPrivateKeyPkcs8?: string;
+}>;
+
+export type AutonomousVaultProjection = Readonly<{
+  version: 1;
+  workspaceId: string;
+  shopId: string;
+  syncedAt: string;
+  couriers: readonly AutonomousVaultCourierEntry[];
+  storefront?: AutonomousVaultStorefrontConfig;
 }>;

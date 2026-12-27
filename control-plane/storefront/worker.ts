@@ -5,7 +5,7 @@ import { checkMedia, deleteMedia, putMedia, sweepOrphanMedia } from "./media";
 import { pauseStorefront } from "./pause-storefront";
 import { publicStorefront } from "./public-storefront";
 import { publishRelease } from "./publish-release";
-import { completeReceipt, pollReceipts, receiptStatus } from "./receipts";
+import { completeReceipt, pollReceipts, pollReceiptsForMobile, receiptStatus } from "./receipts";
 import { rollbackRelease } from "./rollback-release";
 import { json } from "./shared";
 import type { StorefrontWorkerEnvironment } from "./types";
@@ -39,6 +39,9 @@ export async function handleStorefrontRequest(
   }
   if (request.method === "GET" && url.pathname === "/v1/desktop/storefront/receipts") {
     return pollReceipts(request, environment, url);
+  }
+  if (request.method === "GET" && url.pathname === "/v1/mobile/storefront/receipts") {
+    return pollReceiptsForMobile(request, environment, url);
   }
 
   const releaseMatch =

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CONNECTED_CIPHER_ALGORITHM,
+  CONNECTED_CIPHER_ALGORITHM_V2,
   CONNECTED_PROTOCOL_VERSION,
   CONNECTED_SIGNATURE_ALGORITHM,
   canonicalConnectedEnvelopeBytes,
@@ -38,8 +39,10 @@ function envelope(): ConnectedEnvelope {
 }
 
 describe("connected platform protocol", () => {
-  it("accepts the exact scoped encrypted envelope", () => {
+  it("accepts both v1 RSA-OAEP and v2 X25519 cipher algorithms and rejects unknown ciphers", () => {
     expect(isConnectedEnvelope(envelope())).toBe(true);
+    expect(isConnectedEnvelope({ ...envelope(), cipherAlgorithm: CONNECTED_CIPHER_ALGORITHM_V2 })).toBe(true);
+    expect(isConnectedEnvelope({ ...envelope(), cipherAlgorithm: "aes-128-ecb" as never })).toBe(false);
   });
 
   it("rejects expired-at-issue and malformed ciphertext envelopes", () => {

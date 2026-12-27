@@ -26,6 +26,15 @@ describe("command policy", () => {
     expect(remoteCommandTypesForPermissions(["orders.read"])).toEqual([]);
   });
 
+  it("record_direct needs BOTH deliveries.manage and orders.update", () => {
+    expect(remoteCommandTypesForPermissions(["deliveries.manage"])).toEqual([]);
+    expect(remoteCommandTypesForPermissions(["deliveries.manage", "orders.update"])).toEqual([
+      "command.orders.confirm",
+      "command.orders.reject",
+      "command.deliveries.record_direct",
+    ]);
+  });
+
   it("a reply needs BOTH conversations.reply and customers.contact.read", () => {
     expect(remoteCommandTypesForPermissions(["conversations.reply"])).toEqual([]);
     expect(remoteCommandTypesForPermissions(["customers.contact.read"])).toEqual([]);

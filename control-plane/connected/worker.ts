@@ -292,11 +292,24 @@ async function verifyEd25519(
   );
 }
 
-function validRsaEncryptionJwk(value: unknown): value is string {
+const BASE64URL_X25519 = /^[A-Za-z0-9_-]{42,44}$/;
+
+function validEncryptionJwk(value: unknown): value is string {
   if (typeof value !== "string" || value.length < 32 || value.length > MAX_JWK_CHARS) return false;
   try {
     const jwk = JSON.parse(value) as Record<string, unknown>;
-    return jwk.kty === "RSA" && typeof jwk.n === "string" && typeof jwk.e === "string";
+    if (jwk.kty === "RSA" && typeof jwk.n === "string" && typeof jwk.e === "string") {
+      return true;
+    }
+    if (
+      jwk.kty === "OKP" &&
+      jwk.crv === "X25519" &&
+      typeof jwk.x === "string" &&
+      BASE64URL_X25519.test(jwk.x)
+    ) {
+      return true;
+    }
+    return false;
   } catch {
     return false;
   }
@@ -571,7 +584,7 @@ async function bootstrap(request: Request, environment: ConnectedWorkerEnvironme
     typeof input.desktopSigningPublicKey !== "string" ||
     !BASE64.test(input.desktopSigningPublicKey) ||
     base64Bytes(input.desktopSigningPublicKey).byteLength !== 32 ||
-    !validRsaEncryptionJwk(input.desktopEncryptionPublicKey)
+    !validEncryptionJwk(input.desktopEncryptionPublicKey)
   ) {
     return json({ error: "invalid_keys" }, 400);
   }
@@ -925,7 +938,7 @@ async function exchangePairing(request: Request, environment: ConnectedWorkerEnv
     typeof input.signingPublicKey !== "string" ||
     !BASE64.test(input.signingPublicKey) ||
     base64Bytes(input.signingPublicKey).byteLength !== 32 ||
-    !validRsaEncryptionJwk(input.encryptionPublicKey)
+    !validEncryptionJwk(input.encryptionPublicKey)
   ) {
     return json({ error: "invalid_request" }, 400);
   }
@@ -1185,6 +1198,46 @@ async function publicStorefrontAuthority(
     return json({ error: "storefront_unavailable" }, 404);
   }
   return json({ workspaceId, storefrontActive: true });
+}
+
+async function mobileStorefrontAuthority(
+  request: Request,
+  environment: ConnectedWorkerEnvironment,
+  url: URL,
+): Promise<Response> {
+  // Internal storefront -> connected Service Binding endpoint authenticating a paired mobile device
+  // for read-only hosted storefront receipt pulls (Audit Package G1 / P0-7).
+  const configuredSecret = environment.INTERNAL_SERVICE_SECRET?.trim();
+  if (configuredSecret) {
+    const provided = request.headers.get(INTERNAL_SERVICE_SECRET_HEADER) ?? "";
+    if (!provided || !constantTimeStringEqual(provided, configuredSecret)) {
+      return json({ error: "forbidden" }, 403);
+    }
+  } else if (url.hostname !== "connected.internal" && request.headers.has("CF-Connecting-IP")) {
+    return json({ error: "forbidden" }, 403);
+  }
+  const workspaceId = url.searchParams.get("workspaceId");
+  const deviceId = url.searchParams.get("deviceId");
+  if (!validIdentity(workspaceId) || !validIdentity(deviceId)) {
+    return json({ error: "invalid_request" }, 400);
+  }
+  const device = await authenticateDevice(request, environment, workspaceId, deviceId);
+  if (!device) return json({ error: "unauthorized" }, 401);
+  const workspace = await environment.DB.prepare(
+    `SELECT features_json
+       FROM connected_workspace
+      WHERE workspace_id = ?1 AND revoked_at IS NULL
+        AND (entitlement_expires_at IS NULL OR datetime(entitlement_expires_at) > CURRENT_TIMESTAMP)`,
+  ).bind(workspaceId).first<Pick<WorkspaceRow, "features_json">>();
+  if (!workspace || !hasWorkspaceFeature(workspace, STOREFRONT_FEATURE)) {
+    return json({ error: "storefront_unavailable" }, 404);
+  }
+  return json({
+    workspaceId: device.workspace_id,
+    deviceId: device.device_id,
+    memberId: device.member_id,
+    storefrontActive: true,
+  });
 }
 
 async function putProjection(request: Request, environment: ConnectedWorkerEnvironment): Promise<Response> {
@@ -1668,6 +1721,7 @@ async function routeRequest(
   if (request.method === "POST" && url.pathname === "/v1/devices/rotate-token") return rotateDeviceToken(request, environment);
   if (request.method === "GET" && url.pathname === "/v1/desktop/authority") return workspaceAuthority(request, environment, url);
   if (request.method === "GET" && url.pathname === "/v1/storefront/authority") return publicStorefrontAuthority(request, environment, url);
+  if (request.method === "GET" && url.pathname === "/v1/mobile/authority") return mobileStorefrontAuthority(request, environment, url);
   if (request.method === "GET" && url.pathname === "/v1/desktop/devices") return listDevices(request, environment, url);
   if (request.method === "PUT" && url.pathname === "/v1/desktop/projections") return putProjection(request, environment);
   if (request.method === "PUT" && url.pathname === "/v1/desktop/command-policies") return putCommandPolicy(request, environment);
