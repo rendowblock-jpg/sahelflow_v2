@@ -354,6 +354,7 @@ export function StudioTopBar({
             <TooltipTrigger asChild>
               <button
                 type="button"
+                data-studio-inspector-toggle="true"
                 aria-pressed={Boolean(inspectorOpen)}
                 aria-label={t("storefront.studio.inspector")}
                 onClick={onToggleInspector}

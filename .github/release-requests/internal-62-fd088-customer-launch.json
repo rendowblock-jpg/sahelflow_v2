@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "request": "Internal.62 FD-088 customer launch publication",
+  "sourcePolicy": "exact-protected-main",
+  "version": "1.0.0-internal.62",
+  "windowsMsiVersion": "1.0.0.62",
+  "channel": "internal",
+  "releaseMode": "customer-online",
+  "ownedHostSuffix": "sahelflow.com",
+  "authorityDecision": "FD-088",
+  "licenseServiceUrl": "https://license.sahelflow.com|https://activate.sahelflow.com",
+  "certification": {
+    "productSha": "828b93a633e54501a66ccf9a81f0816aefbf528b",
+    "phase5RunId": 52010750095,
+    "phase67RunId": 52010750027,
+    "ciRunId": 52010750088
+  },
+  "reason": "Signed customer launch successor 1.0.0-internal.62 / MSI 1.0.0.62 under FD-088 (mode customer-online, owned host sahelflow.com): Agency-grade Couture Storefront & Full-Canvas Shopify-Caliber Store Studio overhaul — rebuilt all 6 flagship storefront styles (Noir cinematic 2-column dark luxury stage, Bloom FemFlora-caliber dark-velvet burgundy hero + porcelain COD studio + velvet ritual sanctuary, Lumen Apple/Nothing precision hardware showcase, Atelier razor-sharp warm editorial luxury without crooked polaroids/dashed lines, Pulse sleek obsidian-and-crimson high-velocity COD drop replacing acid lime, Souk modern flagship boutique catalog replacing notched sticker tags); elevated shared COD Order Studio (tactile bundle ladder, live receipt, magnetic shimmer CTA); rebuilt compiled _sf edge assets; and upgraded Store Studio to full-canvas smart-docked inspector layout with 60fps instant live-patch postMessage previews and high-craft miniature style cards."
+}

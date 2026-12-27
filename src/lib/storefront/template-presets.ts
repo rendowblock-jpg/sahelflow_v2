@@ -38,53 +38,53 @@ export const STOREFRONT_TEMPLATE_PRESETS: Readonly<Record<StorefrontTemplateId, 
     surfaceColor: "#0E1F17",
     textColor: "#EFEAE0",
   },
-  // SOUK: a market of colour chips. White page, ink text, saffron only for badges and counts.
+  // SOUK: modern flagship multi-product boutique. Crisp porcelain page, midnight slate hero & ink, emerald craft accent.
   souk: {
-    primaryColor: "#15172A",
-    accentColor: "#F4B61F",
+    primaryColor: "#0F172A",
+    accentColor: "#059669",
     backgroundColor: "#FFFFFF",
-    surfaceColor: "#F5F6FA",
-    textColor: "#15172A",
+    surfaceColor: "#F8FAFC",
+    textColor: "#0F172A",
   },
-  // NOIR: a jeweller's window at night. Warm black, champagne for the one action, ivory for text.
+  // NOIR: midnight luxury maison. Deep obsidian velvet, champagne gold action, silk ivory text.
   noir: {
-    primaryColor: "#D9C7A3",
-    accentColor: "#B8935A",
-    backgroundColor: "#0F0E0D",
-    surfaceColor: "#1A1815",
-    textColor: "#F1EBDF",
+    primaryColor: "#D8C39E",
+    accentColor: "#B58E52",
+    backgroundColor: "#09090B",
+    surfaceColor: "#131210",
+    textColor: "#F5F0E6",
   },
-  // LUMEN: a lit spec sheet. Cool paper, graphite ink, one signal orange for the number that matters.
+  // LUMEN: titanium pearl precision hardware showcase. Soft studio paper, obsidian ink, sapphire cobalt precision accent.
   lumen: {
-    primaryColor: "#0E1114",
-    accentColor: "#D93A0B",
-    backgroundColor: "#F2F4F5",
+    primaryColor: "#0B0F17",
+    accentColor: "#2563EB",
+    backgroundColor: "#F5F7FA",
     surfaceColor: "#FFFFFF",
-    textColor: "#0E1114",
+    textColor: "#0B0F17",
   },
-  // ATELIER: paper from a workshop. Warm cream, brown ink, terracotta for the action, olive for the small print.
+  // ATELIER: Parisian warm ivory editorial lookbook. Warm alabaster linen, espresso ink, burnt terracotta action, sage accent.
   atelier: {
-    primaryColor: "#A9461F",
-    accentColor: "#5E6B3A",
-    backgroundColor: "#F2E9DA",
-    surfaceColor: "#FBF6EC",
-    textColor: "#2A1F18",
+    primaryColor: "#7C3218",
+    accentColor: "#596643",
+    backgroundColor: "#F7F3EC",
+    surfaceColor: "#FFFFFF",
+    textColor: "#1F1915",
   },
-  // PULSE: a drop. Acid lime field, black ink, a red sticker.
+  // PULSE: obsidian velocity COD drop. Deep carbon stage, luminous ruby crimson conversion action, amber velocity highlight.
   pulse: {
-    primaryColor: "#0B0B0B",
-    accentColor: "#E5271B",
-    backgroundColor: "#DDF93A",
-    surfaceColor: "#FFFFFF",
-    textColor: "#0B0B0B",
+    primaryColor: "#C81E45",
+    accentColor: "#F59E0B",
+    backgroundColor: "#090B10",
+    surfaceColor: "#121620",
+    textColor: "#F8FAFC",
   },
-  // BLOOM: a ritual. Blush page, plum ink, rose for the action, peach for the soft shapes.
+  // BLOOM: botanical velvet couture. Deep velvet burgundy hero stage flowing into luminous porcelain rose & deep rose primary.
   bloom: {
-    primaryColor: "#B73A62",
-    accentColor: "#F2B8A2",
-    backgroundColor: "#FCF0EB",
+    primaryColor: "#8F1739",
+    accentColor: "#E5A0B8",
+    backgroundColor: "#FCF8FA",
     surfaceColor: "#FFFFFF",
-    textColor: "#3A2230",
+    textColor: "#220B14",
   },
   // REEL: black cinema. No accent colour of its own: the product's colourways are the colour.
   reel: {

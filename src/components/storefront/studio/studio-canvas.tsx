@@ -24,6 +24,7 @@ import {
 import { useI18n } from "@/hooks/use-i18n";
 import { isStorefrontStyleId, type StorefrontPageMode } from "@/lib/storefront/presentation-types";
 import type { StudioPreviewPageKind } from "@/lib/storefront/preview-renderer";
+import { storefrontScheme, storefrontThemeStyle } from "@/lib/storefront/storefront-tokens";
 import {
   STOREFRONT_SECTION_TYPES,
   type StorefrontSection,
@@ -123,6 +124,7 @@ export function StudioCanvas({
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const lastScrollYRef = useRef<number>(0);
+  const lastRenderedTemplateRef = useRef<string | null>(null);
 
   const width = DEVICE_WIDTH[device];
   const minHeight = DEVICE_MIN_HEIGHT[device];
@@ -168,37 +170,81 @@ export function StudioCanvas({
     return () => observer.disconnect();
   }, [mobile]);
 
-  // Fetch true production edge HTML from POST /api/storefront/preview (debounced, zero flicker)
-  const payloadKey = useMemo(
-    () =>
-      JSON.stringify({
-        draft,
-        products: products.map((p) => ({
-          id: p.id,
-          name: p.name,
-          price: p.price,
-          sku: p.sku,
-          stock: p.stock,
-          images: p.images,
-        })),
-        locale: activePreviewLocale,
-        page: previewPage,
-        productId: previewProductId,
-        legalKind: previewLegalKind,
-        landingImages,
-        landingImageGap,
-      }),
-    [
-      activePreviewLocale,
-      draft,
-      landingImageGap,
+  // Fetch true production edge HTML from POST /api/storefront/preview.
+  // Pure CSS-token visual tweaks (colors, radius, density, image ratio) are patched
+  // at 60fps via postMessage below without tearing down the iframe.
+  const structuralDraftKey = useMemo(() => {
+    const {
+      primaryColor: _p,
+      accentColor: _a,
+      backgroundColor: _b,
+      surfaceColor: _s,
+      textColor: _t,
+      radius: _r,
+      density: _d,
+      catalog,
+      ...restTheme
+    } = draft.theme;
+    const { imageRatio: _ir, ...restCatalog } = catalog;
+    return JSON.stringify({
+      draft: {
+        ...draft,
+        theme: { ...restTheme, catalog: restCatalog },
+      },
+      products: products.map((p) => ({
+        id: p.id,
+        name: p.name,
+        price: p.price,
+        sku: p.sku,
+        stock: p.stock,
+        images: p.images,
+      })),
+      locale: activePreviewLocale,
+      page: previewPage,
+      productId: previewProductId,
+      legalKind: previewLegalKind,
       landingImages,
-      previewLegalKind,
-      previewPage,
-      previewProductId,
-      products,
-    ],
-  );
+      landingImageGap,
+    });
+  }, [
+    activePreviewLocale,
+    draft,
+    landingImageGap,
+    landingImages,
+    previewLegalKind,
+    previewPage,
+    previewProductId,
+    products,
+  ]);
+
+  // 60fps instant live-patch for colors, radius, density, ratio & hero copy (zero iframe flash)
+  // Guarded so a template switch never patches the incoming palette onto the outgoing template DOM.
+  useEffect(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win || !html) return;
+    if (lastRenderedTemplateRef.current !== draft.theme.template) return;
+    const cssVars = storefrontThemeStyle(draft.theme) as Record<string, string>;
+    win.postMessage(
+      {
+        type: "sf-studio:live-patch",
+        cssVars,
+        radius: draft.theme.radius,
+        density: draft.theme.density,
+        ratio: draft.theme.catalog.imageRatio,
+        scheme: storefrontScheme(draft.theme),
+        text: {
+          headline: draft.theme.hero.headline,
+          body: draft.theme.hero.body,
+          ctaLabel: draft.theme.hero.ctaLabel,
+          announcement: draft.theme.announcement.text,
+        },
+      },
+      "*",
+    );
+  }, [
+    draft.theme,
+    html,
+  ]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -227,6 +273,7 @@ export function StudioCanvas({
         if (!response.ok) throw new Error(`Preview HTTP ${response.status}`);
         const data = (await response.json()) as { html?: string };
         if (typeof data.html === "string" && data.html.length > 0) {
+          lastRenderedTemplateRef.current = draft.theme.template;
           setHtml(data.html);
           setFallbackMode(false);
         }
@@ -237,14 +284,14 @@ export function StudioCanvas({
       } finally {
         if (!controller.signal.aborted) setRendering(false);
       }
-    }, html === null ? 0 : 140);
+    }, html === null ? 0 : 180);
 
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- payloadKey captures all draft/preview inputs deterministically
-  }, [payloadKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- structuralDraftKey intentionally excludes pure 60fps CSS-token changes
+  }, [structuralDraftKey]);
 
   // Inject <base href="..."> and host origin so about:srcdoc resolves /_sf/* assets,
   // local /uploads/* photos, and postMessage origin cleanly in Browser & Tauri WebView2.

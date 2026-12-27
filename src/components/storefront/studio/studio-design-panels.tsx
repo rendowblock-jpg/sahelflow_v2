@@ -9,6 +9,7 @@ import { useI18n } from "@/hooks/use-i18n";
 import type { StorefrontPalette } from "@/lib/storefront/storefront-tokens";
 import type { StorefrontStudioDraft } from "@/lib/storefront/studio-draft";
 import { isStorefrontStyleId, type StorefrontPageMode } from "@/lib/storefront/presentation-types";
+import { STOREFRONT_TEMPLATE_PRESETS } from "@/lib/storefront/template-presets";
 import { switchStorefrontTemplate } from "@/lib/storefront/theme-normalize";
 import { cn, formatDZD } from "@/lib/utils";
 
@@ -22,19 +23,21 @@ type Commit = (draft: StorefrontStudioDraft) => void;
 
 /** Curated palettes: each passes 4.5:1 for body text and button labels. */
 export const STOREFRONT_PALETTES: ReadonlyArray<{ id: string; fallbackLabel?: string } & StorefrontPalette> = [
-  { id: "emerald", primaryColor: "#166534", accentColor: "#F0A35E", backgroundColor: "#FFF8F1", surfaceColor: "#FFFFFF", textColor: "#211A17" },
+  { id: "noirGold", fallbackLabel: "Noir Gold", primaryColor: "#D8C39E", accentColor: "#B58E52", backgroundColor: "#09090B", surfaceColor: "#131210", textColor: "#F5F0E6" },
+  { id: "rose", primaryColor: "#8F1739", accentColor: "#E5A0B8", backgroundColor: "#FCF8FA", surfaceColor: "#FFFFFF", textColor: "#220B14" },
+  { id: "cobalt", fallbackLabel: "Titanium", primaryColor: "#0B0F17", accentColor: "#2563EB", backgroundColor: "#F5F7FA", surfaceColor: "#FFFFFF", textColor: "#0B0F17" },
+  { id: "sunset", primaryColor: "#7C3218", accentColor: "#596643", backgroundColor: "#F7F3EC", surfaceColor: "#FFFFFF", textColor: "#1F1915" },
+  { id: "crimson", fallbackLabel: "Obsidian Ruby", primaryColor: "#C81E45", accentColor: "#F59E0B", backgroundColor: "#090B10", surfaceColor: "#121620", textColor: "#F8FAFC" },
+  { id: "emerald", primaryColor: "#0F172A", accentColor: "#059669", backgroundColor: "#FFFFFF", surfaceColor: "#F8FAFC", textColor: "#0F172A" },
   { id: "ocean", primaryColor: "#0369A1", accentColor: "#22D3EE", backgroundColor: "#F4F8FB", surfaceColor: "#FFFFFF", textColor: "#0F172A" },
-  { id: "sunset", primaryColor: "#C2410C", accentColor: "#FACC15", backgroundColor: "#FFF7ED", surfaceColor: "#FFFFFF", textColor: "#27150C" },
-  { id: "rose", primaryColor: "#BE185D", accentColor: "#F9A8D4", backgroundColor: "#FFF5F8", surfaceColor: "#FFFFFF", textColor: "#2A0E1B" },
-  { id: "graphite", primaryColor: "#18181B", accentColor: "#A3E635", backgroundColor: "#FAFAFA", surfaceColor: "#FFFFFF", textColor: "#18181B" },
+  { id: "graphite", primaryColor: "#18181B", accentColor: "#10B981", backgroundColor: "#FAFAFA", surfaceColor: "#FFFFFF", textColor: "#18181B" },
   { id: "night", primaryColor: "#F59E0B", accentColor: "#38BDF8", backgroundColor: "#0B1020", surfaceColor: "#141B2D", textColor: "#F1F5F9" },
-  { id: "noirGold", fallbackLabel: "Noir Gold", primaryColor: "#D9C7A3", accentColor: "#B8935A", backgroundColor: "#0F0E0D", surfaceColor: "#1A1815", textColor: "#F1EBDF" },
-  { id: "cobalt", fallbackLabel: "Cobalt", primaryColor: "#1D4ED8", accentColor: "#38BDF8", backgroundColor: "#F8FAFC", surfaceColor: "#FFFFFF", textColor: "#0F172A" },
-  { id: "crimson", fallbackLabel: "Ruby Flash", primaryColor: "#B91C1C", accentColor: "#F59E0B", backgroundColor: "#FFFBF5", surfaceColor: "#FFFFFF", textColor: "#1C1917" },
 ];
 
 export function ThemePanel({ draft, commit }: { draft: StorefrontStudioDraft; commit: Commit }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const lang = locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en";
+  const ui = (ar: string, fr: string, en: string) => (lang === "ar" ? ar : lang === "fr" ? fr : en);
   const theme = draft.theme;
   const patchTheme = (patch: Partial<StorefrontStudioDraft["theme"]>) =>
     commit({ ...draft, theme: { ...theme, ...patch } });
@@ -51,7 +54,15 @@ export function ThemePanel({ draft, commit }: { draft: StorefrontStudioDraft; co
         <PanelHeader title={t("storefront.studio.templateTitle")} />
         <TemplateGallery
           value={theme.template}
-          onChange={(template) => commit({ ...draft, theme: switchStorefrontTemplate(theme, template) })}
+          onChange={(template) =>
+            commit({
+              ...draft,
+              theme: {
+                ...switchStorefrontTemplate(theme, template),
+                ...STOREFRONT_TEMPLATE_PRESETS[template],
+              },
+            })
+          }
         />
         {isStorefrontStyleId(theme.template) ? (
           <div className="mt-4 space-y-1.5" data-storefront-mode={theme.mode ?? "landing"}>
@@ -118,24 +129,33 @@ export function ThemePanel({ draft, commit }: { draft: StorefrontStudioDraft; co
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <ColorField label={t("storefront.studio.color.primary")} value={theme.primaryColor} onChange={(primaryColor) => patchTheme({ primaryColor })} contrastWith={theme.backgroundColor} />
-          <ColorField label={t("storefront.studio.color.accent")} value={theme.accentColor} onChange={(accentColor) => patchTheme({ accentColor })} />
-          <ColorField label={t("storefront.studio.color.background")} value={theme.backgroundColor} onChange={(backgroundColor) => patchTheme({ backgroundColor })} />
-          <ColorField label={t("storefront.studio.color.surface")} value={theme.surfaceColor} onChange={(surfaceColor) => patchTheme({ surfaceColor })} />
-          <div className="col-span-2">
-            <ColorField label={t("storefront.studio.color.text")} value={theme.textColor} onChange={(textColor) => patchTheme({ textColor })} contrastWith={theme.backgroundColor} />
+        <details className="rounded-control border border-border/80 bg-muted/20 p-2.5">
+          <summary className="cursor-pointer select-none text-caption font-semibold text-foreground">
+            {ui("تخصيص متقدم للألوان", "Couleurs personnalisées", "Custom brand colors")}
+          </summary>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <ColorField label={t("storefront.studio.color.primary")} value={theme.primaryColor} onChange={(primaryColor) => patchTheme({ primaryColor })} contrastWith={theme.backgroundColor} />
+            <ColorField label={t("storefront.studio.color.accent")} value={theme.accentColor} onChange={(accentColor) => patchTheme({ accentColor })} />
+            <ColorField label={t("storefront.studio.color.background")} value={theme.backgroundColor} onChange={(backgroundColor) => patchTheme({ backgroundColor })} />
+            <ColorField label={t("storefront.studio.color.surface")} value={theme.surfaceColor} onChange={(surfaceColor) => patchTheme({ surfaceColor })} />
+            <div className="col-span-2">
+              <ColorField label={t("storefront.studio.color.text")} value={theme.textColor} onChange={(textColor) => patchTheme({ textColor })} contrastWith={theme.backgroundColor} />
+            </div>
           </div>
-        </div>
+        </details>
       </section>
 
-      <section className="space-y-4 border-t pt-5">
-        <PanelHeader title={t("storefront.studio.styleTitle")} />
-        <SegmentedField label={t("storefront.studio.radius")} value={theme.radius} options={[option("soft"), option("rounded"), option("sharp")]} onChange={(radius) => patchTheme({ radius })} />
-        <SegmentedField label={t("storefront.studio.density")} value={theme.density} options={[option("airy"), option("balanced"), option("compact")]} onChange={(density) => patchTheme({ density })} />
-        <SegmentedField label={t("storefront.studio.cardStyle")} value={theme.catalog.cardStyle} options={[option("minimal"), option("elevated"), option("outlined")]} onChange={(cardStyle) => patchTheme({ catalog: { ...theme.catalog, cardStyle } })} />
-        <SegmentedField label={t("storefront.studio.imageRatio")} value={theme.catalog.imageRatio} options={[option("square"), option("portrait"), option("landscape")]} onChange={(imageRatio) => patchTheme({ catalog: { ...theme.catalog, imageRatio } })} />
-      </section>
+      <details className="rounded-control border border-border/80 bg-muted/20 p-2.5">
+        <summary className="cursor-pointer select-none text-caption font-semibold text-foreground">
+          {ui("الشكل والأبعاد المتقدمة", "Formes et espacements avancés", "Advanced shapes & spacing")}
+        </summary>
+        <div className="mt-3 space-y-4">
+          <SegmentedField label={t("storefront.studio.radius")} value={theme.radius} options={[option("soft"), option("rounded"), option("sharp")]} onChange={(radius) => patchTheme({ radius })} />
+          <SegmentedField label={t("storefront.studio.density")} value={theme.density} options={[option("airy"), option("balanced"), option("compact")]} onChange={(density) => patchTheme({ density })} />
+          <SegmentedField label={t("storefront.studio.cardStyle")} value={theme.catalog.cardStyle} options={[option("minimal"), option("elevated"), option("outlined")]} onChange={(cardStyle) => patchTheme({ catalog: { ...theme.catalog, cardStyle } })} />
+          <SegmentedField label={t("storefront.studio.imageRatio")} value={theme.catalog.imageRatio} options={[option("square"), option("portrait"), option("landscape")]} onChange={(imageRatio) => patchTheme({ catalog: { ...theme.catalog, imageRatio } })} />
+        </div>
+      </details>
     </div>
   );
 }
