@@ -303,7 +303,7 @@ async function createKey(): Promise<void> {
   entry.classList.remove("hidden");
   setStatus(
     "key-status",
-    "New key downloaded. Store it offline, add the public entry to GitHub, then open the file above. Licences signed with it activate on releases built after that.",
+    "SECURITY WARNING: Private signing key was saved to your Downloads folder. Move it immediately to encrypted offline storage and securely delete the Downloads copy before uploading the public entry to GitHub.",
     "warn",
   );
 }
@@ -350,13 +350,27 @@ function init(): void {
     if (!state.issued) return;
     showMessage(element<HTMLSelectElement>("reply-locale").value as MessageLocale, state.issued);
   });
-  element<HTMLButtonElement>("export-ledger").addEventListener("click", () => {
+  const exportBtn = element<HTMLButtonElement>("export-ledger");
+  exportBtn.addEventListener("click", () => {
     download(
       `sahelflow-sales-${new Date().toISOString().slice(0, 10)}.csv`,
       salesCsv(readLedger()),
       "text/csv",
     );
   });
+  const jsonExportBtn = document.createElement("button");
+  jsonExportBtn.type = "button";
+  jsonExportBtn.id = "export-ledger-json";
+  jsonExportBtn.textContent = "Export JSON backup";
+  jsonExportBtn.className = exportBtn.className;
+  jsonExportBtn.addEventListener("click", () => {
+    download(
+      `sahelflow-sales-${new Date().toISOString().slice(0, 10)}.json`,
+      `${JSON.stringify({ exportedAt: new Date().toISOString(), records: readLedger() }, null, 2)}\n`,
+      "application/json",
+    );
+  });
+  exportBtn.parentElement?.insertBefore(jsonExportBtn, exportBtn.nextSibling);
   window.addEventListener("beforeunload", () => state.privateKey?.fill(0));
   refreshPackage();
   renderLedger();

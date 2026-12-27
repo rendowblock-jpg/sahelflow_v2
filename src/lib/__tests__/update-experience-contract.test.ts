@@ -75,7 +75,7 @@ describe("the page never interrupts the seller", () => {
       permissions: string[];
     };
     expect(capability.permissions.filter((entry) => entry.startsWith("process:"))).toEqual([]);
-    expect(capability.permissions).toContain("updater:default");
+    expect(capability.permissions).not.toContain("updater:default");
   });
 });
 
@@ -166,7 +166,7 @@ describe("the page may call exactly three commands of its own: look, download, i
     expect(permissionFile).toContain('commands.allow = ["install_downloaded_update"]');
     expect(permissionFile.match(/\[\[permission\]\]/g)).toHaveLength(3);
     // Nothing is newly reachable: the page already holds the plugin's own download and install.
-    expect(capability.permissions).toContain("updater:default");
+    expect(capability.permissions).not.toContain("updater:default");
   });
 
   it("registers those three commands and no other", () => {

@@ -86,10 +86,10 @@ describe("WhatsApp outbound voice source boundary", () => {
     expect(thread).not.toContain(
       "data-inbox-audio-picker=\"true\"\n                    onClick={() => audioInputRef.current?.click()}",
     );
-    // WebView2 must auto-grant the microphone permission request for the
-    // in-composer recorder; the flag set extends the wry defaults.
-    expect(config).toContain("--use-fake-ui-for-media-stream");
-    expect(config).toContain("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection");
+    // WebView2 must NOT silently bypass microphone prompts or disable SmartScreen.
+    expect(config).not.toContain("--use-fake-ui-for-media-stream");
+    expect(config).not.toContain("msSmartScreenProtection");
+    expect(config).toContain("--disable-features=msWebOOUI,msPdfOOUI");
   });
 
   it("allows only the bounded authenticated audio declaration set", () => {

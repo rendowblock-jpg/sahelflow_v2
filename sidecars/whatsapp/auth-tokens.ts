@@ -23,6 +23,29 @@ interface WebSocketGrantPayload {
 export interface VerifiedWebSocketGrant {
   expiresAt: number;
   subject: string;
+  nonce?: string;
+}
+
+const MAX_CONSUMED_WS_NONCES = 2_048;
+const consumedWsGrantNonces = new Map<string, number>();
+
+export function consumeSidecarWebSocketGrantNonce(
+  nonce: string,
+  expiresAt: number,
+  now = Date.now(),
+): boolean {
+  for (const [key, exp] of consumedWsGrantNonces) {
+    if (exp <= now) consumedWsGrantNonces.delete(key);
+  }
+  if (consumedWsGrantNonces.has(nonce)) {
+    return false;
+  }
+  if (consumedWsGrantNonces.size >= MAX_CONSUMED_WS_NONCES) {
+    const oldest = consumedWsGrantNonces.keys().next().value;
+    if (oldest) consumedWsGrantNonces.delete(oldest);
+  }
+  consumedWsGrantNonces.set(nonce, expiresAt);
+  return true;
 }
 
 function assertRestToken(restToken: string): void {
@@ -163,7 +186,7 @@ export function verifySidecarWebSocketGrant(
       return null;
     }
     if (parsed.exp <= now || parsed.exp > now + MAX_TTL_MS) return null;
-    return { expiresAt: parsed.exp, subject: parsed.sub };
+    return { expiresAt: parsed.exp, subject: parsed.sub, nonce: parsed.nonce };
   } catch {
     return null;
   }

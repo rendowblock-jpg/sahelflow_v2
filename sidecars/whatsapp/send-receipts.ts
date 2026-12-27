@@ -1,11 +1,15 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   chmodSync,
+  closeSync,
   existsSync,
+  fsyncSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
-  writeFileSync,
+  unlinkSync,
+  writeSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
@@ -53,9 +57,18 @@ export function createDurableSendReceiptJournal(
 
   function persistJournal(value: ReceiptJournal): void {
     mkdirSync(dirname(receiptFile), { recursive: true });
-    const temp = `${receiptFile}.tmp`;
-    writeFileSync(temp, JSON.stringify(value), { encoding: "utf8", mode: 0o600 });
-    chmodSync(temp, 0o600);
+    const temp = `${receiptFile}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
+    const fd = openSync(temp, "wx", 0o600);
+    try {
+      writeSync(fd, JSON.stringify(value), undefined, "utf8");
+      fsyncSync(fd);
+    } catch (error) {
+      try { closeSync(fd); } catch { /* ignore */ }
+      try { unlinkSync(temp); } catch { /* ignore */ }
+      throw error;
+    }
+    closeSync(fd);
+    try { chmodSync(temp, 0o600); } catch { /* Windows ACL is authoritative */ }
     renameSync(temp, receiptFile);
     try { chmodSync(receiptFile, 0o600); } catch { /* Windows ACL is authoritative */ }
   }

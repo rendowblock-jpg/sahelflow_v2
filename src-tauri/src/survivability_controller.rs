@@ -114,6 +114,7 @@ pub(crate) fn pending_restore_present() -> Result<bool, IoError> {
 
 pub(crate) fn recover_pending_before_run() -> Result<(), IoError> {
     let app_data_dir = app_data_dir()?;
+    backup_recovery::sweep_stale_backup_staging(&app_data_dir);
     if !backup_recovery::pending_restore_present(&app_data_dir) {
         return Ok(());
     }

@@ -19,6 +19,7 @@
  * every request for the same effect key joins it instead of starting another.
  */
 
+import { randomBytes } from "node:crypto";
 import {
   closeSync,
   existsSync,
@@ -27,6 +28,7 @@ import {
   openSync,
   readFileSync,
   renameSync,
+  unlinkSync,
   writeSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -467,14 +469,17 @@ export function createDispatchJournal(file: string): DispatchJournal {
 
   function persist(next: Record<string, DispatchRecord>): void {
     mkdirSync(dirname(file), { recursive: true });
-    const temporary = `${file}.tmp`;
-    const descriptor = openSync(temporary, "w", 0o600);
+    const temporary = `${file}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
+    const descriptor = openSync(temporary, "wx", 0o600);
     try {
       writeSync(descriptor, JSON.stringify(next));
       fsyncSync(descriptor);
-    } finally {
-      closeSync(descriptor);
+    } catch (error) {
+      try { closeSync(descriptor); } catch { /* ignore */ }
+      try { unlinkSync(temporary); } catch { /* ignore */ }
+      throw error;
     }
+    closeSync(descriptor);
     renameSync(temporary, file);
     syncParentDirectory(file);
     journal = next;

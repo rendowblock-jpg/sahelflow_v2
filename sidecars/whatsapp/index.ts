@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { chmodSync, writeFileSync } from "node:fs";
+import { chmodSync, lstatSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import QRCode from "qrcode";
@@ -8,6 +8,7 @@ import QRCode from "qrcode";
 import {
   effectKeyMatchesWhatsAppAccount,
   getWhatsAppEffectAccountHash,
+  consumeSidecarWebSocketGrantNonce,
   verifySidecarWebSocketGrant,
 } from "./auth-tokens";
 import { WhatsAppInboundSpool } from "./inbound-spool";
@@ -39,7 +40,20 @@ if (!Number.isInteger(configuredPort) || configuredPort < 1 || configuredPort > 
   throw new Error("SIDECAR_PORT must be a valid TCP port");
 }
 const PORT = configuredPort;
-const HOST = process.env.SIDECAR_HOST || "127.0.0.1";
+process.on("unhandledRejection", (reason) => {
+  console.error("[sahelflow-whatsapp-sidecar] unhandledRejection:", reason);
+});
+process.on("uncaughtException", (error) => {
+  console.error("[sahelflow-whatsapp-sidecar] uncaughtException:", error);
+});
+
+const rawHost = (process.env.SIDECAR_HOST || "127.0.0.1").trim();
+const isLoopbackHost = rawHost === "127.0.0.1" || rawHost === "::1" || rawHost === "localhost";
+if (process.env.NODE_ENV === "production" && !isLoopbackHost) {
+  throw new Error(`Refusing non-loopback SIDECAR_HOST in production: ${rawHost}`);
+}
+const HOST = rawHost;
+const MAX_WS_CLIENTS = 16;
 const TOKEN_FILE =
   process.env.SIDECAR_TOKEN_FILE || join(tmpdir(), "sahelflow-sidecar-token");
 const APP_URL =
@@ -90,7 +104,21 @@ function resolveSidecarToken(): string {
   if (fromEnv && fromEnv.length >= 16) return fromEnv;
   const generated = randomBytes(32).toString("hex");
   try {
-    writeFileSync(TOKEN_FILE, generated, { mode: 0o600 });
+    try {
+      writeFileSync(TOKEN_FILE, generated, { flag: "wx", mode: 0o600 });
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "EEXIST") {
+        // Only replace an existing regular non-symlink dev token file.
+        const stat = lstatSync(TOKEN_FILE);
+        if (stat.isSymbolicLink() || !stat.isFile()) {
+          throw new Error("Refusing to overwrite non-regular token file");
+        }
+        unlinkSync(TOKEN_FILE);
+        writeFileSync(TOKEN_FILE, generated, { flag: "wx", mode: 0o600 });
+      } else {
+        throw err;
+      }
+    }
     chmodSync(TOKEN_FILE, 0o600);
     console.log(
       `[sahelflow-whatsapp-sidecar] generated a local REST token at ${TOKEN_FILE}`,
@@ -1415,8 +1443,11 @@ const server = Bun.serve<{ expiresAt: number }>({
       const grant = token
         ? verifySidecarWebSocketGrant(token, SIDECAR_REST_TOKEN)
         : null;
-      if (!grant) {
+      if (!grant || !grant.nonce || !consumeSidecarWebSocketGrantNonce(grant.nonce, grant.expiresAt)) {
         return new Response("Unauthorized", { status: 401 });
+      }
+      if (wsClients.size >= MAX_WS_CLIENTS) {
+        return new Response("Too Many Connections", { status: 429 });
       }
       if (bunServer.upgrade(request, { data: { expiresAt: grant.expiresAt } })) {
         return;

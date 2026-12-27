@@ -78,6 +78,32 @@ fn system_dir(app_data_dir: &Path) -> PathBuf {
     app_data_dir.join("system")
 }
 
+pub(crate) fn backup_staging_root(app_data_dir: &Path) -> Result<PathBuf, IoError> {
+    let sys = system_dir(app_data_dir);
+    fs::create_dir_all(&sys)?;
+    reject_symlink_if_present(&sys)?;
+    let root = sys.join("backup-staging");
+    fs::create_dir_all(&root)?;
+    reject_symlink_if_present(&root)?;
+    Ok(root)
+}
+
+pub(crate) fn sweep_stale_backup_staging(app_data_dir: &Path) {
+    let root = system_dir(app_data_dir).join("backup-staging");
+    if reject_symlink_if_present(&root).is_err() {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(&root) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if reject_symlink_if_present(&path).is_ok() {
+            let _ = fs::remove_dir_all(&path);
+        }
+    }
+}
+
 fn pending_restore_path(app_data_dir: &Path) -> PathBuf {
     app_data_dir.join("recovery-journal").join(PENDING_RESTORE_FILE)
 }
