@@ -348,9 +348,11 @@ describe("ZR Express delivery adapter (deep)", () => {
         return { ok: true, json: async () => ({}) };
       });
 
-      const result = await zrExpressAdapter.createShipment(sampleRequest, validCreds);
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("ECONNRESET");
+      await expect(
+        zrExpressAdapter.createShipment(sampleRequest, validCreds),
+      ).rejects.toMatchObject({
+        code: "ZR_OUTCOME_AMBIGUOUS",
+      });
     });
   });
 

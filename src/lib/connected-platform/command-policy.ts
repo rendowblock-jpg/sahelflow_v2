@@ -12,6 +12,7 @@ export const EXECUTABLE_COMMAND_KINDS = Object.freeze([
   "command.orders.confirm",
   "command.orders.reject",
   "command.messages.reply",
+  "command.deliveries.record_direct",
 ] as const satisfies readonly CommandKind[]);
 
 export type ExecutableCommandKind = (typeof EXECUTABLE_COMMAND_KINDS)[number];
@@ -23,6 +24,7 @@ export const REMOTE_COMMAND_ACTIONS = Object.freeze([
   "orders.update",
   "conversations.reply",
   "customers.contact.read",
+  "deliveries.manage",
 ] as const satisfies readonly Phase2Action[]);
 
 export type RemoteCommandAction = (typeof REMOTE_COMMAND_ACTIONS)[number];

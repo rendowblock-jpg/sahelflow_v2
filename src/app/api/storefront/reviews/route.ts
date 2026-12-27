@@ -6,6 +6,7 @@ import {
   submitProductReview,
 } from "@/lib/storefront/review-service";
 import { db, shopContext } from "@/lib/db";
+import { createBoundedRateLimiter, resolveStorefrontClientIp } from "@/lib/storefront/public-rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -20,35 +21,16 @@ export const dynamic = "force-dynamic";
  */
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60_000;
-const RATE_LIMIT_MAX = 5;
-const ipHits = new Map<string, { count: number; resetAt: number }>();
+const ipLimiter = createBoundedRateLimiter({ windowMs: RATE_LIMIT_WINDOW_MS, max: 5 });
 
 function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = ipHits.get(ip);
-  if (!entry || now > entry.resetAt) {
-    ipHits.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-  entry.count += 1;
-  return entry.count <= RATE_LIMIT_MAX;
+  return ipLimiter.check(ip).allowed;
 }
 
-if (typeof setInterval !== "undefined") {
-  setInterval(() => {
-    const now = Date.now();
-    for (const [ip, entry] of ipHits) {
-      if (now > entry.resetAt) ipHits.delete(ip);
-    }
-  }, 300_000).unref?.();
-}
+// Bounded LRU limiter handles expiry inline.
 
 export const POST = withErrorHandler(async (request: NextRequest) => {
-  const ip =
-    request.headers.get("cf-connecting-ip")?.trim() ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    request.headers.get("x-real-ip")?.trim() ??
-    "unknown";
+  const ip = resolveStorefrontClientIp(request);
   if (!checkRateLimit(ip)) {
     return NextResponse.json(
       {

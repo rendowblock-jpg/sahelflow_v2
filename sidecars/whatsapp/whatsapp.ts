@@ -12,7 +12,6 @@ import {
   makeWASocket,
   makeCacheableSignalKeyStore,
   fetchLatestWaWebVersion,
-  makeInMemoryStore,
   DisconnectReason,
   downloadMediaMessage,
   normalizeMessageContent,
@@ -386,9 +385,114 @@ export function isIndividualInboundJid(remoteJid: string | undefined): boolean {
 
 type Subscriber = (event: SidecarEvent) => void;
 
+const MAX_CACHED_MESSAGES = 2_000;
+const MAX_CACHED_CHATS = 500;
+const NON_RETRYABLE_DISCONNECT_CODES = new Set<number>([
+  DisconnectReason.loggedOut,
+  DisconnectReason.connectionReplaced,
+  DisconnectReason.multideviceMismatch,
+  401,
+  403,
+  411,
+  440,
+]);
+
+class BoundedMessageStore {
+  private readonly messages = new Map<string, proto.IWebMessageInfo>();
+  private readonly chatMessages = new Map<string, string[]>();
+  private readonly chats = new Map<string, { id: string; name?: string; unreadCount?: number }>();
+
+  bind(ev: WASocket["ev"]): void {
+    ev.on("chats.upsert", (items) => {
+      for (const chat of items) {
+        if (!chat.id) continue;
+        this.upsertChat(chat.id, chat.name ?? undefined, chat.unreadCount ?? undefined);
+      }
+    });
+    ev.on("messages.upsert", ({ messages }) => {
+      for (const msg of messages) {
+        this.record(msg);
+      }
+    });
+  }
+
+  private upsertChat(id: string, name?: string, unreadCount?: number): void {
+    const existing = this.chats.get(id);
+    if (existing) this.chats.delete(id);
+    this.chats.set(id, {
+      id,
+      name: name ?? existing?.name,
+      unreadCount: unreadCount ?? existing?.unreadCount ?? 0,
+    });
+    if (this.chats.size > MAX_CACHED_CHATS) {
+      const oldest = this.chats.keys().next().value;
+      if (oldest) this.chats.delete(oldest);
+    }
+  }
+
+  record(msg: proto.IWebMessageInfo): void {
+    const jid = msg.key?.remoteJid;
+    const id = msg.key?.id;
+    if (!jid || !id) return;
+    const cacheKey = `${jid}:${id}`;
+    if (this.messages.has(cacheKey)) {
+      this.messages.delete(cacheKey);
+    }
+    this.messages.set(cacheKey, msg);
+    const list = this.chatMessages.get(jid) ?? [];
+    if (!list.includes(cacheKey)) {
+      list.push(cacheKey);
+      if (list.length > 200) list.shift();
+      this.chatMessages.set(jid, list);
+    }
+    if (!this.chats.has(jid)) {
+      this.upsertChat(jid, msg.pushName ?? undefined, 0);
+    }
+    while (this.messages.size > MAX_CACHED_MESSAGES) {
+      const oldest = this.messages.keys().next().value;
+      if (!oldest) break;
+      this.messages.delete(oldest);
+      const sepIdx = oldest.indexOf(":");
+      if (sepIdx > 0) {
+        const oldJid = oldest.slice(0, sepIdx);
+        const ids = this.chatMessages.get(oldJid);
+        if (ids) {
+          const filtered = ids.filter((entry) => entry !== oldest);
+          if (filtered.length === 0) this.chatMessages.delete(oldJid);
+          else this.chatMessages.set(oldJid, filtered);
+        }
+      }
+    }
+  }
+
+  loadMessage(jid: string, id: string): proto.IWebMessageInfo | undefined {
+    const cacheKey = `${jid}:${id}`;
+    const hit = this.messages.get(cacheKey);
+    if (hit) {
+      this.messages.delete(cacheKey);
+      this.messages.set(cacheKey, hit);
+    }
+    return hit;
+  }
+
+  allChats(): Array<{ id: string; name?: string; unreadCount?: number }> {
+    return Array.from(this.chats.values()).reverse();
+  }
+
+  messagesForChat(jid: string): proto.IWebMessageInfo[] {
+    const keys = this.chatMessages.get(jid) ?? [];
+    const out: proto.IWebMessageInfo[] = [];
+    for (const key of keys) {
+      const msg = this.messages.get(key);
+      if (msg) out.push(msg);
+    }
+    return out;
+  }
+}
+
 export class WhatsAppManager {
   private sock: WASocket | null = null;
-  private store: ReturnType<typeof makeInMemoryStore> | null = null;
+  private store: BoundedMessageStore | null = null;
   private status: ConnectionStatus = "disconnected";
   private user: WhatsAppUser | null = null;
   /**
@@ -535,7 +639,7 @@ export class WhatsAppManager {
     }
     const version = versionResult.version;
 
-    this.store = makeInMemoryStore({ logger });
+    this.store = new BoundedMessageStore();
 
     // The provider logger forwards everything to the sidecar logger and also
     // reports the dispatch marker, whatever the configured log level.
@@ -559,7 +663,7 @@ export class WhatsAppManager {
       markOnlineOnConnect: false,
       getMessage: async (key) => {
         if (this.store) {
-          const msg = await this.store.loadMessage(
+          const msg = this.store.loadMessage(
             key.remoteJid ?? "",
             key.id ?? "",
           );
@@ -573,7 +677,18 @@ export class WhatsAppManager {
     this.observeOfflineBacklog(this.sock);
     // Counts how customers arrive (hidden id or phone); numbers only, nothing is stored about who.
     attachJidEvidence(this.sock, jidEvidence);
-    this.sock.ev.on("creds.update", saveCreds);
+    this.sock.ev.on("creds.update", () => {
+      void Promise.resolve()
+        .then(() => saveCreds())
+        .catch((firstError) => {
+          logger.warn({ err: firstError }, "saveCreds failed — retrying once");
+          return Promise.resolve()
+            .then(() => saveCreds())
+            .catch((retryError) => {
+              logger.error({ err: retryError }, "saveCreds retry failed");
+            });
+        });
+    });
 
     this.sock.ev.on("connection.update", (update) => {
       const { connection, qr, lastDisconnect } = update;
@@ -641,10 +756,9 @@ export class WhatsAppManager {
           ...describeError(lastDisconnect?.error),
         });
         this.stopLiveness();
-        const shouldReconnect =
-          code !== DisconnectReason.loggedOut &&
-          code !== 401 &&
-          this.reconnectAttempts < 5;
+        const isTerminalDisconnect =
+          typeof code === "number" && NON_RETRYABLE_DISCONNECT_CODES.has(code);
+        const shouldReconnect = !isTerminalDisconnect && this.reconnectAttempts < 5;
 
         this.sock = null;
         if (code === DisconnectReason.loggedOut || code === 401) {
@@ -654,9 +768,19 @@ export class WhatsAppManager {
           this.user = null;
           this.emit({ type: "status", status: "disconnected" });
           logger.warn("logged out — auth cleared");
+        } else if (isTerminalDisconnect) {
+          this.clearReconnectWatchdog();
+          this.status = "disconnected";
+          this.emit({ type: "status", status: "disconnected" });
+          logger.warn(
+            { code },
+            "terminal WhatsApp disconnect (session replaced / forbidden / mismatch) — halting reconnect loop",
+          );
         } else if (shouldReconnect) {
           this.reconnectAttempts++;
-          const delay = Math.min(2000 * this.reconnectAttempts, 15000);
+          const baseDelay = Math.min(2000 * 2 ** (this.reconnectAttempts - 1), 30000);
+          const jitter = Math.floor(Math.random() * Math.min(1500, baseDelay * 0.3));
+          const delay = baseDelay + jitter;
           this.status = "connecting";
           this.emit({ type: "status", status: "connecting" });
           logger.warn(
@@ -1061,9 +1185,9 @@ export class WhatsAppManager {
     unread: number;
   }> {
     if (!this.store) return [];
-    const chats = this.store.chats.all();
+    const chats = this.store.allChats();
     return chats.slice(0, limit).map((c) => {
-      const msgs = this.store?.messages[c.id]?.array ?? [];
+      const msgs = this.store?.messagesForChat(c.id) ?? [];
       const last = msgs[msgs.length - 1];
       const lastText =
         last?.message?.conversation ??
@@ -1089,7 +1213,7 @@ export class WhatsAppManager {
 
   getMessages(jid: string, limit = 100): IncomingMessage[] {
     if (!this.store) return [];
-    const arr = this.store.messages[jid]?.array ?? [];
+    const arr = this.store.messagesForChat(jid);
     return arr
       .slice(-limit)
       .map((m) => this.toIncoming(m))

@@ -30,6 +30,8 @@ const RATE_LIMITER_HEALTH_KEY = "health:licensing-readiness";
 
 type RecordRow = {
   license_id: string;
+  workspace_id: string | null;
+  installation_id: string | null;
   issued_at: string;
   expires_at: string;
 };
@@ -66,10 +68,12 @@ class MemoryD1 {
       },
       run: async () => {
         if (query.startsWith("INSERT OR IGNORE")) {
-          const [binding, licenseId, issuedAt, expiresAt] = values().map(String);
+          const [binding, licenseId, workspaceId, installationId, issuedAt, expiresAt] = values().map(String);
           if (binding && licenseId && issuedAt && expiresAt && !this.records.has(binding)) {
             this.records.set(binding, {
               license_id: licenseId,
+              workspace_id: workspaceId ?? null,
+              installation_id: installationId ?? null,
               issued_at: issuedAt,
               expires_at: expiresAt,
             });
@@ -317,7 +321,9 @@ describe("online trial authority", () => {
     expect(recovered.claims.licenseId).toBe(first.claims.licenseId);
     expect(recovered.claims.issuedAt).toBe(first.claims.issuedAt);
     expect(recovered.claims.expiresAt).toBe(first.claims.expiresAt);
-    expect(recovered.claims.workspaceId).toBe("3".repeat(32));
+    // P2-CP: Re-requesting with a different workspaceId/installationId preserves original trial identity.
+    expect(recovered.claims.workspaceId).toBe("1".repeat(32));
+    expect(recovered.claims.installationId).toBe("2".repeat(32));
 
     const publicKey = await getPublicKeyAsync(PRIVATE_KEY);
     expect(Buffer.from(publicKey).toString("base64")).toBe(PUBLIC_KEY_BASE64);
@@ -325,8 +331,8 @@ describe("online trial authority", () => {
       validateSignedEntitlement(
         recovered,
         {
-          workspaceId: "3".repeat(32),
-          installationId: "4".repeat(32),
+          workspaceId: "1".repeat(32),
+          installationId: "2".repeat(32),
           deviceBinding: binding,
           appVersion: "1.0.0-internal.14",
           minimumRevocationEpoch: 0,

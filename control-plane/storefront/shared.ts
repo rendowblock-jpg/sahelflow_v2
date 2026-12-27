@@ -65,14 +65,59 @@ export async function authorizeDesktop(
   }
 }
 
+export interface MobileStorefrontAuthority {
+  workspaceId: string;
+  deviceId: string;
+  memberId: string;
+}
+
+export async function authorizeMobileDevice(
+  request: Request,
+  environment: StorefrontWorkerEnvironment,
+  workspaceId: string,
+  deviceId: string,
+): Promise<MobileStorefrontAuthority | null> {
+  const authorization = bearer(request);
+  if (!authorization) return null;
+  try {
+    const headers: Record<string, string> = {
+      Authorization: authorization,
+      "X-SahelFlow-Internal-Caller": "storefront",
+    };
+    if (environment.INTERNAL_SERVICE_SECRET?.trim()) {
+      headers["X-SahelFlow-Internal-Secret"] = environment.INTERNAL_SERVICE_SECRET.trim();
+    }
+    const response = await environment.CONTROL.fetch(
+      new Request(
+        `https://connected.internal/v1/mobile/authority?workspaceId=${encodeURIComponent(workspaceId)}&deviceId=${encodeURIComponent(deviceId)}`,
+        { method: "GET", headers },
+      ),
+    );
+    if (response.status !== 200) return null;
+    const body = (await response.json()) as Record<string, unknown>;
+    return body.workspaceId === workspaceId &&
+      body.deviceId === deviceId &&
+      typeof body.memberId === "string" &&
+      body.storefrontActive === true
+      ? { workspaceId, deviceId, memberId: body.memberId }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function authorizePublicCheckout(
   environment: StorefrontWorkerEnvironment,
   workspaceId: string,
 ): Promise<boolean> {
   try {
+    const headers: Record<string, string> = { "X-SahelFlow-Internal-Caller": "storefront" };
+    if (environment.INTERNAL_SERVICE_SECRET?.trim()) {
+      headers["X-SahelFlow-Internal-Secret"] = environment.INTERNAL_SERVICE_SECRET.trim();
+    }
     const response = await environment.CONTROL.fetch(new Request(
       `https://connected.internal/v1/storefront/authority?workspaceId=${encodeURIComponent(workspaceId)}`,
-      { method: "GET" },
+      { method: "GET", headers },
     ));
     if (response.status !== 200) return false;
     const body = await response.json() as Record<string, unknown>;

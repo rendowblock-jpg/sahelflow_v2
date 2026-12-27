@@ -117,6 +117,9 @@ pub fn show_ready(app: &tauri::AppHandle, app_url: &str) -> Result<(), Box<dyn E
     let window = workspace_window(app)?;
     window.set_title(MAIN_WINDOW_TITLE)?;
 
+    if let Some(port) = requested_url.port_or_known_default() {
+        crate::set_allowed_workspace_port(app, port);
+    }
     let Some(handoff) = packaged_handoff(&requested_url)? else {
         window.navigate(requested_url)?;
         maximize_before_show(&window);
@@ -254,20 +257,64 @@ pub fn record_startup_stage_at(
     let _ = write_startup_trace(app_data_dir, &trace);
 }
 
+fn reject_trace_link(path: &Path) -> Result<(), IoError> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) => {
+            #[cfg(windows)]
+            let is_link = {
+                use std::os::windows::fs::MetadataExt;
+                use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
+                metadata.file_type().is_symlink()
+                    || (metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0)
+            };
+            #[cfg(not(windows))]
+            let is_link = metadata.file_type().is_symlink();
+            if is_link {
+                return Err(IoError::new(
+                    ErrorKind::InvalidData,
+                    format!(
+                        "startup trace path is a link or reparse point: {}",
+                        path.display()
+                    ),
+                ));
+            }
+            Ok(())
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
 fn write_startup_trace(app_data_dir: &Path, trace: &StartupTrace) -> Result<(), IoError> {
     fs::create_dir_all(app_data_dir)?;
+    reject_trace_link(app_data_dir)?;
     let path = app_data_dir.join(STARTUP_TRACE_FILE);
-    let temporary_path = app_data_dir.join("startup-trace.json.tmp");
+    reject_trace_link(&path)?;
+    let mut nonce = [0_u8; 8];
+    let _ = getrandom::getrandom(&mut nonce);
+    let nonce_hex: String = nonce.iter().map(|b| format!("{b:02x}")).collect();
+    let temporary_path = app_data_dir.join(format!(
+        "startup-trace-{}-{nonce_hex}.tmp",
+        std::process::id()
+    ));
     let mut file = OpenOptions::new()
-        .create(true)
-        .truncate(true)
+        .create_new(true)
         .write(true)
         .open(&temporary_path)?;
-    serde_json::to_writer_pretty(&mut file, trace)
-        .map_err(|error| IoError::new(ErrorKind::InvalidData, error))?;
-    file.write_all(b"\n")?;
-    file.sync_all()?;
-    crate::runtime_protocol::atomic_replace_file(&temporary_path, &path)
+    let write_res = serde_json::to_writer_pretty(&mut file, trace)
+        .map_err(|error| IoError::new(ErrorKind::InvalidData, error))
+        .and_then(|_| file.write_all(b"\n"))
+        .and_then(|_| file.sync_all());
+    drop(file);
+    if let Err(error) = write_res {
+        let _ = fs::remove_file(&temporary_path);
+        return Err(error);
+    }
+    if let Err(error) = crate::runtime_protocol::atomic_replace_file(&temporary_path, &path) {
+        let _ = fs::remove_file(&temporary_path);
+        return Err(error);
+    }
+    Ok(())
 }
 
 fn unix_milliseconds() -> u64 {

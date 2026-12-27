@@ -7,6 +7,7 @@ import {
   countOpenReceipts,
   fakeReceiptId,
   looksLikeBot,
+  verifyFormToken,
   releaseExpiredReservations,
   verifyTurnstileWithCloudflare,
   type CheckoutDeps,
@@ -45,6 +46,27 @@ export async function checkout(
   }
   const input = parseCheckoutInput(body);
   if (!input) return json({ error: "invalid_checkout" }, 400);
+
+  // P1-21: Run bot gate BEFORE any D1 reads/writes, connected RPC, or Turnstile verification
+  // so scripted floods cannot amplify D1 writes or Service Binding load.
+  const nowMs = (deps.now ?? Date.now)();
+  const botByHeuristics = looksLikeBot(body, nowMs);
+  const formTokenSecret = environment.FORM_TOKEN_SECRET?.trim();
+  const botByFormToken =
+    !botByHeuristics && formTokenSecret && !environment.TURNSTILE_SECRET
+      ? !(await verifyFormToken((body as { formToken?: unknown }).formToken, nowMs, formTokenSecret))
+      : false;
+  if (botByHeuristics || botByFormToken) {
+    return json(
+      {
+        receiptId: fakeReceiptId(),
+        status: "received",
+        totalDzd: 0,
+        semantic: "received_queued_for_desktop_import",
+      },
+      202,
+    );
+  }
 
   const storefront = await environment.DB.prepare(
     `SELECT storefront_id, workspace_id, shop_id, slug, receipt_encryption_public_key,
@@ -140,18 +162,6 @@ export async function checkout(
     );
   }
   const pricing = pricingResult.pricing;
-  if (looksLikeBot(body, (deps.now ?? Date.now)())) {
-    // Same status and body shape as a success, nothing stored: a script learns nothing from the answer.
-    return json(
-      {
-        receiptId: fakeReceiptId(),
-        status: "received",
-        totalDzd: pricing.totalDzd,
-        semantic: "received_queued_for_desktop_import",
-      },
-      202,
-    );
-  }
   const receiptId = `rcpt_${crypto.randomUUID().replace(/-/g, "")}`;
   const statements: D1Statement[] = [
     environment.DB.prepare(

@@ -11,6 +11,8 @@ import {
   responseSchema,
   visibleGeminiText,
 } from "./gemini-extractor";
+import { GroqProviderError, requestGroq } from "@/lib/ai/providers/groq/provider";
+import { readableAnswer } from "./groq-extractor";
 import type { ExtractionImageInput, ExtractionResult } from "./types";
 
 /**
@@ -160,18 +162,12 @@ export async function extractWithGroqFromImage(
     return fail("EXTRACTION_IMAGE_TOO_LARGE");
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 20_000);
   try {
     const dataUrl = `data:${input.mimeType};base64,${Buffer.from(input.bytes).toString("base64")}`;
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${options.apiKey.trim()}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: GROQ_VISION_MODEL,
+    const { data: payload, model: usedModel } = await requestGroq(options.apiKey, {
+      model: GROQ_VISION_MODEL,
+      timeoutMs: options.timeoutMs ?? 20_000,
+      body: {
         temperature: 0,
         response_format: { type: "json_object" },
         messages: [
@@ -184,19 +180,20 @@ export async function extractWithGroqFromImage(
             ],
           },
         ],
-      }),
-      signal: controller.signal,
+      },
     });
-    if (!res.ok) {
-      return fail(res.status === 429 ? "GROQ_QUOTA_EXHAUSTED" : "GROQ_PROVIDER_UNAVAILABLE");
-    }
-    const payload = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const text = payload.choices?.[0]?.message?.content?.trim();
+    const text =
+      typeof payload.choices?.[0]?.message?.content === "string"
+        ? payload.choices[0].message.content.trim()
+        : "";
     if (!text) return fail("GROQ_EMPTY_RESPONSE");
-    const parsed = JSON.parse(text) as unknown;
-    const validated = ExtractedOrderSchema.safeParse(parsed);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return fail("GROQ_INVALID_EXTRACTION");
+    }
+    const validated = ExtractedOrderSchema.safeParse(readableAnswer(parsed));
     if (!validated.success) return fail("GROQ_INVALID_EXTRACTION");
     const order = canonicalizeOrder(validated.data, {});
     const missingFields: string[] = [];
@@ -209,11 +206,13 @@ export async function extractWithGroqFromImage(
       confidence: 0.85,
       isComplete: missingFields.length === 0,
       missingFields: missingFields.length ? missingFields : undefined,
-      raw: { model: GROQ_VISION_MODEL, source: "screenshot" },
+      raw: { model: usedModel, source: "screenshot" },
     };
-  } catch {
-    return fail("GROQ_PROVIDER_UNAVAILABLE");
-  } finally {
-    clearTimeout(timeout);
+  } catch (error) {
+    return fail(
+      error instanceof GroqProviderError
+        ? error.code
+        : "GROQ_PROVIDER_UNAVAILABLE",
+    );
   }
 }

@@ -77,8 +77,9 @@ export function withErrorHandler<T extends RouteHandler>(
       const pathname = resolveRequestPath(req, label);
       if (
         process.env.NODE_ENV === "production" &&
-        pathname.startsWith("/api/") &&
-        !isLockoutAllowed(resolveRequestMethod(req, label), pathname)
+        (!pathname ||
+          (pathname.startsWith("/api/") &&
+            !isLockoutAllowed(resolveRequestMethod(req, label), pathname)))
       ) {
         await requireLicenseEntitlement();
       }

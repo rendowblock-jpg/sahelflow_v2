@@ -13,11 +13,15 @@ import { getPhase2PresetPermissions } from "@/lib/identity/permissions";
 import { ConnectedPlatformClient } from "./client";
 import { remoteCommandTypesForPermissions } from "./command-policy";
 import { createConnectedEnvelope } from "./envelope";
-import type { ConnectedKeyPair } from "./payload-crypto";
+import {
+  deriveDesktopX25519KeyPair,
+  detectConnectedCipherAlgorithm,
+  type ConnectedKeyPair,
+} from "./payload-crypto";
 import { readPhoneTodayCounts } from "./phone-today-counts";
 import { SEAL_HARD_LIMIT, projectionMessageType, type ProjectionKind } from "./contracts";
 import {
-  CONNECTED_CIPHER_ALGORITHM,
+  CONNECTED_CIPHER_ALGORITHM_V2,
   CONNECTED_PROTOCOL_VERSION,
   CONNECTED_SIGNATURE_ALGORITHM,
 } from "./protocol";
@@ -137,8 +141,11 @@ export async function sealAndPutProjection(input: Readonly<{
       issuedAt: input.issuedAt.toISOString(),
       expiresAt: input.expiresAt.toISOString(),
       revocationEpoch: device.revocationEpoch,
-      cipherAlgorithm: CONNECTED_CIPHER_ALGORITHM,
-      encryptionKeyId: "device-rsa-oaep-v1",
+      cipherAlgorithm: detectConnectedCipherAlgorithm(device.encryptionPublicKey),
+      encryptionKeyId:
+        detectConnectedCipherAlgorithm(device.encryptionPublicKey) === CONNECTED_CIPHER_ALGORITHM_V2
+          ? "device-x25519-v2"
+          : "device-rsa-oaep-v1",
       signatureAlgorithm: CONNECTED_SIGNATURE_ALGORITHM,
       signingKeyId: "desktop-ed25519-v1",
     },
@@ -201,6 +208,11 @@ export async function publishRemoteDashboardProjection(input: Readonly<{
   if (policy.status !== "stored" || policy.policyVersion !== actor.policyVersion) {
     throw new Error("Connected command authorization was not acknowledged");
   }
+  const desktopCipher = detectConnectedCipherAlgorithm(input.desktopKeys.encryptionPublicKeyJwk);
+  const desktopX25519PublicKeyJwk =
+    desktopCipher === CONNECTED_CIPHER_ALGORITHM_V2
+      ? input.desktopKeys.encryptionPublicKeyJwk
+      : deriveDesktopX25519KeyPair(input.desktopKeys.signingPrivateKeyPkcs8).publicKeyJwk;
   const projectionPayload = {
     ...projection,
     connectedCommandAuthority: {
@@ -208,6 +220,7 @@ export async function publishRemoteDashboardProjection(input: Readonly<{
       memberRevocationEpoch: actor.revocationEpoch,
       allowedCommands,
       expiresAt: expiresAt.toISOString(),
+      desktopX25519PublicKeyJwk,
     },
   };
   await sealAndPutProjection({

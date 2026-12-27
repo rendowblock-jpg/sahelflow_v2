@@ -27,8 +27,18 @@ export type MediaBucket = {
   put: (
     key: string,
     value: ArrayBuffer,
-    options?: { httpMetadata?: { contentType?: string; cacheControl?: string }; customMetadata?: Record<string, string> },
+    options?: {
+      httpMetadata?: { contentType?: string; cacheControl?: string };
+      customMetadata?: Record<string, string>;
+      onlyIf?: { etagDoesNotMatch?: string };
+    },
   ) => Promise<unknown>;
+  delete?: (key: string | string[]) => Promise<void>;
+  list?: (options?: { prefix?: string; limit?: number; cursor?: string }) => Promise<{
+    objects: Array<{ key: string }>;
+    truncated: boolean;
+    cursor?: string;
+  }>;
 };
 
 export interface StorefrontWorkerEnvironment {
@@ -40,6 +50,8 @@ export interface StorefrontWorkerEnvironment {
   /** Account-wide ceiling for all stored photos, in bytes (a number as text). Default 9 GB. */
   MEDIA_GLOBAL_CAP_BYTES?: string;
   CONTROL: ServiceFetcher;
+  /** Shared secret authenticating internal storefront -> connected Service Binding calls (P0-6). */
+  INTERNAL_SERVICE_SECRET?: string;
   CHECKOUT_RATE_LIMITER: RateLimiter;
   /** Optional second limiter keyed on the shop alone (all buyers together). Absent: no shop-wide limit. */
   CHECKOUT_SHOP_RATE_LIMITER?: RateLimiter;
@@ -47,6 +59,8 @@ export interface StorefrontWorkerEnvironment {
   TURNSTILE_SECRET?: string;
   /** Cloudflare Turnstile public site key. Absent (the default): no widget rendered or script loaded. */
   TURNSTILE_SITE_KEY?: string;
+  /** Optional HMAC secret for server-issued checkout form timestamp tokens (P1-21). */
+  FORM_TOKEN_SECRET?: string;
   /** Emergency kill switch: set to "1" to ignore stored offer ladders during checkout and page render. */
   OFFERS_PRICING_DISABLED?: string;
 }

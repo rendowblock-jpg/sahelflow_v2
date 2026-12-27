@@ -1,5 +1,5 @@
-import { releaseExpiredForShop } from "./abuse";
-import { ID, MAX_POLL_LIMIT, authorizeDesktop, json } from "./shared";
+import { clientAddress, releaseExpiredForShop } from "./abuse";
+import { ID, MAX_POLL_LIMIT, authorizeDesktop, authorizeMobileDevice, json } from "./shared";
 import type {
   ReceiptRow,
   ReceiptState,
@@ -32,7 +32,13 @@ type ReceiptPollRow = {
 export async function receiptStatus(
   environment: StorefrontWorkerEnvironment,
   receiptId: string,
+  request?: Request,
 ): Promise<Response> {
+  if (request && environment.CHECKOUT_RATE_LIMITER) {
+    const ip = clientAddress(request);
+    const limited = await environment.CHECKOUT_RATE_LIMITER.limit({ key: `receipt-lookup:${ip}` });
+    if (!limited.success) return json({ error: "rate_limited" }, 429);
+  }
   const receipt = await environment.DB.prepare(
     `SELECT relay_sequence, receipt_id, storefront_id, release_id, idempotency_key,
             request_digest, state, canonical_order_ref, result_digest, total_dzd, completed_at
@@ -46,6 +52,99 @@ export async function receiptStatus(
     status: receipt.state,
     totalDzd: receipt.total_dzd,
   });
+}
+
+async function queryOpenReceipts(
+  environment: StorefrontWorkerEnvironment,
+  workspaceId: string,
+  shopId: string,
+  after: number,
+  limit: number,
+  includeState: boolean,
+) {
+  const rows = await environment.DB.prepare(
+    `WITH selected AS (
+       SELECT r.relay_sequence, r.receipt_id, r.storefront_id, r.release_id,
+              r.idempotency_key, r.request_digest, r.encrypted_customer,
+              r.wrapped_customer_key, r.wilaya_code, r.delivery_mode,
+              r.subtotal_dzd, r.discount_dzd, r.shipping_dzd, r.total_dzd,
+              r.state,
+              strftime('%Y-%m-%dT%H:%M:%fZ', r.created_at) AS created_at,
+              s.shop_id, s.slug AS storefront_slug
+         FROM storefront_receipt r
+         JOIN storefront s ON s.storefront_id = r.storefront_id
+        WHERE s.workspace_id = ?1 AND s.shop_id = ?2
+          AND r.relay_sequence > ?3 AND r.state = 'received'
+        ORDER BY r.relay_sequence ASC
+       LIMIT ?4
+     )
+     SELECT selected.*, line.item_key, line.quantity, line.unit_price_dzd
+       FROM selected
+       LEFT JOIN storefront_receipt_line line ON line.receipt_id = selected.receipt_id
+      ORDER BY selected.relay_sequence ASC, line.item_key ASC`,
+  )
+    .bind(workspaceId, shopId, after, limit)
+    .all<ReceiptPollRow & { state: string }>();
+  const receipts = new Map<number, {
+    relaySequence: number;
+    receiptId: string;
+    storefrontId: string;
+    storefrontSlug: string;
+    shopId: string;
+    releaseId: string;
+    idempotencyKey: string;
+    requestDigest: string;
+    encryptedCustomer: string;
+    wrappedCustomerKey: string;
+    wilayaCode: string;
+    deliveryMode: "home" | "desk";
+    subtotalDzd: number;
+    discountDzd?: number;
+    shippingDzd: number;
+    totalDzd: number;
+    state?: string;
+    createdAt: string;
+    lines: Array<{ itemKey: string; quantity: number; unitPriceDzd: number }>;
+  }>();
+  for (const row of rows.results ?? []) {
+    let receipt = receipts.get(row.relay_sequence);
+    if (!receipt) {
+      receipt = {
+        relaySequence: row.relay_sequence,
+        receiptId: row.receipt_id,
+        storefrontId: row.storefront_id,
+        storefrontSlug: row.storefront_slug,
+        shopId: row.shop_id,
+        releaseId: row.release_id,
+        idempotencyKey: row.idempotency_key,
+        requestDigest: row.request_digest,
+        encryptedCustomer: row.encrypted_customer,
+        wrappedCustomerKey: row.wrapped_customer_key,
+        wilayaCode: row.wilaya_code,
+        deliveryMode: row.delivery_mode,
+        subtotalDzd: row.subtotal_dzd,
+        ...(row.discount_dzd > 0 ? { discountDzd: row.discount_dzd } : {}),
+        shippingDzd: row.shipping_dzd,
+        totalDzd: row.total_dzd,
+        ...(includeState ? { state: row.state } : {}),
+        createdAt: row.created_at,
+        lines: [],
+      };
+      receipts.set(row.relay_sequence, receipt);
+    }
+    if (row.item_key !== null && row.quantity !== null && row.unit_price_dzd !== null) {
+      receipt.lines.push({
+        itemKey: row.item_key,
+        quantity: row.quantity,
+        unitPriceDzd: row.unit_price_dzd,
+      });
+    }
+  }
+  const receiptList = [...receipts.values()];
+  return {
+    receipts: receiptList,
+    nextCursor: receiptList.at(-1)?.relaySequence ?? after,
+  };
 }
 
 export async function pollReceipts(
@@ -70,87 +169,40 @@ export async function pollReceipts(
     return json({ error: "unauthorized" }, 401);
   }
   await releaseExpiredForShop(environment, workspaceId, shopId);
-  const rows = await environment.DB.prepare(
-    `WITH selected AS (
-       SELECT r.relay_sequence, r.receipt_id, r.storefront_id, r.release_id,
-              r.idempotency_key, r.request_digest, r.encrypted_customer,
-              r.wrapped_customer_key, r.wilaya_code, r.delivery_mode,
-              r.subtotal_dzd, r.discount_dzd, r.shipping_dzd, r.total_dzd,
-              strftime('%Y-%m-%dT%H:%M:%fZ', r.created_at) AS created_at,
-              s.shop_id, s.slug AS storefront_slug
-         FROM storefront_receipt r
-         JOIN storefront s ON s.storefront_id = r.storefront_id
-        WHERE s.workspace_id = ?1 AND s.shop_id = ?2
-          AND r.relay_sequence > ?3 AND r.state = 'received'
-        ORDER BY r.relay_sequence ASC
-       LIMIT ?4
-     )
-     SELECT selected.*, line.item_key, line.quantity, line.unit_price_dzd
-       FROM selected
-       LEFT JOIN storefront_receipt_line line ON line.receipt_id = selected.receipt_id
-      ORDER BY selected.relay_sequence ASC, line.item_key ASC`,
-  )
-    .bind(workspaceId, shopId, after, limit)
-    .all<ReceiptPollRow>();
-  const receipts = new Map<number, {
-    relaySequence: number;
-    receiptId: string;
-    storefrontId: string;
-    storefrontSlug: string;
-    shopId: string;
-    releaseId: string;
-    idempotencyKey: string;
-    requestDigest: string;
-    encryptedCustomer: string;
-    wrappedCustomerKey: string;
-    wilayaCode: string;
-    deliveryMode: "home" | "desk";
-    subtotalDzd: number;
-    discountDzd?: number;
-    shippingDzd: number;
-    totalDzd: number;
-    createdAt: string;
-    lines: Array<{ itemKey: string; quantity: number; unitPriceDzd: number }>;
-  }>();
-  for (const row of rows.results ?? []) {
-    let receipt = receipts.get(row.relay_sequence);
-    if (!receipt) {
-      receipt = {
-        relaySequence: row.relay_sequence,
-        receiptId: row.receipt_id,
-        storefrontId: row.storefront_id,
-        storefrontSlug: row.storefront_slug,
-        shopId: row.shop_id,
-        releaseId: row.release_id,
-        idempotencyKey: row.idempotency_key,
-        requestDigest: row.request_digest,
-        encryptedCustomer: row.encrypted_customer,
-        wrappedCustomerKey: row.wrapped_customer_key,
-        wilayaCode: row.wilaya_code,
-        deliveryMode: row.delivery_mode,
-        subtotalDzd: row.subtotal_dzd,
-        ...(row.discount_dzd > 0 ? { discountDzd: row.discount_dzd } : {}),
-        shippingDzd: row.shipping_dzd,
-        totalDzd: row.total_dzd,
-        createdAt: row.created_at,
-        lines: [],
-      };
-      receipts.set(row.relay_sequence, receipt);
-    }
-    if (row.item_key !== null && row.quantity !== null && row.unit_price_dzd !== null) {
-      receipt.lines.push({
-        itemKey: row.item_key,
-        quantity: row.quantity,
-        unitPriceDzd: row.unit_price_dzd,
-      });
-    }
+  return json(await queryOpenReceipts(environment, workspaceId, shopId, after, limit, false));
+}
+
+export async function pollReceiptsForMobile(
+  request: Request,
+  environment: StorefrontWorkerEnvironment,
+  url: URL,
+): Promise<Response> {
+  const workspaceId = url.searchParams.get("workspaceId") ?? "";
+  const shopId = url.searchParams.get("shopId") ?? "";
+  const deviceId = url.searchParams.get("deviceId") ?? "";
+  const after = Number(url.searchParams.get("after") ?? "0");
+  const limit = Number(url.searchParams.get("limit") ?? "50");
+  if (
+    !ID.test(workspaceId) ||
+    !ID.test(shopId) ||
+    !ID.test(deviceId) ||
+    !Number.isSafeInteger(after) ||
+    after < 0 ||
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    limit > MAX_POLL_LIMIT
+  ) return json({ error: "invalid_request" }, 400);
+  if (environment.CHECKOUT_RATE_LIMITER) {
+    const limited = await environment.CHECKOUT_RATE_LIMITER.limit({
+      key: `mobile-receipts:${workspaceId}:${deviceId}`,
+    });
+    if (!limited.success) return json({ error: "rate_limited" }, 429);
   }
-  const receiptList = [...receipts.values()];
-  const last = receiptList.at(-1);
-  return json({
-    receipts: receiptList,
-    nextCursor: last?.relaySequence ?? after,
-  });
+  if (!(await authorizeMobileDevice(request, environment, workspaceId, deviceId))) {
+    return json({ error: "unauthorized" }, 401);
+  }
+  const data = await queryOpenReceipts(environment, workspaceId, shopId, after, limit, true);
+  return json({ ...data, readOnly: true });
 }
 
 function isReceiptResultState(value: unknown): value is Exclude<ReceiptState, "received"> {

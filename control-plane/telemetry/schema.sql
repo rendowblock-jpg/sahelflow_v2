@@ -37,3 +37,9 @@ CREATE TABLE IF NOT EXISTS telemetry_occurrence (
 
 CREATE INDEX IF NOT EXISTS idx_telemetry_occurrence_fp_time
   ON telemetry_occurrence(fingerprint, received_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_telemetry_occurrence_received_at
+  ON telemetry_occurrence(received_at);
+
+CREATE INDEX IF NOT EXISTS idx_telemetry_issue_last_seen
+  ON telemetry_issue(last_seen_at);

@@ -205,7 +205,7 @@ describe("installed Windows runtime contract", () => {
       "http://127.0.0.1:*",
       "http://localhost:*",
     ]);
-    expect(capability.permissions).toContain("updater:default");
+    expect(capability.permissions).not.toContain("updater:default");
     expect(capability.permissions).not.toContain("process:default");
     expect(tauriConfig.app?.security?.csp).toContain(
       "connect-src 'self' ipc: http://ipc.localhost",

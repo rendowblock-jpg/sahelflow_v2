@@ -55,6 +55,7 @@ export const PUBLIC_API_ROUTES: readonly string[] = [
   "/api/storefront/reviews",
   "/api/telemetry/client-error", // bounded, PII-scrubbed crash reporting (works on /login & /setup)
   "/api/reports/daily", // self-protects via x-cron-secret
+  "/api/whatsapp/cloud/webhook", // Meta Cloud API webhook: GET hub.verify_token + POST X-Hub-Signature-256 HMAC
 ];
 
 /** Public page roots retained as repository-visible authority. */

@@ -12,6 +12,7 @@ import type {
 const PAGE_SIZE = 100;
 const MAX_429_RETRIES = 5;
 const BACKOFF_BASE_MS = 2000;
+const MAX_RETRY_AFTER_MS = 30_000;
 
 interface WooOrder {
   id: number;
@@ -154,6 +155,11 @@ function validateSiteUrl(siteUrl: string): URL {
       "WooCommerce site URL cannot point to a private or link-local IP address",
     );
   }
+  if (parsed.protocol !== "https:") {
+    throw new Error(
+      "WooCommerce site URL must use https to protect API credentials in transit",
+    );
+  }
   return parsed;
 }
 
@@ -168,7 +174,7 @@ async function fetchWoo(
     const response = await outboundFetch(current.toString(), {
       ...init,
       redirect: "manual",
-      allowHttp: true,
+      allowHttp: false,
     });
     if (response.status < 300 || response.status >= 400) return response;
     const location = response.headers.get("Location") ?? response.headers.get("location");
@@ -176,7 +182,7 @@ async function fetchWoo(
       throw new Error("WooCommerce site URL redirect was refused");
     }
     const next = validateSiteUrl(new URL(location, current).toString());
-    if (next.hostname !== current.hostname) {
+    if (next.hostname !== current.hostname || next.protocol !== "https:") {
       throw new Error("WooCommerce site URL redirect was refused");
     }
     current = next;
@@ -243,8 +249,8 @@ export const woocommerceAdapter: EcommerceAdapter = {
           response.headers.get("Retry-After") ?? "",
         );
         const delay = Number.isFinite(retryAfter)
-          ? retryAfter * 1000
-          : BACKOFF_BASE_MS * 2 ** retries;
+          ? Math.min(MAX_RETRY_AFTER_MS, Math.max(0, retryAfter * 1000))
+          : Math.min(MAX_RETRY_AFTER_MS, BACKOFF_BASE_MS * 2 ** retries);
         await new Promise((resolve) => setTimeout(resolve, delay));
         retries += 1;
         continue;
@@ -337,8 +343,8 @@ export const woocommerceAdapter: EcommerceAdapter = {
           response.headers.get("Retry-After") ?? "",
         );
         const delay = Number.isFinite(retryAfter)
-          ? retryAfter * 1000
-          : BACKOFF_BASE_MS * 2 ** retriesThisPage;
+          ? Math.min(MAX_RETRY_AFTER_MS, Math.max(0, retryAfter * 1000))
+          : Math.min(MAX_RETRY_AFTER_MS, BACKOFF_BASE_MS * 2 ** retriesThisPage);
         await new Promise((resolve) => setTimeout(resolve, delay));
         retriesThisPage += 1;
         continue;

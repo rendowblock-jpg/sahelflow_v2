@@ -71,9 +71,12 @@ function resolveBaseUrl(creds: DeliveryCredentials): string {
     const parsed = new URL(raw);
     if (
       parsed.protocol === "https:" &&
+      parsed.username === "" &&
+      parsed.password === "" &&
       ALLOWED_YALIDINE_GROUP_ORIGINS.has(parsed.origin)
     ) {
-      return raw.replace(/\/+$/, "");
+      const normalizedPath = parsed.pathname.replace(/\/+$/, "") || "/v1";
+      return `${parsed.origin}${normalizedPath}`;
     }
   } catch {
     // invalid URL -> fall back to default Yalidine base

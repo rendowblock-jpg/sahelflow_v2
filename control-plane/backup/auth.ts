@@ -1,9 +1,54 @@
-import { base64Bytes, randomToken, sha256Hex, verifyEntitlement } from "./crypto";
+import {
+  canonicalBootstrapProofBytes,
+  parseBootstrapProof,
+} from "../../src/lib/connected-platform/bootstrap-proof";
+import { base64Bytes, randomToken, sha256Hex, verifyEd25519, verifyEntitlement } from "./crypto";
 import type { BackupWorkerEnvironment, BackupWorkspaceRow } from "./types";
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const BACKUP_FEATURE = "sahelflow.backup";
 const COMPLETE_FEATURE = "sahelflow.complete";
+const MAX_BOOTSTRAP_BODY_BYTES = 64 * 1024;
+const BACKUP_PROOF_ENC_DOMAIN = "backup";
+
+type BoundedJson = { ok: true; value: unknown } | { ok: false; response: Response };
+
+async function readBoundedJson(request: Request, maxBytes: number): Promise<BoundedJson> {
+  const tooLarge = (): BoundedJson => ({ ok: false, response: json({ error: "payload_too_large" }, 413) });
+  const declared = Number(request.headers.get("Content-Length") ?? "0");
+  if (Number.isFinite(declared) && declared > maxBytes) return tooLarge();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  if (request.body) {
+    const reader = request.body.getReader();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {});
+          return tooLarge();
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { ok: true, value: JSON.parse(new TextDecoder().decode(bytes)) as unknown };
+  } catch {
+    return { ok: false, response: json({ error: "invalid_json" }, 400) };
+  }
+}
 
 function hasBackupFeature(featuresJson: string): boolean {
   try {
@@ -57,12 +102,14 @@ export async function bootstrapBackupWorkspace(
   request: Request,
   environment: BackupWorkerEnvironment,
 ): Promise<Response> {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "invalid_json" }, 400);
+  if (environment.BOOTSTRAP_RATE_LIMITER) {
+    const ip = request.headers.get("CF-Connecting-IP")?.trim() || "unknown";
+    const limited = await environment.BOOTSTRAP_RATE_LIMITER.limit({ key: `backup-bootstrap-ip:${ip}` });
+    if (!limited.success) return json({ error: "rate_limited" }, 429);
   }
+  const bounded = await readBoundedJson(request, MAX_BOOTSTRAP_BODY_BYTES);
+  if (!bounded.ok) return bounded.response;
+  const body = bounded.value;
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return json({ error: "invalid_request" }, 400);
   }
@@ -70,13 +117,13 @@ export async function bootstrapBackupWorkspace(
     entitlement?: unknown;
     desktopSigningPublicKey?: unknown;
     recoveryTransfer?: unknown;
+    desktopBootstrapProof?: unknown;
   };
   if (
     typeof input.desktopSigningPublicKey !== "string" ||
     !BASE64.test(input.desktopSigningPublicKey) ||
     base64Bytes(input.desktopSigningPublicKey).byteLength !== 32
   ) return json({ error: "invalid_signing_key" }, 400);
-
   let entitlement;
   try {
     entitlement = await verifyEntitlement(input.entitlement, environment);
@@ -86,6 +133,31 @@ export async function bootstrapBackupWorkspace(
   const { claims } = entitlement;
   if (!hasBackupFeature(JSON.stringify(claims.features))) {
     return json({ error: "backup_not_entitled" }, 403);
+  }
+  // P0-5: Require Ed25519 proof of possession of desktopSigningPublicKey before rotating/issuing backupToken.
+  const parsedProof = parseBootstrapProof(input.desktopBootstrapProof, Date.now());
+  if (!parsedProof.ok) {
+    return json({ error: "desktop_key_proof_invalid" }, 403);
+  }
+  let proofOk = false;
+  try {
+    proofOk = await verifyEd25519(
+      input.desktopSigningPublicKey,
+      parsedProof.proof.signature,
+      canonicalBootstrapProofBytes({
+        workspaceId: claims.workspaceId,
+        installationId: claims.installationId,
+        deviceBinding: claims.deviceBinding,
+        desktopSigningPublicKey: input.desktopSigningPublicKey,
+        desktopEncryptionPublicKey: BACKUP_PROOF_ENC_DOMAIN,
+        issuedAt: parsedProof.proof.issuedAt,
+      }),
+    );
+  } catch {
+    proofOk = false;
+  }
+  if (!proofOk) {
+    return json({ error: "desktop_key_proof_invalid" }, 403);
   }
   const desktopToken = randomToken();
   const tokenHash = await sha256Hex(desktopToken);

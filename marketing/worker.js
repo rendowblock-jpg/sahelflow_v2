@@ -9,8 +9,22 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/get/windows" || url.pathname === "/get/windows/") {
+      const redirectHeaders = (location) =>
+        new Response(null, {
+          status: 302,
+          headers: {
+            Location: location,
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+            "X-Frame-Options": "DENY",
+          },
+        });
       try {
-        const response = await fetch(MANIFEST, { cf: { cacheTtl: 300, cacheEverything: true } });
+        const response = await fetch(MANIFEST, {
+          cf: { cacheTtl: 300, cacheEverything: true },
+          signal: AbortSignal.timeout(4000),
+        });
         if (response.ok) {
           const manifest = await response.json();
           const platforms = manifest?.platforms ?? {};
@@ -26,13 +40,13 @@ export default {
                 /^https:\/\/github\.com\/rendowblock-jpg\/sahelflow_v2\/releases\/download\/[^?#]+\.msi$/.test(candidate),
             );
           if (typeof installer === "string") {
-            return Response.redirect(installer, 302);
+            return redirectHeaders(installer);
           }
         }
       } catch {
         // Fall through to the releases page.
       }
-      return Response.redirect(RELEASES, 302);
+      return redirectHeaders(RELEASES);
     }
     return env.ASSETS.fetch(request);
   },

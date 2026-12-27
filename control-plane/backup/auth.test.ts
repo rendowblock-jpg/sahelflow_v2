@@ -10,6 +10,7 @@ import {
   LICENSE_ENTITLEMENT_FORMAT,
   canonicalEntitlementBytes,
 } from "../../src/lib/license/entitlement-canonical";
+import { canonicalBootstrapProofBytes } from "../../src/lib/connected-platform/bootstrap-proof";
 import { authenticateBackupWorkspace, bootstrapBackupWorkspace } from "./auth";
 import { sha256Hex } from "./crypto";
 import type {
@@ -36,8 +37,35 @@ const INSTALLATION = "fedcba9876543210fedcba9876543210";
 const OTHER_INSTALLATION = "00112233445566778899aabbccddeeff";
 const DEVICE = `sfdb1_${"a".repeat(64)}`;
 const OTHER_DEVICE = `sfdb1_${"b".repeat(64)}`;
-const SIGNING_KEY = Buffer.alloc(32, 7).toString("base64");
-const OTHER_SIGNING_KEY = Buffer.alloc(32, 9).toString("base64");
+function makeDesktopEd25519(): { publicBase64: string; privateKey: KeyObject } {
+  const pair = generateKeyPairSync("ed25519");
+  const raw = pair.publicKey.export({ format: "der", type: "spki" }).subarray(-32);
+  return { publicBase64: raw.toString("base64"), privateKey: pair.privateKey };
+}
+const DESKTOP_SIGNER = makeDesktopEd25519();
+const OTHER_DESKTOP_SIGNER = makeDesktopEd25519();
+const SIGNING_KEY = DESKTOP_SIGNER.publicBase64;
+const OTHER_SIGNING_KEY = OTHER_DESKTOP_SIGNER.publicBase64;
+
+function signDesktopProof(
+  value: { workspaceId: string; installationId: string; deviceBinding: string },
+  signingKey: string,
+  privateKey: KeyObject,
+  issuedAt = Date.now(),
+) {
+  const bytes = canonicalBootstrapProofBytes({
+    workspaceId: value.workspaceId,
+    installationId: value.installationId,
+    deviceBinding: value.deviceBinding,
+    desktopSigningPublicKey: signingKey,
+    desktopEncryptionPublicKey: "backup",
+    issuedAt,
+  });
+  return {
+    issuedAt,
+    signature: signBytes(null, Buffer.from(bytes), privateKey).toString("base64"),
+  };
+}
 const LICENSE = "license-00000001";
 const OTHER_LICENSE = "license-00000002";
 const TOKEN = "backup-token-".padEnd(43, "x");
@@ -252,11 +280,17 @@ function post(body: unknown, raw?: string): Request {
 async function enrol(
   env: BackupWorkerEnvironment,
   value: Claims,
-  options: { signingKey?: string; recoveryTransfer?: unknown } = {},
+  options: { signingKey?: string; recoveryTransfer?: unknown; proof?: unknown } = {},
 ): Promise<Response> {
+  const signingKey = options.signingKey ?? SIGNING_KEY;
+  const signer = signingKey === OTHER_SIGNING_KEY ? OTHER_DESKTOP_SIGNER : DESKTOP_SIGNER;
   const payload: Record<string, unknown> = {
     entitlement: sign(value),
-    desktopSigningPublicKey: options.signingKey ?? SIGNING_KEY,
+    desktopSigningPublicKey: signingKey,
+    desktopBootstrapProof:
+      options.proof !== undefined
+        ? options.proof
+        : signDesktopProof(value, signingKey, signer.privateKey),
   };
   if (options.recoveryTransfer !== undefined) payload.recoveryTransfer = options.recoveryTransfer;
   return bootstrapBackupWorkspace(post(payload), env);
@@ -816,5 +850,32 @@ describe("bootstrapBackupWorkspace: more licences it refuses", () => {
     expect(response.status).toBe(403);
     expect(await bodyOf(response)).toEqual({ error: "entitlement_rejected" });
     expect(workspaceCount(database)).toBe(0);
+  });
+
+  it("rejects missing, forged, or stale desktopBootstrapProof before rotating or issuing tokens (P0-5)", async () => {
+    const { database, env } = setup();
+    const c = claims();
+    const missing = await enrol(env, c, { proof: null });
+    expect(missing.status).toBe(403);
+    expect((await bodyOf(missing)).error).toBe("desktop_key_proof_invalid");
+
+    const forged = await enrol(env, c, {
+      proof: signDesktopProof(c, SIGNING_KEY, OTHER_DESKTOP_SIGNER.privateKey),
+    });
+    expect(forged.status).toBe(403);
+    expect((await bodyOf(forged)).error).toBe("desktop_key_proof_invalid");
+
+    const stale = await enrol(env, c, {
+      proof: signDesktopProof(c, SIGNING_KEY, DESKTOP_SIGNER.privateKey, Date.now() - 10 * 60 * 1000),
+    });
+    expect(stale.status).toBe(403);
+    expect((await bodyOf(stale)).error).toBe("desktop_key_proof_invalid");
+
+    const oversized = await bootstrapBackupWorkspace(
+      post(null, " ".repeat(70 * 1024)),
+      env,
+    );
+    expect(oversized.status).toBe(413);
+    expect(database.prepare("SELECT COUNT(*) AS n FROM backup_workspace").get()).toEqual({ n: 0 });
   });
 });

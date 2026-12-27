@@ -11,7 +11,8 @@ export type RateBucket =
   | "projection_get"
   | "command_status"
   | "token_rotate"
-  | "storefront_authority_ip";
+  | "storefront_authority_ip"
+  | "storefront_authority_workspace";
 
 export type RateRule = Readonly<{ limit: number; windowMs: number }>;
 
@@ -31,6 +32,8 @@ export const RATE_RULES: Readonly<Record<RateBucket, RateRule>> = {
   token_rotate: { limit: 6, windowMs: MINUTE_MS },
   // Public storefront authority check per caller IP: prevents unthrottled workspace existence probing.
   storefront_authority_ip: { limit: 120, windowMs: MINUTE_MS },
+  // Authenticated internal storefront -> connected Service Binding burst ceiling per merchant workspace (P0-6).
+  storefront_authority_workspace: { limit: 1200, windowMs: MINUTE_MS },
 };
 
 /** Counter rows older than this are deleted, at most RATE_PRUNE_BATCH per request. */

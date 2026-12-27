@@ -506,6 +506,10 @@ pub(crate) fn create_backup(
     let backup_id = format!("backup-{created_at_unix_ms}-{}", random_hex(8)?);
     let staging = root.join(format!(".staging-{backup_id}"));
     let final_path = root.join(format!("{backup_id}{BACKUP_SUFFIX}"));
+    let plaintext_staging_parent =
+        backup_create_stage(BackupCreateStage::Staging, backup_staging_root(app_data_dir))?;
+    let plaintext_staging = plaintext_staging_parent.join(&backup_id);
+    backup_create_stage(BackupCreateStage::Staging, fs::create_dir(&plaintext_staging))?;
     backup_create_stage(BackupCreateStage::Staging, fs::create_dir(&staging))?;
     backup_create_stage(
         BackupCreateStage::Staging,
@@ -539,7 +543,7 @@ pub(crate) fn create_backup(
             chunk_count: registry_stats.chunk_count,
         });
 
-        let snapshot_root = staging.join("snapshots");
+        let snapshot_root = plaintext_staging.join("snapshots");
         backup_create_stage(BackupCreateStage::Staging, fs::create_dir(&snapshot_root))?;
         let mut media_database_generations = BTreeMap::new();
         let mut completed_media_evidence = BTreeMap::new();
@@ -873,6 +877,7 @@ pub(crate) fn create_backup(
             )?,
         })
     })();
+    let _ = fs::remove_dir_all(&plaintext_staging);
     if result.is_err() {
         let _ = fs::remove_dir_all(&staging);
     }

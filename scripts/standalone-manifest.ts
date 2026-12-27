@@ -22,6 +22,7 @@ export type StandaloneManifest = Readonly<{
   appVersion: string;
   treeSha256: string;
   fileCount: number;
+  criticalFiles?: Readonly<Record<string, string>>;
 }>;
 
 function compareText(left: string, right: string): number {
@@ -90,11 +91,23 @@ function currentManifest(root: string, appVersion: string): StandaloneManifest {
   if (!files.some((file) => file.path === "server.js")) {
     throw new Error("Standalone resources do not contain server.js");
   }
+  const criticalFiles: Record<string, string> = {};
+  for (const file of files) {
+    if (
+      file.path === "server.js" ||
+      /(?:^|\/)query_engine-.*\.(?:dll\.node|so\.node|dylib\.node)$/i.test(file.path) ||
+      /(?:^|\/)node(?:\.exe)?$/i.test(file.path) ||
+      /(?:^|\/)rotate-installation-root\.(?:cjs|mjs|js)$/i.test(file.path)
+    ) {
+      criticalFiles[file.path] = file.sha256;
+    }
+  }
   return Object.freeze({
     formatVersion: 1,
     appVersion,
     treeSha256: standaloneTreeSha256(files),
     fileCount: files.length,
+    ...(Object.keys(criticalFiles).length > 0 ? { criticalFiles } : {}),
   });
 }
 

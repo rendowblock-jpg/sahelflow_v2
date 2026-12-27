@@ -133,3 +133,7 @@ CREATE TABLE IF NOT EXISTS connected_rate_limit (
 
 CREATE INDEX IF NOT EXISTS connected_rate_limit_window_idx
   ON connected_rate_limit(window_start);
+
+-- Hot-path index for scheduled terminal command pruning (migration 0005).
+CREATE INDEX IF NOT EXISTS connected_command_prune_idx
+  ON connected_command(state, completed_at);

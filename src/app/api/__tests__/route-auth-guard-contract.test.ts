@@ -106,6 +106,10 @@ const PRE_AUTH_ROUTES = new Map<string, string>([
     "Provider status callback. Constant-time comparison of the sidecar secret.",
   ],
   [
+    "/api/whatsapp/cloud/webhook",
+    "Meta WhatsApp Business Cloud API webhook. GET verifies hub.verify_token in constant time; POST verifies X-Hub-Signature-256 HMAC against the seller's App Secret.",
+  ],
+  [
     "/api/search",
     "Resolves per-permission gating inside universal-search-server.ts rather than at the route boundary.",
   ],

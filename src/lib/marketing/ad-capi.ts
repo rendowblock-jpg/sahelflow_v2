@@ -135,7 +135,9 @@ export async function sendTikTokServerEvent(
   }
 }
 
-/** Snapchat Conversions API v3 — https://tr.snapchat.com/v3/{pixelId}/events */
+/** Snapchat Conversions API v3 — https://tr.snapchat.com/v3/{pixelId}/events
+ * Per Snapchat v3 spec: phone numbers must be digits-only (no leading '+') before SHA-256,
+ * and authentication uses Authorization: Bearer (never query-string token leakage). */
 export async function sendSnapchatServerEvent(
   creds: { pixelId: string; accessToken: string },
   payload: AdCapiOrderPayload,
@@ -143,7 +145,7 @@ export async function sendSnapchatServerEvent(
 ): Promise<{ ok: boolean; status?: number; error?: string }> {
   const eventName =
     payload.stage === "checkout" ? "START_CHECKOUT" : "PURCHASE";
-  const normalizedPhone = normalizePhoneForCapi(payload.phone);
+  const snapDigitsPhone = normalizePhoneForCapi(payload.phone).replace(/^\+/, "");
   const body = {
     data: [
       {
@@ -152,7 +154,7 @@ export async function sendSnapchatServerEvent(
         event_time: payload.eventTimeSec,
         event_id: `${payload.stage}:${payload.orderId}`,
         user_data: {
-          ...(normalizedPhone ? { ph: [sha256Lower(normalizedPhone)] } : {}),
+          ...(snapDigitsPhone ? { ph: [sha256Lower(snapDigitsPhone)] } : {}),
           ...(payload.clientIp ? { client_ip_address: payload.clientIp } : {}),
           ...(payload.userAgent ? { client_user_agent: payload.userAgent } : {}),
           ...(payload.scClickId ? { sc_click_id: payload.scClickId } : {}),
@@ -168,14 +170,16 @@ export async function sendSnapchatServerEvent(
       },
     ],
   };
-
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const url = `https://tr.snapchat.com/v3/${encodeURIComponent(creds.pixelId.trim())}/events?access_token=${encodeURIComponent(creds.accessToken.trim())}`;
+    const url = `https://tr.snapchat.com/v3/${encodeURIComponent(creds.pixelId.trim())}/events`;
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${creds.accessToken.trim()}`,
+      },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
@@ -333,6 +337,21 @@ export async function fireMultiPlatformCapiForOrder(
       stage,
     };
 
+    const withRetry = async (
+      fn: () => Promise<{ ok: boolean; status?: number; error?: string }>,
+    ) => {
+      const delays = [0, 1000, 3000];
+      for (let i = 0; i < delays.length; i += 1) {
+        if (delays[i]! > 0 && process.env.VITEST !== "true") {
+          await new Promise((r) => setTimeout(r, delays[i]!));
+        }
+        const res = await fn();
+        if (res.ok || (res.status !== undefined && res.status >= 400 && res.status < 500 && res.status !== 429)) {
+          return res;
+        }
+      }
+      return { ok: false, error: "CAPI retries exhausted" };
+    };
     const tasks: Array<Promise<unknown>> = [];
     if (runTikTok) {
       const [pixelId, accessToken] = await Promise.all([
@@ -340,7 +359,7 @@ export async function fireMultiPlatformCapiForOrder(
         getSecret(context, AD_CAPI_SECRETS.tiktokAccessToken),
       ]);
       if (pixelId && accessToken) {
-        tasks.push(sendTikTokServerEvent({ pixelId, accessToken }, payload));
+        tasks.push(withRetry(() => sendTikTokServerEvent({ pixelId, accessToken }, payload)));
       }
     }
     if (runSnap) {
@@ -349,7 +368,7 @@ export async function fireMultiPlatformCapiForOrder(
         getSecret(context, AD_CAPI_SECRETS.snapchatAccessToken),
       ]);
       if (pixelId && accessToken) {
-        tasks.push(sendSnapchatServerEvent({ pixelId, accessToken }, payload));
+        tasks.push(withRetry(() => sendSnapchatServerEvent({ pixelId, accessToken }, payload)));
       }
     }
     await Promise.allSettled(tasks);

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 /**
  * global-error.tsx (Phase 0 — CRITICAL gap fix).
  *
@@ -94,8 +96,11 @@ export default function GlobalError({
   const s = STRINGS[locale];
   const expected = isExpectedError(error);
 
-  // Report to same-origin automatic error telemetry + Sentry if unexpected.
-  if (!expected && typeof window !== "undefined") {
+  const reportedRef = useRef<Error | null>(null);
+  // Report to same-origin automatic error telemetry + Sentry inside an effect (never during render).
+  useEffect(() => {
+    if (expected || reportedRef.current === error) return;
+    reportedRef.current = error;
     try {
       const payload = JSON.stringify({
         name: (error.name || "Error").slice(0, 80),
@@ -126,7 +131,7 @@ export default function GlobalError({
     } catch {
       /* ignore */
     }
-  }
+  }, [error, expected, locale]);
 
   return (
     <html lang={locale} dir={isRtl ? "rtl" : "ltr"}>

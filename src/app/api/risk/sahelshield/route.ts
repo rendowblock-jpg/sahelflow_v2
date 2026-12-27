@@ -13,7 +13,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const GET = withErrorHandler(async (req: NextRequest) => {
-  await requireAuth("orders.read");
+  await requireAuth(["risk.read", "customers.contact.read"]);
   const context = { prisma: db, shop: shopContext };
   const phone = req.nextUrl.searchParams.get("phone")?.trim();
   if (phone) {

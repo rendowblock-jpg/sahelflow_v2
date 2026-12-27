@@ -23,15 +23,16 @@
  *   MCP_CONNECTION_ID           optional label for this connection's audit rows
  */
 
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 
 import { describeRefusal, foreignBodyMessage, isJsonRpcBody } from "./bridge-messages";
 
 const APP_IDENTIFIER = "com.sahelflow.desktop";
 const CONNECTION_ID = process.env.MCP_CONNECTION_ID ?? "stdio";
 const REQUEST_TIMEOUT_MS = 30_000;
+const MAX_STDIN_BUFFER_BYTES = 512 * 1024;
 const GRANT = process.env.SAHELFLOW_AGENT_GRANT?.trim() ?? "";
 
 function fatal(message: string): never {
@@ -58,12 +59,37 @@ function appDataDirectory(): string {
   return join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), APP_IDENTIFIER);
 }
 
-function readText(path: string): string {
+function readRegularFileText(filePath: string): string {
   try {
-    return readFileSync(path, "utf8").trim();
+    const stat = lstatSync(filePath);
+    if (stat.isSymbolicLink() || !stat.isFile()) return "";
+    return readFileSync(filePath, "utf8").trim();
   } catch {
     return "";
   }
+}
+
+function isStrictLoopbackUrl(raw: string): string | null {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "http:") return null;
+    if (parsed.username || parsed.password) return null;
+    if (parsed.hostname !== "127.0.0.1" && parsed.hostname !== "localhost") return null;
+    const port = Number(parsed.port);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+    if (parsed.pathname !== "/" && parsed.pathname !== "") return null;
+    if (parsed.search || parsed.hash) return null;
+    return `http://${parsed.hostname}:${port}`;
+  } catch {
+    return null;
+  }
+}
+
+function isConfinedMcpTokenFile(candidate: string): boolean {
+  const mcpDir = resolve(join(appDataDirectory(), "mcp"));
+  const resolvedCandidate = resolve(candidate);
+  const prefix = mcpDir.endsWith(sep) ? mcpDir : `${mcpDir}${sep}`;
+  return resolvedCandidate.startsWith(prefix);
 }
 
 interface Endpoint {
@@ -78,7 +104,7 @@ interface Endpoint {
  */
 function resolveEndpoint(): Endpoint | null {
   let descriptor: { url?: unknown; tokenFile?: unknown } = {};
-  const published = readText(join(appDataDirectory(), "mcp", "endpoint.json"));
+  const published = readRegularFileText(join(appDataDirectory(), "mcp", "endpoint.json"));
   if (published) {
     try {
       descriptor = JSON.parse(published) as typeof descriptor;
@@ -86,16 +112,24 @@ function resolveEndpoint(): Endpoint | null {
       descriptor = {};
     }
   }
-  const url = (
+  const rawUrl = (
     process.env.SAHELFLOW_BASE_URL?.trim() ||
     (typeof descriptor.url === "string" ? descriptor.url : "")
   ).replace(/\/+$/, "");
+  const url = rawUrl ? isStrictLoopbackUrl(rawUrl) : null;
+  if (!url) return null;
+
+  const envTokenFile = process.env.MCP_SIDECAR_TOKEN_FILE?.trim() || "";
+  const descriptorTokenFile =
+    typeof descriptor.tokenFile === "string" ? descriptor.tokenFile.trim() : "";
   const tokenFile =
-    process.env.MCP_SIDECAR_TOKEN_FILE?.trim() ||
-    (typeof descriptor.tokenFile === "string" ? descriptor.tokenFile : "");
+    envTokenFile ||
+    (descriptorTokenFile && isConfinedMcpTokenFile(descriptorTokenFile)
+      ? descriptorTokenFile
+      : "");
   const token =
-    process.env.MCP_SIDECAR_TOKEN?.trim() || (tokenFile ? readText(tokenFile) : "");
-  return url && token ? { url, token } : null;
+    process.env.MCP_SIDECAR_TOKEN?.trim() || (tokenFile ? readRegularFileText(tokenFile) : "");
+  return token ? { url, token } : null;
 }
 
 function write(value: unknown): void {
@@ -179,16 +213,33 @@ async function forward(message: unknown): Promise<void> {
 }
 
 let buffer = "";
+let discardOversizedFrame = false;
 let queue: Promise<void> = Promise.resolve();
 
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk: string) => {
   buffer += chunk;
+  if (Buffer.byteLength(buffer, "utf8") > MAX_STDIN_BUFFER_BYTES) {
+    const newlineIdx = buffer.lastIndexOf("\n");
+    buffer = newlineIdx === -1 ? "" : buffer.slice(newlineIdx + 1);
+    discardOversizedFrame = newlineIdx === -1;
+    write({
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32600, message: "Request exceeds maximum allowed size" },
+    });
+    return;
+  }
   // Tolerate CRLF: a Windows-launched client may emit either terminator.
   let index = buffer.indexOf("\n");
   while (index !== -1) {
     const line = buffer.slice(0, index).replace(/\r$/, "").trim();
     buffer = buffer.slice(index + 1);
+    if (discardOversizedFrame) {
+      discardOversizedFrame = false;
+      index = buffer.indexOf("\n");
+      continue;
+    }
     if (line) {
       let parsed: unknown;
       try {
@@ -203,7 +254,15 @@ process.stdin.on("data", (chunk: string) => {
       }
       if (parsed !== undefined) {
         // Strict ordering: MCP clients expect responses in request order.
-        queue = queue.then(() => forward(parsed));
+        queue = queue
+          .then(() => forward(parsed))
+          .catch((error) => {
+            process.stderr.write(
+              `[sahelflow-mcp] unhandled forward failure: ${
+                error instanceof Error ? error.message : String(error)
+              }\n`,
+            );
+          });
       }
     }
     index = buffer.indexOf("\n");

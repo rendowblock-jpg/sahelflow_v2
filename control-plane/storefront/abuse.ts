@@ -96,6 +96,51 @@ export function fakeReceiptId(): string {
   return `rcpt_${crypto.randomUUID().replace(/-/g, "")}`;
 }
 
+async function hmacSha256Hex(message: string, secret: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(message)));
+  return Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function constantTimeHexEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/** Server-issued HMAC-SHA256 timestamp token so bots cannot forge formOpenedAt (P1-21). */
+export async function signFormToken(issuedAtMs: number, secret: string): Promise<string> {
+  const ts = String(Math.trunc(issuedAtMs));
+  const mac = await hmacSha256Hex(`sf-form-v1:${ts}`, secret);
+  return `${ts}.${mac}`;
+}
+
+export async function verifyFormToken(
+  token: unknown,
+  nowMs: number,
+  secret: string,
+): Promise<boolean> {
+  if (typeof token !== "string") return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [tsRaw, mac] = parts as [string, string];
+  if (!/^\d{10,16}$/.test(tsRaw) || !/^[0-9a-f]{64}$/.test(mac)) return false;
+  const issuedAt = Number(tsRaw);
+  if (!Number.isSafeInteger(issuedAt)) return false;
+  const elapsed = nowMs - issuedAt;
+  if (elapsed < MIN_FILL_MS || elapsed > MAX_FILL_MS) return false;
+  const expected = await hmacSha256Hex(`sf-form-v1:${tsRaw}`, secret);
+  return constantTimeHexEqual(mac, expected);
+}
+
 export type TurnstileVerifier = (input: { secret: string; token: string; ip: string }) => Promise<boolean>;
 
 export type CheckoutDeps = { now?: () => number; verifyTurnstile?: TurnstileVerifier };

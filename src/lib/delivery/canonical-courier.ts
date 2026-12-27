@@ -120,6 +120,9 @@ const bookingPayloadSchema = z.object({
     weight: z.number().positive(),
     notes: z.string().optional(),
     isExchange: z.boolean().optional(),
+    deliveryFee: z.number().int().nonnegative().optional(),
+    stopDeskId: z.string().trim().min(1).max(120).optional(),
+    fromWilaya: z.string().trim().min(1).max(120).optional(),
   }),
 });
 

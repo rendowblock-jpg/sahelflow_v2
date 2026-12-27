@@ -9,9 +9,13 @@ import { approvedDeviceIds, readDeviceApprovals } from "./device-approvals";
 import { isRemoteCommandType } from "./command-policy";
 import { COMMAND_EXPIRY_MS, COMMAND_RESULT_TTL_MS } from "./contracts";
 import { createConnectedEnvelope, openConnectedEnvelope } from "./envelope";
-import type { ConnectedKeyPair } from "./payload-crypto";
 import {
-  CONNECTED_CIPHER_ALGORITHM,
+  deriveDesktopX25519KeyPair,
+  detectConnectedCipherAlgorithm,
+  type ConnectedKeyPair,
+} from "./payload-crypto";
+import {
+  CONNECTED_CIPHER_ALGORITHM_V2,
   CONNECTED_PROTOCOL_VERSION,
   CONNECTED_SIGNATURE_ALGORITHM,
   isConnectedEnvelope,
@@ -122,11 +126,16 @@ export async function executeQueuedRemoteCommands(input: Readonly<{
       if (expiresAt - Date.parse(envelope.issuedAt) > COMMAND_EXPIRY_MS[envelope.messageType]) {
         throw new SahelFlowError("Remote command lives too long", "EXPIRY_TOO_LONG", 400);
       }
+      const fallbackX25519 =
+        envelope.cipherAlgorithm === CONNECTED_CIPHER_ALGORITHM_V2
+          ? deriveDesktopX25519KeyPair(input.desktopKeys.signingPrivateKeyPkcs8).privateKeyPkcs8
+          : undefined;
       const opened = openConnectedEnvelope<unknown>(
         envelope,
         device.signingPublicKey,
         input.desktopKeys.encryptionPrivateKeyPkcs8,
         now,
+        fallbackX25519,
       );
       result = await HANDLERS[envelope.messageType]({
         context,
@@ -139,6 +148,9 @@ export async function executeQueuedRemoteCommands(input: Readonly<{
       state = failed.state;
       result = failed.result;
     }
+    const resultRecipientKey =
+      device?.encryptionPublicKey ?? input.desktopKeys.encryptionPublicKeyJwk;
+    const resultCipherAlgorithm = detectConnectedCipherAlgorithm(resultRecipientKey);
     const resultEnvelope = createConnectedEnvelope(
       {
         protocolVersion: CONNECTED_PROTOCOL_VERSION,
@@ -158,15 +170,18 @@ export async function executeQueuedRemoteCommands(input: Readonly<{
         issuedAt: now.toISOString(),
         expiresAt: new Date(now.getTime() + COMMAND_RESULT_TTL_MS).toISOString(),
         revocationEpoch: device?.revocationEpoch ?? 0,
-        cipherAlgorithm: CONNECTED_CIPHER_ALGORITHM,
-        encryptionKeyId: "device-rsa-oaep-v1",
+        cipherAlgorithm: resultCipherAlgorithm,
+        encryptionKeyId:
+          resultCipherAlgorithm === CONNECTED_CIPHER_ALGORITHM_V2
+            ? "device-x25519-v2"
+            : "device-rsa-oaep-v1",
         signatureAlgorithm: CONNECTED_SIGNATURE_ALGORITHM,
         signingKeyId: "desktop-ed25519-v1",
       },
       { state, result },
       // A device we do not know has no key to seal to: the result is sealed to this
       // computer itself, so the relay can close the command and the queue moves on.
-      device?.encryptionPublicKey ?? input.desktopKeys.encryptionPublicKeyJwk,
+      resultRecipientKey,
       input.desktopKeys.signingPrivateKeyPkcs8,
     );
     await input.client.completeCommand(queued.commandId, state, resultEnvelope);

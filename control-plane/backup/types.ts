@@ -43,12 +43,18 @@ export type R2Bucket = {
   delete: (key: string | string[]) => Promise<void>;
 };
 
+export type RateLimiter = {
+  limit: (input: { key: string }) => Promise<{ success: boolean }>;
+};
+
 export interface BackupWorkerEnvironment {
   DB: D1Database;
   BACKUPS: R2Bucket;
   PRODUCT_MAJOR: string;
   SF_LICENSE_TRIAL_PUBLIC_KEYS: string;
   SF_LICENSE_PERMANENT_PUBLIC_KEYS: string;
+  /** Optional IP rate limiter for POST /v1/bootstrap. */
+  BOOTSTRAP_RATE_LIMITER?: RateLimiter;
 }
 
 export type BackupWorkspaceRow = {

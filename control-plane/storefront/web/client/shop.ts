@@ -410,7 +410,7 @@ function boot(): void {
   const savePending = (signature: string, body: string) => { try { sessionStorage.setItem(pendingKey, JSON.stringify({ s: signature, b: body })); } catch { /* private mode: retries re-encrypt */ } };
   const clearPending = () => { try { sessionStorage.removeItem(pendingKey); } catch { /* ignore */ } };
 
-  type Sent = { ok: true; receiptId: string; total: number } | { ok: false; code: "stale" | "sold" | "nodelivery" | "many" | "paused" | "retry" | "conflict" };
+  type Sent = { ok: true; receiptId: string; total: number } | { ok: false; code: "stale" | "sold" | "nodelivery" | "many" | "paused" | "retry" | "conflict" | "challenge" | "challengeDown" };
 
   async function send(body: string): Promise<Sent> {
     const controller = new AbortController();
@@ -424,6 +424,11 @@ function boot(): void {
       let error = "";
       try { error = String(((await response.json()) as { error?: string }).error ?? ""); } catch { /* not json */ }
       if (response.status === 429) return { ok: false, code: "many" };
+      if (response.status === 403 && error === "challenge_failed") {
+        (window as unknown as { turnstile?: { reset?: () => void } }).turnstile?.reset?.();
+        return { ok: false, code: "challenge" };
+      }
+      if (response.status === 503 && error === "challenge_unavailable") return { ok: false, code: "challengeDown" };
       if (response.status === 400 && error === "customer_binding_mismatch") return { ok: false, code: "stale" };
       if (response.status === 409 && error === "allocation_unavailable") return { ok: false, code: "sold" };
       if (response.status === 409 && error === "delivery_unavailable") return { ok: false, code: "nodelivery" };
@@ -493,6 +498,7 @@ function boot(): void {
       wilayaCode: values.wilaya,
       deliveryMode,
     });
+    const turnstileToken = form.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]')?.value.trim();
     const body = JSON.stringify({
       idempotencyKey,
       encryptedCustomer: sealed.encryptedCustomer,
@@ -500,6 +506,7 @@ function boot(): void {
       wilayaCode: values.wilaya,
       deliveryMode,
       items: [{ itemKey: current.k, quantity }],
+      ...(turnstileToken ? { turnstileToken } : {}),
     });
     savePending(signature, body);
     return body;
@@ -532,7 +539,7 @@ function boot(): void {
   }
 
   const failure = (code: Exclude<Sent, { ok: true }>["code"]): string =>
-    ({ stale: d.i.retry, sold: d.i.soldNow, nodelivery: d.i.noDelivery, many: d.i.many, paused: d.i.paused, retry: d.i.retry, conflict: d.i.retry })[code] ?? "";
+    ({ stale: d.i.retry, sold: d.i.soldNow, nodelivery: d.i.noDelivery, many: d.i.many, paused: d.i.paused, retry: d.i.retry, conflict: d.i.retry, challenge: d.i.challenge ?? d.i.retry, challengeDown: d.i.challengeDown ?? d.i.retry })[code] ?? "";
 
   async function submit(): Promise<void> {
     if (busy) return;
@@ -562,7 +569,7 @@ function boot(): void {
         clearPending();
         showThanks(sent);
       } else {
-        if (sent.code === "conflict" || sent.code === "sold" || sent.code === "nodelivery") clearPending();
+        if (sent.code === "conflict" || sent.code === "sold" || sent.code === "nodelivery" || sent.code === "challenge") clearPending();
         setStatus("error", failure(sent.code), true);
       }
     } catch {

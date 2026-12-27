@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -175,7 +175,12 @@ export function CreateShipment({
     };
   }, [canCreate, deliveryType, provider, wilaya]);
 
+  const createInFlightRef = useRef(false);
+  const syncInFlightRef = useRef(false);
+
   async function handleCreate() {
+    if (createInFlightRef.current) return;
+    createInFlightRef.current = true;
     setCreating(true);
     setError(null);
     setResult(null);
@@ -201,12 +206,14 @@ export function CreateShipment({
     } catch (err) {
       setError(err instanceof Error ? localizeServerMessage(err.message) : t("orders.shipment.errorFallback"));
     } finally {
+      createInFlightRef.current = false;
       setCreating(false);
     }
   }
 
   async function handleSync() {
-    if (!delivery) return;
+    if (!delivery || syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
     setSyncing(true);
     setError(null);
     try {
@@ -226,6 +233,7 @@ export function CreateShipment({
     } catch (err) {
       setError(err instanceof Error ? localizeServerMessage(err.message) : t("orders.shipment.errorFallback"));
     } finally {
+      syncInFlightRef.current = false;
       setSyncing(false);
     }
   }

@@ -85,4 +85,12 @@ describe("file", () => {
     ]);
     expect([...approvedDeviceIds(await readDeviceApprovals(WS))].sort()).toEqual([A, B]);
   });
+
+  it("rejects tampered approvals file when HMAC does not match (P1-4)", async () => {
+    await updateDeviceApprovals(WS, (state) => withDeviceApproved(state, A, 10));
+    const parsed = JSON.parse(await readFile(deviceApprovalsPath(), "utf8"));
+    parsed.approved[B] = 999;
+    await writeFile(deviceApprovalsPath(), JSON.stringify(parsed), "utf8");
+    expect((await readDeviceApprovals(WS)).approved).toEqual({});
+  });
 });

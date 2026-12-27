@@ -8,6 +8,34 @@ import {
   renderBatchA6LabelsHtml,
   type BatchLabelItem,
 } from "@/lib/delivery/batch-a6-labels";
+import { isStopDeskPlaceholder } from "@/lib/orders/stop-desk-address";
+
+function resolveLabelDeliveryMode(
+  sourceMetadata: string | null | undefined,
+  address: string,
+): "home" | "stopdesk" {
+  if (sourceMetadata) {
+    try {
+      const parsed = JSON.parse(sourceMetadata) as {
+        deliveryMode?: unknown;
+        hostedDeliveryMode?: unknown;
+        stopDeskId?: unknown;
+      };
+      if (parsed.deliveryMode === "stopdesk" || parsed.hostedDeliveryMode === "stopdesk") {
+        return "stopdesk";
+      }
+      if (parsed.deliveryMode === "home" || parsed.hostedDeliveryMode === "home") {
+        return "home";
+      }
+      if (typeof parsed.stopDeskId === "string" && parsed.stopDeskId.trim().length > 0) {
+        return "stopdesk";
+      }
+    } catch {
+      // fall back to placeholder inspection
+    }
+  }
+  return isStopDeskPlaceholder(address) ? "stopdesk" : "home";
+}
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +88,7 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
       commune: d.order.commune,
       address: d.order.address,
       codAmountDzd: d.order.totalPrice,
-      deliveryMode: d.order.address.toLowerCase().includes("stop") ? "stopdesk" : "home",
+      deliveryMode: resolveLabelDeliveryMode(d.order.sourceMetadata, d.order.address),
       itemsSummary: d.order.items
         .map((i) => `${i.productName} ×${i.quantity}`)
         .join(" · "),

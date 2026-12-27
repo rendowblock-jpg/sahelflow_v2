@@ -62,8 +62,13 @@ export const CLOUD_SETTING_KEYS = {
 
 /** Normalize an Algerian or international phone number to digits-only E.164 (no '+'). */
 export function normalizeCloudPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("00213")) return digits.slice(2);
+  let digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("00")) {
+    digits = digits.slice(2);
+  }
+  if (digits.startsWith("2130") && digits.length === 13 && /^2130[567]/.test(digits)) {
+    return `213${digits.slice(4)}`;
+  }
   if (digits.startsWith("213") && digits.length === 12) return digits;
   if (digits.startsWith("0") && digits.length === 10 && /^0[567]/.test(digits)) {
     return `213${digits.slice(1)}`;
@@ -193,14 +198,22 @@ export async function incrementMonthlyCloudServiceUsage(
   now = new Date(),
 ): Promise<number> {
   const key = monthKey(now);
-  const row = await context.prisma.setting.findUnique({ where: { key } });
-  const next = (Number.parseInt(row?.value ?? "0", 10) || 0) + 1;
-  await context.prisma.setting.upsert({
-    where: { key },
-    create: { key, value: String(next) },
-    update: { value: String(next) },
-  });
-  return next;
+  const incrementInTx = async (tx: ServiceContext["prisma"]) => {
+    const row = await tx.setting.findUnique({ where: { key } });
+    const next = (Number.parseInt(row?.value ?? "0", 10) || 0) + 1;
+    await tx.setting.upsert({
+      where: { key },
+      create: { key, value: String(next) },
+      update: { value: String(next) },
+    });
+    return next;
+  };
+  if (typeof context.prisma.$transaction === "function") {
+    return context.prisma.$transaction(async (tx) =>
+      incrementInTx(tx as unknown as ServiceContext["prisma"]),
+    );
+  }
+  return incrementInTx(context.prisma);
 }
 
 /** Non-mutating verification probe against Meta Graph API. */

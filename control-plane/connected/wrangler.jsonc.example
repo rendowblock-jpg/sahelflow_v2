@@ -20,10 +20,15 @@
     "SF_LICENSE_TRIAL_PUBLIC_KEYS": "{\"trial-2026-01\":\"replace-with-base64-raw-ed25519-public-key\"}",
     "SF_LICENSE_PERMANENT_PUBLIC_KEYS": "{\"permanent-2026-01\":\"replace-with-base64-raw-ed25519-public-key\"}"
   },
+  "triggers": {
+    "crons": ["15 */6 * * *"]
+  },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1
   }
+  // Configure INTERNAL_SERVICE_SECRET via `wrangler secret put INTERNAL_SERVICE_SECRET`
+  // (shared with sahelflow-storefront) to authenticate internal Service Binding calls.
 
   // Production must attach a verified SahelFlow-owned custom domain. Do not
   // treat workers.dev/provider hostnames as issue #230 customer-online evidence.

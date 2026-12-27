@@ -44,6 +44,8 @@ import type {
   TrackingInfo,
   DeliveryStatus,
 } from "./types";
+import { createHash } from "node:crypto";
+import { SahelFlowError } from "@/types/errors";
 import { retryFetch } from "./retry";
 
 const BACKEND_BASE =
@@ -52,10 +54,17 @@ const B_BASE = "https://b.maystro-delivery.com/api";
 
 const FETCH_TIMEOUT_MS = 15000;
 
-// In-memory caches (per process)
-const wilayaIdCache = new Map<string, number>(); // "Alger" → 16
-const communeCache = new Map<string, Map<string, number>>(); // "Alger" → ("Hydra" → 887)
-const productIdCache = new Map<string, string>(); // productName → UUID
+// In-memory caches scoped by credential token hash
+const wilayaIdCache = new Map<string, number>();
+const communeCache = new Map<string, Map<string, number>>();
+const productIdCache = new Map<string, string>();
+
+function maystroScope(creds: DeliveryCredentials): string {
+  return createHash("sha256")
+    .update(creds.apiToken ?? "", "utf8")
+    .digest("hex")
+    .slice(0, 12);
+}
 
 function authHeaders(creds: DeliveryCredentials): Record<string, string> {
   return {
@@ -94,8 +103,10 @@ async function getWilayaId(
   wilaya: string,
   creds: DeliveryCredentials,
 ): Promise<number | undefined> {
+  const scope = maystroScope(creds);
   const normalized = wilaya.trim();
-  if (wilayaIdCache.has(normalized)) return wilayaIdCache.get(normalized);
+  const key = `${scope}:${normalized}`;
+  if (wilayaIdCache.has(key)) return wilayaIdCache.get(key);
 
   try {
     const res = await retryFetch(
@@ -107,9 +118,9 @@ async function getWilayaId(
     // Response shape: [[1, "Adrar"], [2, "Chlef"], ...]
     const data = (await res.json()) as Array<[number, string]>;
     for (const [id, name] of data) {
-      wilayaIdCache.set(name, id);
+      wilayaIdCache.set(`${scope}:${name}`, id);
     }
-    return wilayaIdCache.get(normalized);
+    return wilayaIdCache.get(key);
   } catch {
     return undefined;
   }
@@ -124,10 +135,11 @@ async function getCommuneId(
   const wilayaId = await getWilayaId(wilaya, creds);
   if (!wilayaId) return undefined;
 
-  let communes = communeCache.get(wilaya);
+  const cKey = `${maystroScope(creds)}:${wilaya}`;
+  let communes = communeCache.get(cKey);
   if (!communes) {
     communes = new Map<string, number>();
-    communeCache.set(wilaya, communes);
+    communeCache.set(cKey, communes);
     try {
       const res = await retryFetch(
         `${BACKEND_BASE}/shared/communes/?wilaya=${wilayaId}`,
@@ -155,7 +167,8 @@ async function ensureProduct(
   productName: string,
   creds: DeliveryCredentials,
 ): Promise<string | null> {
-  const cached = productIdCache.get(productName);
+  const productKey = `${maystroScope(creds)}:${productName}`;
+  const cached = productIdCache.get(productKey);
   if (cached) return cached;
 
   // Search for an existing product with this name
@@ -173,7 +186,7 @@ async function ensureProduct(
         (p) => p.name.toLowerCase() === productName.toLowerCase(),
       );
       if (match) {
-        productIdCache.set(productName, match.id);
+        productIdCache.set(productKey, match.id);
         return match.id;
       }
     }
@@ -198,7 +211,7 @@ async function ensureProduct(
     );
     if (res.ok) {
       const created = (await res.json()) as { id: string };
-      productIdCache.set(productName, created.id);
+      productIdCache.set(productKey, created.id);
       return created.id;
     }
   } catch {
@@ -403,6 +416,13 @@ export const maystroAdapter: DeliveryAdapter = {
         FETCH_TIMEOUT_MS,
       );
 
+      if (res.status >= 500) {
+        throw new SahelFlowError(
+          `Maystro API returned HTTP ${res.status} on order create — outcome ambiguous`,
+          "MAYSTRO_OUTCOME_AMBIGUOUS",
+          502,
+        );
+      }
       if (!res.ok) {
         const errBody = await res.text().catch(() => "");
         return {
@@ -426,12 +446,12 @@ export const maystroAdapter: DeliveryAdapter = {
         estimatedDelivery: undefined,
       };
     } catch (err) {
-      return {
-        success: false,
-        trackingId: "",
-        cost: 0,
-        error: err instanceof Error ? err.message : "Erreur de connexion",
-      };
+      if (err instanceof SahelFlowError) throw err;
+      throw new SahelFlowError(
+        err instanceof Error ? err.message : "Erreur de connexion Maystro",
+        "MAYSTRO_OUTCOME_AMBIGUOUS",
+        502,
+      );
     }
   },
 

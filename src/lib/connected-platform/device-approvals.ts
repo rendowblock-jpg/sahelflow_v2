@@ -7,9 +7,11 @@
  */
 import "server-only";
 
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-
+import { deriveInstallationKey } from "@/lib/crypto/key-hierarchy";
+import { getMasterKey } from "@/lib/crypto/master-key";
 import { dataRoot } from "@/lib/storage/data-root";
 
 const MAX_DEVICES = 32;
@@ -79,9 +81,90 @@ export function deviceApprovalsPath(): string {
   return join(dataRoot(), "connected", "device-approvals-v1.json");
 }
 
+const APPROVAL_MAC_DOMAIN = "sahelflow.connected.device-approvals.mac.v1\0";
+const HEX_32 = /^[0-9a-f]{32}$/i;
+
+function normalize32HexIdentity(value: string, label: string): string {
+  const trimmed = value.trim();
+  if (HEX_32.test(trimmed)) return trimmed.toLowerCase();
+  return createHash("sha256")
+    .update(`sahelflow.connected.device-approvals.id.v1\0${label}\0`, "utf8")
+    .update(trimmed, "utf8")
+    .digest("hex")
+    .slice(0, 32);
+}
+
+function isPackagedOrProductionRuntime(): boolean {
+  if (process.env.SF_INSTALLATION_ROOT_SOURCE === "native-stdin-v1") return true;
+  if (HEX_32.test(process.env.SF_RUNTIME_INSTANCE_ID ?? "")) return true;
+  const isVitest =
+    process.env.VITEST === "true" ||
+    Boolean(process.env.VITEST_WORKER_ID || process.env.VITEST_POOL_ID);
+  return process.env.NODE_ENV === "production" && !isVitest;
+}
+
+function resolveApprovalAuthKey(workspaceId: string): Buffer {
+  const rawInstallationId = process.env.SF_INSTALLATION_ID?.trim() || "local-installation";
+  let root: Buffer;
+  try {
+    root = getMasterKey();
+  } catch (error) {
+    if (isPackagedOrProductionRuntime()) {
+      throw error;
+    }
+    root = createHash("sha256")
+      .update("sahelflow.device-approvals.fallback.v1\0")
+      .update(process.env.SF_TEST_ROOT ?? dataRoot(), "utf8")
+      .digest();
+  }
+  return deriveInstallationKey(root, {
+    workspaceId: normalize32HexIdentity(workspaceId, "workspace"),
+    installationId: normalize32HexIdentity(rawInstallationId, "installation"),
+    purpose: "connected-installation-authority",
+    version: 1,
+  }).key;
+}
+
+function canonicalApprovalMacPayload(state: DeviceApprovalState): string {
+  const sortedRecord = (rec: Record<string, number>) =>
+    Object.fromEntries(Object.entries(rec).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  return JSON.stringify({
+    version: state.version,
+    workspaceId: state.workspaceId,
+    approved: sortedRecord(state.approved),
+    created: sortedRecord(state.created),
+  });
+}
+
+function computeApprovalMac(state: DeviceApprovalState): string {
+  const key = resolveApprovalAuthKey(state.workspaceId);
+  return createHmac("sha256", key)
+    .update(APPROVAL_MAC_DOMAIN, "utf8")
+    .update(canonicalApprovalMacPayload(state), "utf8")
+    .digest("hex");
+}
+
+function verifyApprovalMac(state: DeviceApprovalState, providedMac: unknown): boolean {
+  if (typeof providedMac !== "string" || !/^[0-9a-f]{64}$/i.test(providedMac)) {
+    return false;
+  }
+  const expected = Buffer.from(computeApprovalMac(state), "hex");
+  const actual = Buffer.from(providedMac.toLowerCase(), "hex");
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
 export async function readDeviceApprovals(workspaceId: string): Promise<DeviceApprovalState> {
   try {
-    return parseDeviceApprovalState(JSON.parse(await readFile(deviceApprovalsPath(), "utf8")), workspaceId);
+    const raw = JSON.parse(await readFile(deviceApprovalsPath(), "utf8")) as unknown;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return emptyDeviceApprovalState(workspaceId);
+    }
+    const parsed = parseDeviceApprovalState(raw, workspaceId);
+    const mac = (raw as Record<string, unknown>).mac;
+    if (!verifyApprovalMac(parsed, mac)) {
+      return emptyDeviceApprovalState(workspaceId);
+    }
+    return parsed;
   } catch {
     return emptyDeviceApprovalState(workspaceId);
   }
@@ -90,9 +173,10 @@ export async function readDeviceApprovals(workspaceId: string): Promise<DeviceAp
 async function writeDeviceApprovals(state: DeviceApprovalState): Promise<void> {
   const path = deviceApprovalsPath();
   const temporary = `${path}.${process.pid}.tmp`;
+  const authenticated = { ...state, mac: computeApprovalMac(state) };
   await mkdir(join(path, ".."), { recursive: true });
   try {
-    await writeFile(temporary, `${JSON.stringify(state)}\n`, { encoding: "utf8", mode: 0o600 });
+    await writeFile(temporary, `${JSON.stringify(authenticated)}\n`, { encoding: "utf8", mode: 0o600 });
     await rename(temporary, path);
   } catch (error) {
     await rm(temporary, { force: true }).catch(() => undefined);

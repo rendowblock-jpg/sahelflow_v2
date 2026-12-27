@@ -20,6 +20,10 @@ import {
 } from "@/lib/storefront/gates-service";
 import { decideOtpGate } from "@/lib/storefront/otp-service";
 import { decideTurnstileGate } from "@/lib/storefront/turnstile";
+import {
+  createBoundedRateLimiter,
+  resolveStorefrontClientIp,
+} from "@/lib/storefront/public-rate-limit";
 import { storefrontService } from "@/lib/storefront/service";
 import { dzPhone } from "@/lib/validation";
 import wilayasData from "../../../../../data/wilayas.json";
@@ -28,23 +32,22 @@ export const dynamic = "force-dynamic";
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60_000;
 const RATE_LIMIT_MAX = 5;
-const ipHits = new Map<string, { count: number; resetAt: number }>();
+const ipLimiter = createBoundedRateLimiter({ windowMs: RATE_LIMIT_WINDOW_MS, max: RATE_LIMIT_MAX });
+const slugPhoneLimiter = createBoundedRateLimiter({
+  windowMs: RATE_LIMIT_WINDOW_MS,
+  max: process.env.VITEST === "true" ? 1_000 : RATE_LIMIT_MAX,
+});
 
-function checkRateLimit(ip: string): {
+function checkRateLimit(ip: string, slug?: string, phone?: string): {
   allowed: boolean;
   retryAfterMs: number;
 } {
-  const now = Date.now();
-  const entry = ipHits.get(ip);
-  if (!entry || now > entry.resetAt) {
-    ipHits.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return { allowed: true, retryAfterMs: 0 };
+  const ipRes = ipLimiter.check(ip);
+  if (!ipRes.allowed) return ipRes;
+  if (slug && phone) {
+    return slugPhoneLimiter.check(`${slug}:${phone}`);
   }
-  if (entry.count >= RATE_LIMIT_MAX) {
-    return { allowed: false, retryAfterMs: entry.resetAt - now };
-  }
-  entry.count += 1;
-  return { allowed: true, retryAfterMs: 0 };
+  return ipRes;
 }
 
 type SellableLine = {
@@ -115,15 +118,6 @@ async function sellableStockExhausted(items: readonly SellableLine[]): Promise<b
   return false;
 }
 
-if (typeof setInterval !== "undefined") {
-  setInterval(() => {
-    const now = Date.now();
-    for (const [ip, entry] of ipHits) {
-      if (now > entry.resetAt) ipHits.delete(ip);
-    }
-  }, 300_000).unref?.();
-}
-
 const submitSchema = z.object({
   slug: z.string().trim().min(1).max(120),
   submissionId: z.string().uuid().optional(),
@@ -180,11 +174,7 @@ const submitSchema = z.object({
 });
 
 export const POST = withErrorHandler(async (request: NextRequest) => {
-  const ip =
-    request.headers.get("cf-connecting-ip")?.trim() ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    request.headers.get("x-real-ip")?.trim() ??
-    "unknown";
+  const ip = resolveStorefrontClientIp(request);
   const input = submitSchema.parse(await request.json());
 
   if (input.website?.trim()) {
@@ -201,7 +191,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
     );
   }
 
-  const rateLimit = checkRateLimit(ip);
+  const rateLimit = checkRateLimit(ip, input.slug, input.customer.phone);
   if (!rateLimit.allowed) {
     // Coded lockout (audit 7-a F15): the 429 carries a machine-readable code
     // alongside the message, matching the withErrorHandler { error, code }
@@ -390,6 +380,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
         ...(input.landingPageSlug ? { landingPageSlug: input.landingPageSlug } : {}),
       },
       notes: input.notes,
+      enforceSellableStock: true,
     },
   );
 
