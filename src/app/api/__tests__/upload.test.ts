@@ -33,7 +33,8 @@ vi.mock("@/lib/db", () => ({
 import { POST as uploadRoute } from "@/app/api/upload/route";
 import { readFile } from "node:fs/promises";
 
-const UPLOAD_DIR = join(process.cwd(), "public", "uploads", "upload-test-shop");
+import { dataRoot } from "@/lib/storage/data-root";
+const UPLOAD_DIR = join(dataRoot(), "uploads", "upload-test-shop");
 
 let pngBytes: Buffer;
 let jpegBytes: Buffer;
@@ -74,7 +75,7 @@ function request(png: Buffer, filename: string, mime: string, extra: Record<stri
 }
 
 async function storedFile(url: string): Promise<Buffer> {
-  return readFile(join(process.cwd(), "public", url));
+  return readFile(join(dataRoot(), url.replace(/^\//, "")));
 }
 
 describe("upload WebP pipeline (FD-061 EX-4)", () => {

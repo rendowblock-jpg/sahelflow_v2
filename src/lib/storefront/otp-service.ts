@@ -33,7 +33,26 @@ import { normalizeAlgerianPhone } from "@/lib/storefront/otp-phone";
 import { signOtpToken, verifyOtpToken } from "@/lib/storefront/otp-token";
 import { createOtpSendGuards } from "@/lib/storefront/otp-guards";
 import { readDzverifyApiKey } from "@/lib/storefront/gates-service";
+import { createHash } from "node:crypto";
 import { SahelFlowError } from "@/types/errors";
+
+const BYPASS_REPLAY_TTL_MS = 15 * 60_000;
+const MAX_BYPASS_REPLAYS = 4_096;
+const consumedBypassTokens = new Map<string, number>();
+
+function consumeBypassTokenOnce(rawToken: string, now = Date.now()): boolean {
+  const digest = createHash("sha256").update(rawToken, "utf8").digest("hex");
+  for (const [k, exp] of consumedBypassTokens) {
+    if (exp <= now) consumedBypassTokens.delete(k);
+  }
+  if (consumedBypassTokens.has(digest)) return false;
+  if (consumedBypassTokens.size >= MAX_BYPASS_REPLAYS) {
+    const oldest = consumedBypassTokens.keys().next().value;
+    if (oldest !== undefined) consumedBypassTokens.delete(oldest);
+  }
+  consumedBypassTokens.set(digest, now + BYPASS_REPLAY_TTL_MS);
+  return true;
+}
 
 // ─── Schemas ──────────────────────────────────────────────────────────────────
 
@@ -328,16 +347,17 @@ export async function decideOtpGate(
     return { action: "fail_closed", code: "OTP_TOKEN_INVALID" };
   }
 
-  if (payload.type === "b") {
-    // Server-attested bypass: dzverify could not serve the send. The
-    // order proceeds unverified — the merchant's chosen trade-off. The
-    // caller records the decision; no log noise on the happy path.
-    return { action: "bypass_accepted" };
-  }
-
   const orderPhone = normalizeAlgerianPhone(input.orderPhone);
   if (!orderPhone || orderPhone !== payload.phone) {
     return { action: "fail_closed", code: "OTP_PHONE_MISMATCH" };
   }
+
+  if (payload.type === "b") {
+    if (!consumeBypassTokenOnce(input.otpToken)) {
+      return { action: "fail_closed", code: "OTP_TOKEN_INVALID" };
+    }
+    return { action: "bypass_accepted" };
+  }
+
   return { action: "verified" };
 }

@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { requireAuth } from "@/lib/auth/server";
 import { shopContext } from "@/lib/db";
+import { dataRoot } from "@/lib/storage/data-root";
 
 /**
  * File upload endpoint — accepts multipart/form-data, stores the file
@@ -196,7 +197,7 @@ export const POST = withErrorHandler(async (req: Request) => {
 
   // Per-shop scoping (audit 7-a F12): one directory per process shop.
   const shopSegment = shopContext.shopId.replace(/[^A-Za-z0-9._-]/g, "_");
-  const uploadDir = join(process.cwd(), "public", "uploads", shopSegment);
+  const uploadDir = join(dataRoot(), "uploads", shopSegment);
   await mkdir(uploadDir, { recursive: true });
 
   // SEC-011: path traversal protection — verify resolved path is inside uploadDir

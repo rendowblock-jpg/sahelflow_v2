@@ -109,9 +109,18 @@ function isShopProtectedKeyPurpose(
  * excluded because focused suites may change them while the shared database and
  * process-level Prisma cache remain alive.
  */
+function isPackagedOrProductionRuntime(): boolean {
+  if (process.env.SF_INSTALLATION_ROOT_SOURCE === "native-stdin-v1") return true;
+  if (/^[0-9a-f]{32}$/i.test(process.env.SF_RUNTIME_INSTANCE_ID ?? "")) return true;
+  const isVitestRunner =
+    process.env.VITEST === "true" ||
+    Boolean(process.env.VITEST_WORKER_ID || process.env.VITEST_POOL_ID);
+  return process.env.NODE_ENV === "production" && !isVitestRunner;
+}
+
 function defaultInstallationRoot(): Buffer {
   const testRoot = process.env.SF_TEST_ROOT;
-  if (testRoot) {
+  if (testRoot && !isPackagedOrProductionRuntime()) {
     return createHash("sha256")
       .update(TEST_ROOT_DOMAIN)
       .update(testRoot, "utf8")

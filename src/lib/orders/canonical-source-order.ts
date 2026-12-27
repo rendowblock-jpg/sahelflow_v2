@@ -22,7 +22,10 @@ import {
 } from "@/lib/orders/money-limits";
 import { lineTotalOf, orderTotalOf } from "@/lib/orders/order-total";
 import type { Order } from "@/types/domain";
-import { NotFoundError, ValidationError } from "@/types/errors";
+import type { DbClient } from "@/lib/db";
+import { stockHeldAgainstOnHand } from "@/lib/orders/stock-availability";
+import { loadActiveStockHolds, stockHoldKey } from "@/lib/orders/stock-holds";
+import { NotFoundError, SahelFlowError, ValidationError } from "@/types/errors";
 
 const sourceSchema = z.enum(CANONICAL_ORDER_SOURCES);
 
@@ -62,6 +65,7 @@ export const canonicalSourceOrderSchema = z
     // Item 2: one order-level discount in whole dinars, from a hosted bundle receipt. The lines stay at the plain unit price.
     discount: orderMoneySchema.default(0),
     notes: z.string().trim().max(2000).nullable().optional(),
+    enforceSellableStock: z.boolean().optional(),
   })
   .superRefine((value, context) => {
     if (Boolean(value.customerId) === Boolean(value.newCustomer)) {
@@ -315,6 +319,45 @@ export async function createCanonicalSourceOrder(
         };
       });
 
+      if (data.enforceSellableStock) {
+        const demand = new Map<string, { productId: string; productVariantId: string | null; quantity: number }>();
+        for (const item of canonicalItems) {
+          const key = stockHoldKey(item.productId, item.productVariantId);
+          const qty = (demand.get(key)?.quantity ?? 0) + item.quantity;
+          if (!Number.isSafeInteger(qty) || qty < 1) {
+            throw new SahelFlowError("Not enough stock to place this order", "STOREFRONT_STOCK_UNAVAILABLE", 409);
+          }
+          demand.set(key, {
+            productId: item.productId,
+            productVariantId: item.productVariantId,
+            quantity: qty,
+          });
+        }
+        const holdsByKey = await loadActiveStockHolds(
+          tx as unknown as Pick<DbClient, "$queryRaw">,
+          productIds,
+        );
+        for (const item of demand.values()) {
+          const product = productById.get(item.productId);
+          if (!product) {
+            throw new SahelFlowError("Not enough stock to place this order", "STOREFRONT_STOCK_UNAVAILABLE", 409);
+          }
+          const stock = item.productVariantId
+            ? product.productVariants.find((v) => v.id === item.productVariantId && v.isActive)?.stock
+            : product.stock;
+          let reserved = 0;
+          try {
+            reserved = stockHeldAgainstOnHand(
+              holdsByKey.get(stockHoldKey(item.productId, item.productVariantId)) ?? [],
+            );
+          } catch {
+            throw new SahelFlowError("Not enough stock to place this order", "STOREFRONT_STOCK_UNAVAILABLE", 409);
+          }
+          if (typeof stock !== "number" || !Number.isSafeInteger(stock) || stock - reserved < item.quantity) {
+            throw new SahelFlowError("Not enough stock to place this order", "STOREFRONT_STOCK_UNAVAILABLE", 409);
+          }
+        }
+      }
       const { itemsTotal, totalPrice } = orderTotalOf(canonicalItems, data.deliveryCost, data.discount);
       assertDiscountWithinItems(data.discount, itemsTotal, "discount");
       // D3: a discounted order still has something to collect. A total of 0 can never be delivered (the cash-on-delivery receivable

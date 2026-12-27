@@ -27,7 +27,9 @@ import "server-only";
  */
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { dataRoot } from "@/lib/storage/data-root";
 
 import { z } from "zod";
 
@@ -477,12 +479,16 @@ export async function reorderLandingPageImages(
 }
 
 function uploadsRootFor(url: string): string {
-  // `url` is validated to the /uploads/<segment>/<file> shape before this
-  // runs; join (NOT resolve — an absolute segment would reset the base) +
-  // prefix-check is the second, defence-in-depth layer.
+  const sepChar = process.platform === "win32" ? "\\" : "/";
+  const rel = url.replace(/^\/uploads\//, "");
+  const dataUploadsRoot = join(dataRoot(), "uploads");
+  const dataFilePath = join(dataUploadsRoot, rel);
+  if (dataFilePath.startsWith(`${dataUploadsRoot}${sepChar}`) && existsSync(dataFilePath)) {
+    return dataFilePath;
+  }
   const root = join(process.cwd(), "public", "uploads");
   const filePath = join(process.cwd(), "public", url);
-  if (!filePath.startsWith(`${root}${process.platform === "win32" ? "\\" : "/"}`)) {
+  if (!filePath.startsWith(`${root}${sepChar}`)) {
     throw new SahelFlowError(
       "Image URL escapes the uploads directory",
       "LANDING_PAGE_IMAGE_STORAGE_INVALID",

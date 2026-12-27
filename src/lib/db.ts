@@ -72,16 +72,26 @@ function databasePathFromUrl(databaseUrl: string): string {
 process.env.DATABASE_URL = resolveDatabaseUrl();
 
 // One raw client for the whole process, whichever bundle loads this file first (F-0043, src/lib/db-pool.ts).
-export const dbRaw = shareRawClient(globalForPrisma, () =>
-  new PrismaClient({
+function pinSqliteDurabilityPragmas(client: PrismaClient): void {
+  if (process.env.VITEST === "true" && typeof client.$queryRawUnsafe !== "function") return;
+  void client
+    .$queryRawUnsafe("PRAGMA journal_mode = WAL;")
+    .then(() => client.$queryRawUnsafe("PRAGMA synchronous = FULL;"))
+    .catch(() => undefined);
+}
+
+export const dbRaw = shareRawClient(globalForPrisma, () => {
+  const client = new PrismaClient({
     // One connection, long transaction wait (F-0043): see src/lib/db-pool.ts.
     ...shopPrismaClientOptions(process.env.DATABASE_URL),
     log:
       process.env.NODE_ENV === "development"
         ? ["warn", "error"]
         : ["error"],
-  }),
-);
+  });
+  pinSqliteDurabilityPragmas(client);
+  return client;
+});
 
 type ProtectedClient = ReturnType<
   typeof withProtectedPiiEncryption<PrismaClient>

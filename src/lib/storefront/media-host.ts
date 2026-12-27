@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
+import { dataRoot } from "@/lib/storage/data-root";
 import { readFile, stat } from "node:fs/promises";
 import { join, sep } from "node:path";
 import sharp from "sharp";
@@ -115,15 +116,26 @@ export function resolveLocalPhoto(ref: string, shopId: string, cwd: string = pro
   const segment = match[1] ?? "";
   const file = match[2] ?? "";
   if (segment !== shopSegment(shopId) || /^\.+$/.test(segment) || /^\.+$/.test(file)) return null;
-  const root = join(cwd, "public", "uploads", segment);
-  const path = join(root, file);
-  if (!path.startsWith(root + sep)) return null;
-  try {
-    if (!realpathSync(path).startsWith(realpathSync(root) + sep)) return null;
-  } catch {
-    // Not on disk (yet): nothing to follow.
+  const candidates =
+    cwd === process.cwd()
+      ? [join(dataRoot(), "uploads", segment), join(cwd, "public", "uploads", segment)]
+      : [join(cwd, "public", "uploads", segment)];
+  for (const root of candidates) {
+    const candidate = join(root, file);
+    if (!candidate.startsWith(root + sep)) continue;
+    if (existsSync(candidate)) {
+      try {
+        if (!realpathSync(candidate).startsWith(realpathSync(root) + sep)) return null;
+      } catch {
+        return null;
+      }
+      return candidate;
+    }
   }
-  return path;
+  const fallbackRoot = candidates[candidates.length - 1]!;
+  const fallbackPath = join(fallbackRoot, file);
+  if (!fallbackPath.startsWith(fallbackRoot + sep)) return null;
+  return fallbackPath;
 }
 
 export type ParsedPhoto = Readonly<{ kind: "https" | "local" | "other"; ref: string }>;

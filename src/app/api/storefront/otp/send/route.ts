@@ -2,34 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { withErrorHandler } from "@/lib/api/with-error-handler";
 import { db, shopContext } from "@/lib/db";
+import { createBoundedRateLimiter, resolveStorefrontClientIp } from "@/lib/storefront/public-rate-limit";
 import { otpSendSchema, sendStorefrontOtp } from "@/lib/storefront/otp-service";
 
 export const dynamic = "force-dynamic";
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60_000;
 const RATE_LIMIT_MAX = 10;
-const ipHits = new Map<string, { count: number; resetAt: number }>();
+const ipLimiter = createBoundedRateLimiter({ windowMs: RATE_LIMIT_WINDOW_MS, max: 10 });
 
 function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = ipHits.get(ip);
-  if (!entry || now > entry.resetAt) {
-    ipHits.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-  if (entry.count >= RATE_LIMIT_MAX) return false;
-  entry.count += 1;
-  return true;
+  return ipLimiter.check(ip).allowed;
 }
 
-if (typeof setInterval !== "undefined") {
-  setInterval(() => {
-    const now = Date.now();
-    for (const [ip, entry] of ipHits) {
-      if (now > entry.resetAt) ipHits.delete(ip);
-    }
-  }, 300_000).unref?.();
-}
+// Bounded LRU limiter handles expiry inline.
 
 /**
  * FD-061 EX-4: request a WhatsApp OTP for storefront checkout (dzverify).
@@ -39,11 +25,7 @@ if (typeof setInterval !== "undefined") {
  * coded 429 WITHOUT a bypass. Public route: a shopper has no account.
  */
 export const POST = withErrorHandler(async (request: NextRequest) => {
-  const ip =
-    request.headers.get("cf-connecting-ip")?.trim() ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    request.headers.get("x-real-ip")?.trim() ??
-    "unknown";
+  const ip = resolveStorefrontClientIp(request);
   const input = otpSendSchema.parse(await request.json());
 
   if (!checkRateLimit(ip)) {
