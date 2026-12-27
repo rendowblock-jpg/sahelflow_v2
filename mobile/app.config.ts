@@ -1,7 +1,7 @@
 import type { ExpoConfig, ConfigContext } from "expo/config";
 
-export const DEFAULT_APP_VERSION = "1.0.0";
-export const DEFAULT_ANDROID_VERSION_CODE = 1;
+export const DEFAULT_APP_VERSION = "1.1.0";
+export const DEFAULT_ANDROID_VERSION_CODE = 2;
 export const MAX_ANDROID_VERSION_CODE = 2_100_000_000;
 
 const SEMVER_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+$/;
@@ -87,6 +87,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       },
     },
     plugins: [
+      "./plugins/withDisableAndroidBackup",
       [
         "expo-camera",
         {
@@ -115,7 +116,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       storefrontBaseUrl: process.env.EXPO_PUBLIC_STOREFRONT_URL ?? "https://shop.sahelflow.com",
       releasesApiUrl:
         process.env.EXPO_PUBLIC_MOBILE_RELEASES_URL ??
-        "https://github.com/rendowblock-jpg/sahelflow_v2/releases/latest/download/latest-android.json",
+        "https://api.github.com/repos/rendowblock-jpg/sahelflow_v2/releases?per_page=20",
+      versionCode,
       supportsRtl: true,
     },
   };

@@ -16,6 +16,7 @@ import {
 import { ALGERIA_WILAYAS, findWilayaInText, wilayaByCode } from "@/data/algeria-wilayas";
 import { compareSemver } from "@/services/updater";
 import { DEMO_ORDERS, DEMO_PRODUCTS, DEMO_VAULT } from "@/storage/demo-seed";
+import type { PairingCredentials } from "@/storage/types";
 import { pullLiveStorefrontOrders } from "@/sync/storefront-pull";
 
 describe("SahelFlow Mobile E2EE cryptography", () => {
@@ -71,16 +72,19 @@ describe("Autonomous PC-Off Engine (Zero Lost Sales)", () => {
       deliveryMode: "stopdesk",
       shippingFeeDzd: quotes[0]!.feeDzd,
       shopName: DEMO_VAULT.shopName,
+      isDemoMode: true,
     });
     expect(res.ok).toBe(true);
     if (res.ok) {
       expect(res.trackingNumber.length).toBeGreaterThan(6);
       expect(res.reconciliationPayload.orderId).toBe(DEMO_ORDERS[2]!.id);
+      expect(res.reconciliationPayload.provider).toBe(quotes[0]!.carrierId);
+      expect(res.reconciliationPayload.expectedVersion).toBe(1);
       expect(res.reconciliationPayload.trackingNumber).toBe(res.trackingNumber);
     }
   });
 
-  it("generates a 100x150mm A6 COD bordereau with inline SVG barcode", () => {
+  it("generates a 100x150mm A6 COD bordereau with genuine Code128B SVG barcode", () => {
     const html = buildA6BordereauHtml(DEMO_ORDERS[3]!, DEMO_VAULT.shopName);
     expect(html).toContain("100mm 150mm");
     expect(html).toContain(DEMO_ORDERS[3]!.trackingNumber!);
@@ -99,7 +103,7 @@ describe("Autonomous PC-Off Engine (Zero Lost Sales)", () => {
     expect(extracted.productId).toBe("prod_serum_01");
   });
 
-  it("pulls and decrypts live storefront receipts directly while PC is OFF", async () => {
+  it("pulls and decrypts live storefront receipts via canonical /v1/mobile/storefront/receipts", async () => {
     const phone = generateDeviceKeyBundle();
     const sealed = sealJsonForPeer(
       {
@@ -118,23 +122,57 @@ describe("Autonomous PC-Off Engine (Zero Lost Sales)", () => {
       phone.encryptionPublicKey,
     );
 
-    const mockFetch: typeof fetch = async () =>
-      new Response(
+    let capturedUrl = "";
+    const mockFetch: typeof fetch = async (input) => {
+      capturedUrl = String(input);
+      return new Response(
         JSON.stringify({
           receipts: [
-            { receiptId: "r99", createdAt: "2026-12-27T02:00:00Z", sealedBox: sealed },
+            {
+              relaySequence: 12,
+              receiptId: "rcpt_99001122",
+              storefrontId: "sf_01",
+              storefrontSlug: "maison-atlas-dz",
+              shopId: "shop_default",
+              wilayaCode: "16",
+              deliveryMode: "home",
+              subtotalDzd: 7800,
+              shippingDzd: 400,
+              totalDzd: 8200,
+              createdAt: "2026-12-27T02:00:00Z",
+              sealedBox: sealed,
+            },
           ],
+          nextCursor: 12,
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
+    };
+
+    const creds: PairingCredentials = {
+      workspaceId: "0123456789abcdef0123456789abcdef",
+      memberId: "abcdef0123456789abcdef0123456789",
+      deviceId: "device_android_01",
+      installationId: "fedcba9876543210fedcba9876543210",
+      deviceToken: "tok_device_live_12345678",
+      desktopSigningPublicKey: phone.signingPublicKey,
+      desktopEncryptionPublicKey: phone.encryptionPublicKeyJwk,
+      revocationEpoch: 1,
+      shopId: "shop_default",
+      pairedAt: "2026-12-27T00:00:00Z",
+    };
 
     const orders = await pullLiveStorefrontOrders({
       storefrontBaseUrl: "https://shop.sahelflow.com",
-      vault: { ...DEMO_VAULT, storefrontReceiptToken: "tok_read_only" },
+      credentials: creds,
+      vault: DEMO_VAULT,
       encryptionPrivateKey: phone.encryptionPrivateKey,
       existingOrderIds: new Set(),
       fetchImpl: mockFetch,
     });
+    expect(capturedUrl).toContain("/v1/mobile/storefront/receipts?");
+    expect(capturedUrl).toContain("workspaceId=0123456789abcdef0123456789abcdef");
+    expect(capturedUrl).toContain("deviceId=device_android_01");
     expect(orders).toHaveLength(1);
     expect(orders[0]?.orderNumber).toBe("WEB-9001");
     expect(orders[0]?.totalDzd).toBe(8200);
@@ -146,5 +184,6 @@ describe("Autonomous PC-Off Engine (Zero Lost Sales)", () => {
     expect(compareSemver("1.1.0", "1.0.0")).toBeGreaterThan(0);
     expect(compareSemver("1.0.0", "1.0.0")).toBe(0);
     expect(compareSemver("1.0.0", "1.0.2")).toBeLessThan(0);
+    expect(compareSemver("1.1.0", "1.1.0-beta.1")).toBeGreaterThan(0);
   });
 });

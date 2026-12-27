@@ -47,6 +47,9 @@ jobs:
       - name: Strict TypeScript check
         run: npm run typecheck
 
+      - name: ESLint static analysis (zero warnings)
+        run: npm run lint
+
       - name: Run mobile unit tests (E2EE, Autonomous PC-Off, Couriers, Darija AI)
         run: npm test
 

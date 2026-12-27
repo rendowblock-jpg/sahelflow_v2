@@ -1,22 +1,36 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import {
   Download,
   Fingerprint,
   Globe,
+  Link2,
+  Lock,
   LogOut,
   Package,
   ScanBarcode,
   Store,
+  X,
 } from "lucide-react-native";
 
 import { QrBarcodeScannerModal } from "@/components/QrBarcodeScannerModal";
 import { ActionButton, GlassCard, StatusPill } from "@/components/ui/Primitives";
 import { useI18n } from "@/i18n/I18nContext";
-import { getLockConfig, setBiometricEnabled } from "@/services/biometrics";
-import { checkForApkUpdate, openApkDownload, type AndroidReleaseManifest } from "@/services/updater";
+import {
+  clearLockConfig,
+  getLockConfig,
+  isBiometricHardwareAvailable,
+  isValidPinFormat,
+  savePinLock,
+  updateBiometricPreference,
+} from "@/services/biometrics";
+import {
+  checkForApkUpdate,
+  downloadAndVerifyApk,
+  type AndroidReleaseManifest,
+} from "@/services/updater";
 import { useAppStore } from "@/state/AppStoreContext";
 import { useTheme } from "@/theme/ThemeContext";
 import { radius, spacing, type AccentTheme, type ThemeMode } from "@/theme/tokens";
@@ -25,34 +39,81 @@ export function OpsStoreScreen() {
   const { palette, mode, setMode, accent, setAccent } = useTheme();
   const { t, locale, setLocale, isRtl, formatDzd } = useI18n();
   const {
+    connectionMode,
     vault,
     products,
     scanReturnBarcode,
     adjustProductStock,
     toggleProductActive,
     toggleStorefrontActive,
+    exitDemoMode,
     unpairAndWipe,
   } = useAppStore();
 
   const [returnScannerOpen, setReturnScannerOpen] = useState(false);
+  const [lockEnabled, setLockEnabled] = useState(false);
   const [bioLock, setBioLock] = useState(false);
+  const [bioHardware, setBioHardware] = useState(false);
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [pinDraft, setPinDraft] = useState("");
+  const [pinConfirm, setPinConfirm] = useState("");
+  const [pinError, setPinError] = useState<string | null>(null);
+
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [downloadingUpdate, setDownloadingUpdate] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<AndroidReleaseManifest | null>(null);
   const [updateStatus, setUpdateStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    void getLockConfig().then((cfg) => setBioLock(Boolean(cfg?.biometricEnabled)));
+    void Promise.all([getLockConfig(), isBiometricHardwareAvailable()]).then(([cfg, hw]) => {
+      setLockEnabled(Boolean(cfg));
+      setBioLock(Boolean(cfg?.biometricEnabled));
+      setBioHardware(hw);
+    });
   }, []);
+
+  async function handleToggleAppLock(next: boolean) {
+    if (!next) {
+      await clearLockConfig();
+      setLockEnabled(false);
+      setBioLock(false);
+      return;
+    }
+    setPinDraft("");
+    setPinConfirm("");
+    setPinError(null);
+    setPinModalOpen(true);
+  }
+
+  async function handleSaveNewPin() {
+    if (!isValidPinFormat(pinDraft) || pinDraft !== pinConfirm) {
+      setPinError(t("lock.pinMismatch"));
+      return;
+    }
+    await savePinLock(pinDraft, bioHardware);
+    setLockEnabled(true);
+    setBioLock(bioHardware);
+    setPinModalOpen(false);
+  }
+
+  async function handleToggleBiometrics(next: boolean) {
+    const ok = await updateBiometricPreference(next);
+    if (ok) setBioLock(next);
+  }
 
   async function handleCheckUpdates() {
     setCheckingUpdate(true);
     setUpdateStatus(null);
-    const extra = (Constants.expoConfig?.extra ?? {}) as { releasesApiUrl?: string };
+    const extra = (Constants.expoConfig?.extra ?? {}) as {
+      releasesApiUrl?: string;
+      versionCode?: number;
+    };
     const res = await checkForApkUpdate({
       manifestUrl:
         extra.releasesApiUrl ??
-        "https://github.com/rendowblock-jpg/sahelflow_v2/releases/latest/download/latest-android.json",
-      currentVersion: Constants.expoConfig?.version ?? "1.0.0",
+        "https://api.github.com/repos/rendowblock-jpg/sahelflow_v2/releases?per_page=20",
+      currentVersion: Constants.expoConfig?.version ?? "1.1.0",
+      currentVersionCode: extra.versionCode ?? 2,
     });
     setCheckingUpdate(false);
     if (res.available && res.release) {
@@ -62,6 +123,20 @@ export function OpsStoreScreen() {
       setUpdateStatus(t("ops.upToDate"));
     }
   }
+
+  async function handleDownloadVerifiedApk() {
+    if (!updateInfo) return;
+    setDownloadingUpdate(true);
+    const res = await downloadAndVerifyApk({ release: updateInfo });
+    setDownloadingUpdate(false);
+    setUpdateStatus(res.ok ? t("ops.updateVerified") : t("ops.updateFailed"));
+  }
+
+  const themeLabels: Record<ThemeMode, string> = {
+    dark: t("ops.themeDark"),
+    light: t("ops.themeLight"),
+    system: t("ops.themeSystem"),
+  };
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.bg }]} edges={["top"]}>
@@ -195,7 +270,7 @@ export function OpsStoreScreen() {
           ))}
         </GlassCard>
 
-        {/* Security, Themes & APK Updater */}
+        {/* Security, Themes & Verified APK Updater */}
         <GlassCard style={{ gap: 14 }}>
           <Text
             style={[
@@ -207,19 +282,30 @@ export function OpsStoreScreen() {
           </Text>
 
           <View style={[styles.row, { flexDirection: isRtl ? "row-reverse" : "row" }]}>
-            <Fingerprint size={18} color={palette.primary} />
+            <Lock size={18} color={palette.primary} />
             <Text style={{ flex: 1, color: palette.text, fontWeight: "700", textAlign: isRtl ? "right" : "left" }}>
-              {t("ops.biometricLock")}
+              {t("ops.appLock")}
             </Text>
             <Switch
-              value={bioLock}
-              onValueChange={(next) => {
-                setBioLock(next);
-                void setBiometricEnabled(next);
-              }}
+              value={lockEnabled}
+              onValueChange={(next) => void handleToggleAppLock(next)}
               trackColor={{ true: palette.primary, false: palette.surfaceSoft }}
             />
           </View>
+
+          {lockEnabled && bioHardware ? (
+            <View style={[styles.row, { flexDirection: isRtl ? "row-reverse" : "row" }]}>
+              <Fingerprint size={18} color={palette.primary} />
+              <Text style={{ flex: 1, color: palette.text, fontWeight: "700", textAlign: isRtl ? "right" : "left" }}>
+                {t("ops.biometricLock")}
+              </Text>
+              <Switch
+                value={bioLock}
+                onValueChange={(next) => void handleToggleBiometrics(next)}
+                trackColor={{ true: palette.primary, false: palette.surfaceSoft }}
+              />
+            </View>
+          ) : null}
 
           {/* Language */}
           <View style={{ gap: 6 }}>
@@ -284,7 +370,7 @@ export function OpsStoreScreen() {
                       fontSize: 12,
                     }}
                   >
-                    {m.toUpperCase()}
+                    {themeLabels[m]}
                   </Text>
                 </Pressable>
               ))}
@@ -328,12 +414,16 @@ export function OpsStoreScreen() {
           </View>
 
           <ActionButton
-            label={updateInfo ? `${t("ops.updateReady")} (v${updateInfo.version})` : t("ops.checkUpdates")}
+            label={
+              updateInfo
+                ? `${t("ops.updateReady")} (v${updateInfo.version})`
+                : t("ops.checkUpdates")
+            }
             variant="secondary"
-            loading={checkingUpdate}
+            loading={checkingUpdate || downloadingUpdate}
             icon={<Download size={16} color={palette.text} />}
             onPress={() => {
-              if (updateInfo) void openApkDownload(updateInfo.apkUrl);
+              if (updateInfo) void handleDownloadVerifiedApk();
               else void handleCheckUpdates();
             }}
           />
@@ -343,19 +433,98 @@ export function OpsStoreScreen() {
             </Text>
           ) : null}
 
-          <ActionButton
-            label={t("ops.unpair")}
-            variant="danger"
-            icon={<LogOut size={16} color={palette.danger} />}
-            onPress={() => {
-              Alert.alert(t("ops.unpair"), t("ops.unpairConfirm"), [
-                { text: t("common.cancel"), style: "cancel" },
-                { text: t("common.confirm"), style: "destructive", onPress: () => void unpairAndWipe() },
-              ]);
-            }}
-          />
+          {connectionMode === "demo" ? (
+            <ActionButton
+              label={t("mode.exitDemo")}
+              variant="primary"
+              icon={<Link2 size={16} color={palette.primaryForeground} />}
+              onPress={exitDemoMode}
+            />
+          ) : (
+            <ActionButton
+              label={t("ops.unpair")}
+              variant="danger"
+              icon={<LogOut size={16} color={palette.danger} />}
+              onPress={() => {
+                Alert.alert(t("ops.unpair"), t("ops.unpairConfirm"), [
+                  { text: t("common.cancel"), style: "cancel" },
+                  {
+                    text: t("common.confirm"),
+                    style: "destructive",
+                    onPress: () => void unpairAndWipe(),
+                  },
+                ]);
+              }}
+            />
+          )}
         </GlassCard>
       </ScrollView>
+
+      <Modal
+        visible={pinModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPinModalOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.pinCard,
+              { backgroundColor: palette.bgElevated, borderColor: palette.borderStrong },
+            ]}
+          >
+            <View style={[styles.row, { justifyContent: "space-between", flexDirection: isRtl ? "row-reverse" : "row" }]}>
+              <Text style={[styles.cardTitle, { color: palette.text }]}>{t("lock.setupTitle")}</Text>
+              <Pressable onPress={() => setPinModalOpen(false)} hitSlop={10}>
+                <X size={20} color={palette.textMuted} />
+              </Pressable>
+            </View>
+            <Text style={{ color: palette.textMuted, fontSize: 12.5, textAlign: isRtl ? "right" : "left" }}>
+              {t("lock.setupHint")}
+            </Text>
+            <TextInput
+              value={pinDraft}
+              onChangeText={(v) => {
+                setPinError(null);
+                setPinDraft(v.replace(/\D/g, "").slice(0, 8));
+              }}
+              placeholder={t("lock.pinPlaceholder")}
+              placeholderTextColor={palette.textSubtle}
+              keyboardType="number-pad"
+              secureTextEntry
+              style={[
+                styles.pinInput,
+                { backgroundColor: palette.surface, borderColor: palette.borderStrong, color: palette.text },
+              ]}
+            />
+            <TextInput
+              value={pinConfirm}
+              onChangeText={(v) => {
+                setPinError(null);
+                setPinConfirm(v.replace(/\D/g, "").slice(0, 8));
+              }}
+              placeholder={t("lock.confirmPlaceholder")}
+              placeholderTextColor={palette.textSubtle}
+              keyboardType="number-pad"
+              secureTextEntry
+              style={[
+                styles.pinInput,
+                { backgroundColor: palette.surface, borderColor: palette.borderStrong, color: palette.text },
+              ]}
+            />
+            {pinError ? (
+              <Text style={{ color: palette.danger, fontSize: 12.5, fontWeight: "700", textAlign: "center" }}>
+                {pinError}
+              </Text>
+            ) : null}
+            <ActionButton
+              label={t("common.save")}
+              disabled={pinDraft.length < 6 || pinConfirm.length < 6}
+              onPress={() => void handleSaveNewPin()}
+            />
+          </View>
+        </View>
+      </Modal>
 
       <QrBarcodeScannerModal
         visible={returnScannerOpen}
@@ -410,5 +579,26 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: radius.pill,
     borderWidth: 3,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.65)",
+    justifyContent: "center",
+    padding: spacing.xl,
+  },
+  pinCard: {
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    padding: spacing.xl,
+    gap: 12,
+  },
+  pinInput: {
+    borderWidth: 1.5,
+    borderRadius: radius.md,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    fontSize: 16,
+    textAlign: "center",
+    letterSpacing: 4,
   },
 });

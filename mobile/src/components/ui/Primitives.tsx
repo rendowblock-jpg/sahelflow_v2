@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import * as Haptics from "expo-haptics";
-import { CloudLightning, RefreshCw, Wifi } from "lucide-react-native";
+import { CloudLightning, Link2, RefreshCw, Wifi } from "lucide-react-native";
 
 import { useI18n } from "@/i18n/I18nContext";
 import type { AppConnectionMode } from "@/storage/types";
@@ -142,19 +142,24 @@ export function ActionButton({
 export function ModeBanner({
   mode,
   queuedCount,
+  conflictCount = 0,
   syncing,
   onSync,
+  onExitDemo,
 }: {
   mode: AppConnectionMode;
   queuedCount: number;
+  conflictCount?: number;
   syncing: boolean;
   onSync: () => void;
+  onExitDemo?: () => void;
 }) {
   const { palette } = useTheme();
   const { t, isRtl } = useI18n();
 
   const isAutonomous = mode === "autonomous_pc_off";
   const isOnline = mode === "pc_online";
+  const isDemo = mode === "demo";
   const bg = isOnline
     ? palette.successSoft
     : isAutonomous
@@ -168,53 +173,71 @@ export function ModeBanner({
       : t("mode.demo");
 
   return (
-    <View
-      style={[
-        styles.banner,
-        {
-          backgroundColor: bg,
-          borderColor: fg,
-          flexDirection: isRtl ? "row-reverse" : "row",
-        },
-      ]}
-    >
-      {isOnline ? (
-        <Wifi size={15} color={fg} />
-      ) : (
-        <CloudLightning size={15} color={fg} />
-      )}
-      <View style={{ flex: 1 }}>
-        <Text
-          style={[
-            styles.bannerText,
-            { color: fg, textAlign: isRtl ? "right" : "left" },
-          ]}
-          numberOfLines={2}
-        >
-          {label}
-        </Text>
-        {queuedCount > 0 ? (
+    <View style={{ gap: 8 }}>
+      <View
+        style={[
+          styles.banner,
+          {
+            backgroundColor: bg,
+            borderColor: fg,
+            flexDirection: isRtl ? "row-reverse" : "row",
+          },
+        ]}
+      >
+        {isOnline ? <Wifi size={15} color={fg} /> : <CloudLightning size={15} color={fg} />}
+        <View style={{ flex: 1 }}>
           <Text
             style={[
-              styles.bannerSub,
-              { color: palette.textMuted, textAlign: isRtl ? "right" : "left" },
+              styles.bannerText,
+              { color: fg, textAlign: isRtl ? "right" : "left" },
             ]}
+            numberOfLines={2}
           >
-            {queuedCount} {t("mode.pendingOutbox")}
+            {label}
           </Text>
-        ) : null}
+          {queuedCount > 0 ? (
+            <Text
+              style={[
+                styles.bannerSub,
+                { color: palette.textMuted, textAlign: isRtl ? "right" : "left" },
+              ]}
+            >
+              {queuedCount} {t("mode.pendingOutbox")}
+            </Text>
+          ) : null}
+          {conflictCount > 0 ? (
+            <Text
+              style={[
+                styles.bannerSub,
+                { color: palette.danger, fontWeight: "800", textAlign: isRtl ? "right" : "left" },
+              ]}
+            >
+              {conflictCount} {t("mode.conflictOutbox")}
+            </Text>
+          ) : null}
+        </View>
+        <Pressable
+          onPress={onSync}
+          disabled={syncing}
+          style={[styles.syncBtn, { backgroundColor: palette.surface }]}
+        >
+          {syncing ? (
+            <ActivityIndicator size="small" color={fg} />
+          ) : (
+            <RefreshCw size={15} color={fg} />
+          )}
+        </Pressable>
       </View>
-      <Pressable
-        onPress={onSync}
-        hitSlop={10}
-        style={[styles.syncBtn, { backgroundColor: palette.surface }]}
-      >
-        {syncing ? (
-          <ActivityIndicator size="small" color={fg} />
-        ) : (
-          <RefreshCw size={14} color={fg} />
-        )}
-      </Pressable>
+
+      {isDemo && onExitDemo ? (
+        <ActionButton
+          label={t("mode.exitDemo")}
+          size="sm"
+          variant="secondary"
+          icon={<Link2 size={14} color={palette.primary} />}
+          onPress={onExitDemo}
+        />
+      ) : null}
     </View>
   );
 }
@@ -233,50 +256,50 @@ const styles = StyleSheet.create({
   },
   pillText: {
     fontSize: 11.5,
-    fontWeight: "700",
+    fontWeight: "800",
   },
   btn: {
+    borderRadius: radius.md,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    borderRadius: radius.md,
   },
   btnMd: {
-    minHeight: 48,
+    paddingVertical: 13,
     paddingHorizontal: 16,
   },
   btnSm: {
-    minHeight: 38,
+    paddingVertical: 9,
     paddingHorizontal: 12,
   },
   btnText: {
     fontSize: 14.5,
-    fontWeight: "700",
+    fontWeight: "800",
   },
   btnTextSm: {
     fontSize: 12.5,
   },
   banner: {
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
     borderRadius: radius.md,
     borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    alignItems: "center",
+    gap: 10,
   },
   bannerText: {
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: 12.5,
+    fontWeight: "800",
     lineHeight: 17,
   },
   bannerSub: {
-    fontSize: 11,
+    fontSize: 11.5,
     marginTop: 2,
   },
   syncBtn: {
-    width: 32,
-    height: 32,
+    width: 34,
+    height: 34,
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",

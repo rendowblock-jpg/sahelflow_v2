@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useColorScheme } from "react-native";
 
-import { readSecure, writeSecure } from "@/crypto/keystore";
+import { readUiPref, writeUiPref } from "@/storage/db";
 
 import { resolvePalette, type AccentTheme, type ThemeMode, type ThemePalette } from "./tokens";
 
@@ -24,11 +24,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void (async () => {
-      const savedMode = await readSecure(MODE_KEY);
+      const [savedMode, savedAccent] = await Promise.all([
+        readUiPref(MODE_KEY),
+        readUiPref(ACCENT_KEY),
+      ]);
       if (savedMode === "light" || savedMode === "dark" || savedMode === "system") {
         setModeState(savedMode);
       }
-      const savedAccent = await readSecure(ACCENT_KEY);
       if (
         savedAccent === "emerald" ||
         savedAccent === "sky" ||
@@ -42,12 +44,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setMode = (next: ThemeMode) => {
     setModeState(next);
-    void writeSecure(MODE_KEY, next);
+    void writeUiPref(MODE_KEY, next);
   };
 
   const setAccent = (next: AccentTheme) => {
     setAccentState(next);
-    void writeSecure(ACCENT_KEY, next);
+    void writeUiPref(ACCENT_KEY, next);
   };
 
   const resolvedMode: "light" | "dark" =
