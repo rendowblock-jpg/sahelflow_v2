@@ -55,6 +55,8 @@ export interface ConnectedWorkerEnvironment {
   PWA_ORIGINS?: string;
   /** Retention window for terminal commands in seconds (default 7 days, min 60s). */
   COMMAND_RETENTION_SECONDS?: string;
+  /** Shared secret authenticating internal storefront -> connected Service Binding requests (P0-6). */
+  INTERNAL_SERVICE_SECRET?: string;
 }
 
 type WorkspaceRow = {
@@ -151,6 +153,19 @@ const COMPLETE_FEATURE = "sahelflow.complete";
 const CONNECTED_FEATURE = "sahelflow.connected";
 const STOREFRONT_FEATURE = "sahelflow.storefront";
 const COMMAND_POLICY_MAX_TTL_MS = 20 * 60 * 1000;
+// Commands must expire well before the 7-day terminal prune window (P2-CP).
+const MAX_COMMAND_TTL_MS = 24 * 60 * 60 * 1000;
+const ISO_UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+const INTERNAL_SERVICE_SECRET_HEADER = "X-SahelFlow-Internal-Secret";
+
+function constantTimeStringEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
 // Presence needs two-minute accuracy, so one write per 30 s per device is plenty.
 const LAST_SEEN_THROTTLE_SECONDS = 30;
 
@@ -943,46 +958,69 @@ async function exchangePairing(request: Request, environment: ConnectedWorkerEnv
   const deviceToken = randomToken();
   const deviceTokenHash = await sha256Hex(deviceToken);
   try {
-    const inserted = await environment.DB.prepare(
-      `INSERT INTO connected_device
-        (workspace_id, device_id, member_id, token_hash, signing_public_key, encryption_public_key,
-         revocation_epoch, token_issued_at)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?10
-        WHERE (
-          SELECT COUNT(*) FROM connected_device
-           WHERE workspace_id = ?1 AND revoked_at IS NULL
-        ) < ?8
-          AND (
-            EXISTS (
-              SELECT 1 FROM connected_device
-               WHERE workspace_id = ?1 AND member_id = ?3 AND revoked_at IS NULL
-            )
-            OR (
-              SELECT COUNT(DISTINCT member_id) FROM connected_device
+    // Atomic DB.batch(): only insert device if the pairing is still unconsumed & unexpired AND limits hold,
+    // and mark the pairing consumed in the same transaction (P2-CP).
+    const [inserted, consumed] = await environment.DB.batch([
+      environment.DB.prepare(
+        `INSERT INTO connected_device
+          (workspace_id, device_id, member_id, token_hash, signing_public_key, encryption_public_key,
+           revocation_epoch, token_issued_at)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?10
+          WHERE EXISTS (
+            SELECT 1 FROM connected_pairing
+             WHERE pairing_id = ?11 AND token_hash = ?12 AND consumed_at IS NULL
+               AND datetime(expires_at) > CURRENT_TIMESTAMP
+          )
+            AND (
+              SELECT COUNT(*) FROM connected_device
                WHERE workspace_id = ?1 AND revoked_at IS NULL
-            ) < ?9
-          )`,
-    ).bind(
-      pairing.workspace_id,
-      pairing.device_id,
-      pairing.member_id,
-      deviceTokenHash,
-      input.signingPublicKey,
-      input.encryptionPublicKey,
-      workspace.entitlement_revocation_epoch,
-      workspace.device_limit,
-      workspace.member_limit,
-      Date.now(),
-    ).run();
-    if (!inserted.success) return pairingUnavailable();
-    if (inserted.meta?.changes !== 1) return json({ error: "entitlement_limit_reached" }, 403);
-
-    const consumed = await environment.DB.prepare(
-      `UPDATE connected_pairing SET consumed_at = CURRENT_TIMESTAMP
-        WHERE pairing_id = ?1 AND token_hash = ?2 AND consumed_at IS NULL
-          AND datetime(expires_at) > CURRENT_TIMESTAMP`,
-    ).bind(pairing.pairing_id, tokenHash).run();
-    if (!consumed.success || consumed.meta?.changes !== 1) {
+            ) < ?8
+            AND (
+              EXISTS (
+                SELECT 1 FROM connected_device
+                 WHERE workspace_id = ?1 AND member_id = ?3 AND revoked_at IS NULL
+              )
+              OR (
+                SELECT COUNT(DISTINCT member_id) FROM connected_device
+                 WHERE workspace_id = ?1 AND revoked_at IS NULL
+              ) < ?9
+            )`,
+      ).bind(
+        pairing.workspace_id,
+        pairing.device_id,
+        pairing.member_id,
+        deviceTokenHash,
+        input.signingPublicKey,
+        input.encryptionPublicKey,
+        workspace.entitlement_revocation_epoch,
+        workspace.device_limit,
+        workspace.member_limit,
+        Date.now(),
+        pairing.pairing_id,
+        tokenHash,
+      ),
+      environment.DB.prepare(
+        `UPDATE connected_pairing SET consumed_at = CURRENT_TIMESTAMP
+          WHERE pairing_id = ?1 AND token_hash = ?2 AND consumed_at IS NULL
+            AND datetime(expires_at) > CURRENT_TIMESTAMP
+            AND EXISTS (
+              SELECT 1 FROM connected_device
+               WHERE workspace_id = ?3 AND device_id = ?4 AND token_hash = ?5
+            )`,
+      ).bind(pairing.pairing_id, tokenHash, pairing.workspace_id, pairing.device_id, deviceTokenHash),
+    ]);
+    if (!inserted?.success || !consumed?.success) return pairingUnavailable();
+    if (inserted.meta?.changes !== 1) {
+      // Distinguish consumed/expired race vs entitlement limit reached.
+      const recheck = await environment.DB.prepare(
+        `SELECT consumed_at, expires_at FROM connected_pairing WHERE pairing_id = ?1`,
+      ).bind(pairing.pairing_id).first<{ consumed_at: string | null; expires_at: string }>();
+      if (!recheck || recheck.consumed_at !== null || Date.parse(recheck.expires_at) <= Date.now()) {
+        return json({ error: "pairing_conflict" }, 409);
+      }
+      return json({ error: "entitlement_limit_reached" }, 403);
+    }
+    if (consumed.meta?.changes !== 1) {
       await environment.DB.prepare(
         `DELETE FROM connected_device
           WHERE workspace_id = ?1 AND device_id = ?2 AND token_hash = ?3`,
@@ -1122,11 +1160,21 @@ async function publicStorefrontAuthority(
   environment: ConnectedWorkerEnvironment,
   url: URL,
 ): Promise<Response> {
-  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  const limited = await hitRate(environment, "storefront_authority_ip", await subjectHash(ip));
-  if (limited) return limited;
+  // P0-6: /v1/storefront/authority is an internal storefront -> connected Service Binding endpoint.
+  // Reject public internet calls and rate-limit internal calls per workspaceId (never one global "unknown" IP bucket).
+  const configuredSecret = environment.INTERNAL_SERVICE_SECRET?.trim();
+  if (configuredSecret) {
+    const provided = request.headers.get(INTERNAL_SERVICE_SECRET_HEADER) ?? "";
+    if (!provided || !constantTimeStringEqual(provided, configuredSecret)) {
+      return json({ error: "forbidden" }, 403);
+    }
+  } else if (url.hostname !== "connected.internal" && request.headers.has("CF-Connecting-IP")) {
+    return json({ error: "forbidden" }, 403);
+  }
   const workspaceId = url.searchParams.get("workspaceId");
   if (!validIdentity(workspaceId)) return json({ error: "invalid_request" }, 400);
+  const limited = await hitRate(environment, "storefront_authority_workspace", workspaceId);
+  if (limited) return limited;
   const workspace = await environment.DB.prepare(
     `SELECT features_json
        FROM connected_workspace
@@ -1279,6 +1327,8 @@ async function submitCommand(request: Request, environment: ConnectedWorkerEnvir
   const body = parsed.value;
   if (!isConnectedEnvelope(body)) return json({ error: "invalid_envelope" }, 400);
   const envelope = body;
+  const nowMs = Date.now();
+  const expiresAtMs = ISO_UTC_TIMESTAMP.test(envelope.expiresAt) ? Date.parse(envelope.expiresAt) : Number.NaN;
   if (
     envelope.senderKind !== "device" ||
     envelope.recipientKind !== "desktop" ||
@@ -1286,7 +1336,9 @@ async function submitCommand(request: Request, environment: ConnectedWorkerEnvir
     envelope.recipientId !== envelope.installationId ||
     !envelope.messageType.startsWith("command.") ||
     envelope.messageType === "command.result" ||
-    Date.parse(envelope.expiresAt) <= Date.now()
+    !Number.isFinite(expiresAtMs) ||
+    expiresAtMs <= nowMs ||
+    expiresAtMs > nowMs + MAX_COMMAND_TTL_MS
   ) return json({ error: "invalid_command_scope" }, 400);
   const device = await authenticateDevice(request, environment, envelope.workspaceId, envelope.deviceId);
   if (!device || device.member_id !== envelope.memberId) {
@@ -1348,26 +1400,43 @@ async function submitCommand(request: Request, environment: ConnectedWorkerEnvir
     if (existing.envelope_digest !== digest) return json({ error: "idempotency_conflict" }, 409);
     return json({ commandId: existing.command_id, state: existing.state, relaySequence: existing.relay_sequence }, 200);
   }
-  const result = await environment.DB.prepare(
-    `INSERT INTO connected_command
-      (workspace_id, command_id, idempotency_key, envelope_digest, shop_id, member_id, device_id,
-       envelope_json, state, expires_at)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'queued', ?9
-     WHERE EXISTS (
-      SELECT 1 FROM connected_device
-      WHERE workspace_id = ?1 AND device_id = ?7 AND revoked_at IS NULL
-     )`,
-  ).bind(
-    envelope.workspaceId,
-    envelope.envelopeId,
-    envelope.idempotencyKey,
-    digest,
-    envelope.shopId,
-    envelope.memberId,
-    envelope.deviceId,
-    JSON.stringify(envelope),
-    envelope.expiresAt,
-  ).run();
+  let result: D1RunResult;
+  try {
+    result = await environment.DB.prepare(
+      `INSERT INTO connected_command
+        (workspace_id, command_id, idempotency_key, envelope_digest, shop_id, member_id, device_id,
+         envelope_json, state, expires_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'queued', ?9
+       WHERE EXISTS (
+        SELECT 1 FROM connected_device
+        WHERE workspace_id = ?1 AND device_id = ?7 AND revoked_at IS NULL
+       )`,
+    ).bind(
+      envelope.workspaceId,
+      envelope.envelopeId,
+      envelope.idempotencyKey,
+      digest,
+      envelope.shopId,
+      envelope.memberId,
+      envelope.deviceId,
+      JSON.stringify(envelope),
+      envelope.expiresAt,
+    ).run();
+  } catch {
+    // Handle concurrent UNIQUE(workspace_id, command_id/idempotency_key) race idempotently.
+    const raced = await environment.DB.prepare(
+      `SELECT relay_sequence, command_id, envelope_digest, state
+         FROM connected_command
+        WHERE workspace_id = ?1 AND (command_id = ?2 OR idempotency_key = ?3)`,
+    ).bind(envelope.workspaceId, envelope.envelopeId, envelope.idempotencyKey).first<
+      Pick<CommandRow, "relay_sequence" | "command_id" | "envelope_digest" | "state">
+    >();
+    if (raced) {
+      if (raced.envelope_digest !== digest) return json({ error: "idempotency_conflict" }, 409);
+      return json({ commandId: raced.command_id, state: raced.state, relaySequence: raced.relay_sequence }, 200);
+    }
+    return json({ error: "command_unavailable" }, 503);
+  }
   if (!result.success) return json({ error: "command_unavailable" }, 503);
   // The device was revoked between authentication and now: nothing may stay queued for it.
   if (result.meta?.changes === 0) return json({ error: "unauthorized" }, 401);
@@ -1535,6 +1604,9 @@ async function revokeDevice(
       environment.DB.prepare(
         `UPDATE connected_command SET state = 'revoked', completed_at = CURRENT_TIMESTAMP
           WHERE workspace_id = ?1 AND device_id = ?2 AND state = 'queued'`,
+      ).bind(input.workspaceId, deviceId),
+      environment.DB.prepare(
+        "DELETE FROM connected_command_policy WHERE workspace_id = ?1 AND device_id = ?2",
       ).bind(input.workspaceId, deviceId),
     ]);
   } catch {

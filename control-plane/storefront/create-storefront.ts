@@ -66,7 +66,15 @@ export async function createStorefront(
       )
       .run();
     if (!result.success) return json({ error: "storefront_unavailable" }, 503);
-    if (result.meta?.changes !== 1) return json({ error: "storefront_limit_reached" }, 403);
+    if (result.meta?.changes !== 1) {
+      const collision = await environment.DB.prepare(
+        "SELECT workspace_id FROM storefront WHERE storefront_id = ?1",
+      )
+        .bind(storefrontId)
+        .first<{ workspace_id: string }>();
+      if (collision) return json({ error: "storefront_conflict" }, 409);
+      return json({ error: "storefront_limit_reached" }, 403);
+    }
   } catch {
     return json({ error: "storefront_conflict" }, 409);
   }

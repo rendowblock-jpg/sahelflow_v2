@@ -44,22 +44,37 @@ class MemoryTelemetryD1 {
       run: async () => {
         if (normalized.startsWith("INSERT INTO telemetry_issue")) {
           const [fp, layer, errorName, message, route, code, stack, seenAt, version] = values;
-          this.issues.set(String(fp), {
-            fingerprint: String(fp),
-            layer: String(layer),
-            error_name: String(errorName),
-            message: String(message),
-            route: route ? String(route) : null,
-            code: code ? String(code) : null,
-            sample_stack: stack ? String(stack) : null,
-            first_seen_at: String(seenAt),
-            last_seen_at: String(seenAt),
-            first_version: String(version),
-            latest_version: String(version),
-            occurrence_count: 1,
-            status: "open",
-            resolved_in_version: null,
-          });
+          const existing = this.issues.get(String(fp));
+          if (existing && normalized.includes("ON CONFLICT(fingerprint) DO UPDATE")) {
+            existing.last_seen_at = String(seenAt);
+            existing.latest_version = String(version);
+            existing.occurrence_count += 1;
+            if (
+              existing.status === "resolved" &&
+              existing.resolved_in_version !== null &&
+              existing.resolved_in_version !== String(version)
+            ) {
+              existing.status = "open";
+            }
+            if (stack) existing.sample_stack = String(stack);
+          } else {
+            this.issues.set(String(fp), {
+              fingerprint: String(fp),
+              layer: String(layer),
+              error_name: String(errorName),
+              message: String(message),
+              route: route ? String(route) : null,
+              code: code ? String(code) : null,
+              sample_stack: stack ? String(stack) : null,
+              first_seen_at: String(seenAt),
+              last_seen_at: String(seenAt),
+              first_version: String(version),
+              latest_version: String(version),
+              occurrence_count: 1,
+              status: "open",
+              resolved_in_version: null,
+            });
+          }
         } else if (normalized.startsWith("UPDATE telemetry_issue SET last_seen_at")) {
           const [fp, seenAt, version, status, stack] = values;
           const row = this.issues.get(String(fp));
@@ -89,6 +104,12 @@ class MemoryTelemetryD1 {
       all: async <T>() => ({ results: [] as T[], success: true }),
       run: async () => ({ success: true }),
     };
+  }
+
+  async batch(statements: Array<{ run: () => Promise<unknown> }>) {
+    const out = [];
+    for (const stmt of statements) out.push(await stmt.run());
+    return out;
   }
 }
 
@@ -177,6 +198,55 @@ describe("control-plane telemetry intake worker", () => {
       await expect(r3.json()).resolves.toEqual({ accepted: 1, alerted: 1 });
       expect(db.issues.get(SAMPLE_EVENT.fingerprint)?.status).toBe("open");
       expect(fetchSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+});
+
+describe("control-plane telemetry P1-22 hardening", () => {
+  it("scrubs DZ phones, emails, Bearer tokens, and user paths, and disables Discord mentions", async () => {
+    const db = new MemoryTelemetryD1();
+    const sentPayloads: Array<Record<string, unknown>> = [];
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      sentPayloads.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+      return new Response("ok", { status: 200 });
+    });
+    const env: TelemetryWorkerEnvironment = {
+      DB: db as unknown as TelemetryWorkerEnvironment["DB"],
+      ALERT_WEBHOOK_URL: "https://hooks.example.test/alerts",
+    };
+    const waited: Promise<unknown>[] = [];
+    try {
+      const res = await handleTelemetryRequest(
+        new Request("https://telemetry.sahelflow.com/v1/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            events: [
+              {
+                ...SAMPLE_EVENT,
+                fingerprint: "1122334455667788",
+                message: "Fail @everyone phone 0551234567 email a@b.dz Bearer secret_token_123456",
+                stack: "Error at C:\\Users\\Ahmed\\AppData\\sahelflow.exe",
+              },
+            ],
+          }),
+        }),
+        env,
+        { waitUntil: (p) => waited.push(p) },
+      );
+      expect(res.status).toBe(202);
+      expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+      await Promise.all(waited);
+      const issue = db.issues.get("1122334455667788")!;
+      expect(issue.message).not.toContain("0551234567");
+      expect(issue.message).not.toContain("a@b.dz");
+      expect(issue.message).not.toContain("secret_token_123456");
+      expect(issue.sample_stack).not.toContain("Ahmed");
+      expect(sentPayloads).toHaveLength(1);
+      expect(sentPayloads[0]?.allowed_mentions).toEqual({ parse: [] });
+      expect(String(sentPayloads[0]?.content)).not.toContain("@everyone");
     } finally {
       fetchSpy.mockRestore();
     }

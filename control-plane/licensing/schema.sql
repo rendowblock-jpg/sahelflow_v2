@@ -1,6 +1,8 @@
 CREATE TABLE IF NOT EXISTS trial_entitlement (
   device_binding TEXT PRIMARY KEY NOT NULL,
   license_id TEXT UNIQUE NOT NULL,
+  workspace_id TEXT,
+  installation_id TEXT,
   issued_at TEXT NOT NULL,
   expires_at TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP

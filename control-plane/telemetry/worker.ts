@@ -14,16 +14,28 @@ type D1Statement = {
   all: <T>() => Promise<D1Result<T>>;
   run: () => Promise<D1Result<unknown>>;
 };
-type D1Database = { prepare: (query: string) => D1Statement };
+type D1Database = {
+  prepare: (query: string) => D1Statement;
+  batch?: (statements: D1Statement[]) => Promise<unknown[]>;
+};
 
-export type TelemetryWorkerEnvironment = {
+export interface TelemetryExecutionContext {
+  waitUntil: (promise: Promise<unknown>) => void;
+}
+
+export interface TelemetryWorkerEnvironment {
   DB: D1Database;
+  TELEMETRY_ADMIN_TOKEN?: string;
+  /** Optional lightweight client attestation key checked on POST /v1/events when configured. */
+  TELEMETRY_CLIENT_TOKEN?: string;
+  ALERT_WEBHOOK_URL?: string;
   TELEMETRY_RATE_LIMITER?: {
     limit: (input: { key: string }) => Promise<{ success: boolean }>;
   };
-  TELEMETRY_ADMIN_TOKEN?: string;
-  ALERT_WEBHOOK_URL?: string;
-};
+  TELEMETRY_ALERT_RATE_LIMITER?: {
+    limit: (input: { key: string }) => Promise<{ success: boolean }>;
+  };
+}
 
 const VALID_LAYERS = new Set(["client", "server", "sidecar", "native", "worker"]);
 const MAX_BODY_BYTES = 64 * 1024;
@@ -59,8 +71,68 @@ function json(value: unknown, status = 200): Response {
     headers: {
       "Cache-Control": "no-store",
       "Content-Security-Policy": "default-src 'none'",
+      "X-Content-Type-Options": "nosniff",
     },
   });
+}
+
+/** Stream-bounded UTF-8 reader: aborts at maxBytes before buffering into Worker memory (P1-22). */
+async function readBoundedText(
+  request: Request,
+  maxBytes: number,
+): Promise<{ ok: true; text: string } | { ok: false; response: Response }> {
+  const tooLarge = () => ({ ok: false as const, response: json({ error: "payload_too_large" }, 413) });
+  const declared = Number(request.headers.get("Content-Length") ?? "0");
+  if (Number.isFinite(declared) && declared > maxBytes) return tooLarge();
+  if (!request.body) {
+    const text = await request.text();
+    if (!text || new TextEncoder().encode(text).byteLength > maxBytes) return tooLarge();
+    return { ok: true, text };
+  }
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return tooLarge();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (total === 0) return tooLarge();
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, text: new TextDecoder().decode(out) };
+}
+
+/** Server-side PII & secret scrubber before persistence or alerting (P1-22). */
+export function scrubTelemetryText(raw: string): string {
+  return raw
+    .replace(/Bearer\s+[A-Za-z0-9._~+/-]{12,}=*/gi, "Bearer [REDACTED]")
+    .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{6,}\b/g, "[REDACTED_JWT]")
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[REDACTED_EMAIL]")
+    .replace(/(?:\+213|00213|\b0)[567]\d(?:[\s.-]?\d{2}){3,4}\b/g, "[REDACTED_PHONE]")
+    .replace(/[A-Za-z]:\\Users\\[^\\\s"':)]+/gi, "C:\\Users\\[USER]")
+    .replace(/\/(?:Users|home)\/[^/\s"':)]+/g, "/[USER]");
+}
+
+function sanitizeAlertText(raw: string): string {
+  return scrubTelemetryText(raw)
+    .replace(/@(everyone|here)/gi, "@\u200b$1")
+    .replace(/<([@#&!][^>]+)>/g, "<\u200b$1>")
+    .replace(/`/g, "'");
 }
 
 function clampString(value: unknown, maxLen: number): string | null {
@@ -76,7 +148,8 @@ function parseEvent(raw: unknown): IncomingEvent | null {
   const fingerprint = clampString(row.fingerprint, 32);
   const layer = clampString(row.layer, 16);
   const errorName = clampString(row.errorName, 80);
-  const message = clampString(row.message, 500);
+  const rawMessage = clampString(row.message, 500);
+  const message = rawMessage ? scrubTelemetryText(rawMessage) : null;
   const appVersion = clampString(row.appVersion, 64);
   const platform = clampString(row.platform, 64);
   const occurredAt = clampString(row.occurredAt, 40) ?? new Date().toISOString();
@@ -94,8 +167,10 @@ function parseEvent(raw: unknown): IncomingEvent | null {
     return null;
   }
 
-  const stack = clampString(row.stack, 4_000) ?? undefined;
-  const route = clampString(row.route, 200) ?? undefined;
+  const rawStack = clampString(row.stack, 4_000);
+  const stack = rawStack ? scrubTelemetryText(rawStack) : undefined;
+  const rawRoute = clampString(row.route, 200);
+  const route = rawRoute ? scrubTelemetryText(rawRoute) : undefined;
   const code = clampString(row.code, 80) ?? undefined;
   const locale = clampString(row.locale, 16) ?? undefined;
   const installationHash = clampString(row.installationHash, 32) ?? undefined;
@@ -107,7 +182,7 @@ function parseEvent(raw: unknown): IncomingEvent | null {
     for (const [key, val] of Object.entries(row.extra as Record<string, unknown>)) {
       if (count >= 16) break;
       if (typeof val === "string" || typeof val === "number" || typeof val === "boolean" || val === null) {
-        clean[key.slice(0, 64)] = typeof val === "string" ? val.slice(0, 200) : val;
+        clean[key.slice(0, 64)] = typeof val === "string" ? scrubTelemetryText(val.slice(0, 200)) : val;
         count += 1;
       }
     }
@@ -155,13 +230,13 @@ async function sendAlertWebhook(
 ): Promise<void> {
   const title =
     kind === "regression"
-      ? `[REGRESSION] SahelFlow ${event.appVersion} (${event.layer})`
-      : `[NEW BUG] SahelFlow ${event.appVersion} (${event.layer})`;
+      ? `[REGRESSION] SahelFlow ${sanitizeAlertText(event.appVersion)} (${event.layer})`
+      : `[NEW BUG] SahelFlow ${sanitizeAlertText(event.appVersion)} (${event.layer})`;
   const text = [
     `**${title}**`,
-    `\`${event.errorName}\`: ${event.message}`,
-    event.route ? `Route: \`${event.route}\`` : null,
-    `Fingerprint: \`${event.fingerprint}\` · Platform: \`${event.platform}\``,
+    `\`${sanitizeAlertText(event.errorName)}\`: ${sanitizeAlertText(event.message)}`,
+    event.route ? `Route: \`${sanitizeAlertText(event.route)}\`` : null,
+    `Fingerprint: \`${event.fingerprint}\` · Platform: \`${sanitizeAlertText(event.platform)}\``,
   ]
     .filter(Boolean)
     .join("\n");
@@ -170,8 +245,12 @@ async function sendAlertWebhook(
     await fetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      // Compatible with Discord (`content`) and Slack (`text`) webhooks.
-      body: JSON.stringify({ content: text, text }),
+      // Compatible with Discord (`content`, `allowed_mentions`) and Slack (`text`) webhooks (P1-22).
+      body: JSON.stringify({
+        content: text,
+        text,
+        allowed_mentions: { parse: [] },
+      }),
       signal: AbortSignal.timeout(3_000),
     });
   } catch {
@@ -182,7 +261,15 @@ async function sendAlertWebhook(
 async function ingestEvents(
   request: Request,
   env: TelemetryWorkerEnvironment,
+  ctx?: TelemetryExecutionContext,
 ): Promise<Response> {
+  const expectedClientToken = env.TELEMETRY_CLIENT_TOKEN?.trim();
+  if (expectedClientToken) {
+    const provided = request.headers.get("X-SahelFlow-Telemetry-Key")?.trim() ?? "";
+    if (!provided || !constantTimeEquals(provided, expectedClientToken)) {
+      return json({ error: "unauthorized" }, 401);
+    }
+  }
   if (env.TELEMETRY_RATE_LIMITER) {
     const ip = request.headers.get("CF-Connecting-IP")?.trim() || "unknown";
     const limit = await env.TELEMETRY_RATE_LIMITER.limit({ key: `telemetry-ip:${ip}` });
@@ -191,10 +278,9 @@ async function ingestEvents(
     }
   }
 
-  const rawText = await request.text();
-  if (!rawText || rawText.length > MAX_BODY_BYTES) {
-    return json({ error: "payload_too_large" }, 413);
-  }
+  const bounded = await readBoundedText(request, MAX_BODY_BYTES);
+  if (!bounded.ok) return bounded.response;
+  const rawText = bounded.text;
 
   let body: unknown;
   try {
@@ -214,70 +300,73 @@ async function ingestEvents(
   }
 
   const alerts: Array<{ event: IncomingEvent; kind: "new" | "regression" }> = [];
+  const seenInBatch = new Set<string>();
+  const existingMap = new Map<string, ExistingIssue>();
 
-  for (const event of events) {
-    const existing = await env.DB.prepare(
+  // Pre-read unique fingerprints to detect new bugs vs regressions cleanly.
+  const uniqueFps = [...new Set(events.map((e) => e.fingerprint))];
+  for (const fp of uniqueFps) {
+    const row = await env.DB.prepare(
       "SELECT fingerprint, status, resolved_in_version, occurrence_count FROM telemetry_issue WHERE fingerprint = ?1",
     )
-      .bind(event.fingerprint)
+      .bind(fp)
       .first<ExistingIssue>();
+    if (row) existingMap.set(fp, row);
+  }
 
-    if (!existing) {
-      await env.DB.prepare(
+  // Atomic UPSERT + occurrence insert batched via DB.batch() (no duplicate-fingerprint 500 races, P1-22).
+  const statements: D1Statement[] = [];
+  for (const event of events) {
+    const existing = existingMap.get(event.fingerprint);
+    if (!existing && !seenInBatch.has(event.fingerprint)) {
+      alerts.push({ event, kind: "new" });
+    } else if (
+      existing &&
+      !seenInBatch.has(event.fingerprint) &&
+      existing.status === "resolved" &&
+      existing.resolved_in_version !== null &&
+      existing.resolved_in_version !== event.appVersion
+    ) {
+      alerts.push({ event, kind: "regression" });
+    }
+    seenInBatch.add(event.fingerprint);
+
+    statements.push(
+      env.DB.prepare(
         `INSERT INTO telemetry_issue
           (fingerprint, layer, error_name, message, route, code, sample_stack,
            first_seen_at, last_seen_at, first_version, latest_version, occurrence_count, status)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?9, ?9, 1, 'open')`,
-      )
-        .bind(
-          event.fingerprint,
-          event.layer,
-          event.errorName,
-          event.message,
-          event.route ?? null,
-          event.code ?? null,
-          event.stack ?? null,
-          event.occurredAt,
-          event.appVersion,
-        )
-        .run();
-      alerts.push({ event, kind: "new" });
-    } else {
-      const isRegression =
-        existing.status === "resolved" &&
-        existing.resolved_in_version !== null &&
-        existing.resolved_in_version !== event.appVersion;
-      const nextStatus = isRegression ? "open" : existing.status;
-
-      await env.DB.prepare(
-        `UPDATE telemetry_issue
-            SET last_seen_at = ?2,
-                latest_version = ?3,
-                occurrence_count = occurrence_count + 1,
-                status = ?4,
-                sample_stack = COALESCE(?5, sample_stack)
-          WHERE fingerprint = ?1`,
-      )
-        .bind(
-          event.fingerprint,
-          event.occurredAt,
-          event.appVersion,
-          nextStatus,
-          event.stack ?? null,
-        )
-        .run();
-
-      if (isRegression) {
-        alerts.push({ event, kind: "regression" });
-      }
-    }
-
-    await env.DB.prepare(
-      `INSERT INTO telemetry_occurrence
-        (id, fingerprint, app_version, platform, installation_hash, locale, extra_json, occurred_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
-    )
-      .bind(
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?9, ?9, 1, 'open')
+         ON CONFLICT(fingerprint) DO UPDATE SET
+           last_seen_at = excluded.last_seen_at,
+           latest_version = excluded.latest_version,
+           occurrence_count = telemetry_issue.occurrence_count + 1,
+           status = CASE
+             WHEN telemetry_issue.status = 'resolved'
+              AND telemetry_issue.resolved_in_version IS NOT NULL
+              AND telemetry_issue.resolved_in_version <> excluded.latest_version
+             THEN 'open'
+             ELSE telemetry_issue.status
+           END,
+           sample_stack = COALESCE(excluded.sample_stack, telemetry_issue.sample_stack)`,
+      ).bind(
+        event.fingerprint,
+        event.layer,
+        event.errorName,
+        event.message,
+        event.route ?? null,
+        event.code ?? null,
+        event.stack ?? null,
+        event.occurredAt,
+        event.appVersion,
+      ),
+    );
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO telemetry_occurrence
+          (id, fingerprint, app_version, platform, installation_hash, locale, extra_json, occurred_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+      ).bind(
         `occ_${crypto.randomUUID().replace(/-/g, "")}`,
         event.fingerprint,
         event.appVersion,
@@ -286,14 +375,29 @@ async function ingestEvents(
         event.locale ?? null,
         event.extra ? JSON.stringify(event.extra) : null,
         event.occurredAt,
-      )
-      .run();
+      ),
+    );
+  }
+
+  if (typeof env.DB.batch === "function") {
+    await env.DB.batch(statements);
+  } else {
+    for (const stmt of statements) await stmt.run();
   }
 
   if (env.ALERT_WEBHOOK_URL && alerts.length > 0) {
-    for (const alert of alerts.slice(0, 5)) {
-      await sendAlertWebhook(env.ALERT_WEBHOOK_URL, alert.event, alert.kind);
-    }
+    const webhookUrl = env.ALERT_WEBHOOK_URL;
+    const dispatchAlerts = async () => {
+      for (const alert of alerts.slice(0, 3)) {
+        if (env.TELEMETRY_ALERT_RATE_LIMITER) {
+          const allowed = await env.TELEMETRY_ALERT_RATE_LIMITER.limit({ key: "telemetry-alerts-global" });
+          if (!allowed.success) break;
+        }
+        await sendAlertWebhook(webhookUrl, alert.event, alert.kind);
+      }
+    };
+    if (ctx) ctx.waitUntil(dispatchAlerts());
+    else await dispatchAlerts();
   }
 
   return json({ accepted: events.length, alerted: alerts.length }, 202);
@@ -348,11 +452,19 @@ export async function pruneOldOccurrences(env: TelemetryWorkerEnvironment): Prom
   )
     .bind(`-${RETENTION_DAYS} days`)
     .run();
+  // Prune stale issues with no recent occurrences to prevent unbounded D1 growth (P1-22).
+  await env.DB.prepare(
+    `DELETE FROM telemetry_issue
+      WHERE datetime(last_seen_at) < datetime('now', ?1)`,
+  )
+    .bind(`-${RETENTION_DAYS * 3} days`)
+    .run();
 }
 
 export async function handleTelemetryRequest(
   request: Request,
   env: TelemetryWorkerEnvironment,
+  ctx?: TelemetryExecutionContext,
 ): Promise<Response> {
   const url = new URL(request.url);
   if (request.method === "GET" && url.pathname === "/healthz") {
@@ -364,7 +476,7 @@ export async function handleTelemetryRequest(
     }
   }
   if (request.method === "POST" && url.pathname === "/v1/events") {
-    return ingestEvents(request, env);
+    return ingestEvents(request, env, ctx);
   }
   if (request.method === "GET" && url.pathname === "/v1/issues") {
     return listIssues(request, env, url);

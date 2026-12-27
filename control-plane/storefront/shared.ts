@@ -70,9 +70,13 @@ export async function authorizePublicCheckout(
   workspaceId: string,
 ): Promise<boolean> {
   try {
+    const headers: Record<string, string> = { "X-SahelFlow-Internal-Caller": "storefront" };
+    if (environment.INTERNAL_SERVICE_SECRET?.trim()) {
+      headers["X-SahelFlow-Internal-Secret"] = environment.INTERNAL_SERVICE_SECRET.trim();
+    }
     const response = await environment.CONTROL.fetch(new Request(
       `https://connected.internal/v1/storefront/authority?workspaceId=${encodeURIComponent(workspaceId)}`,
-      { method: "GET" },
+      { method: "GET", headers },
     ));
     if (response.status !== 200) return false;
     const body = await response.json() as Record<string, unknown>;

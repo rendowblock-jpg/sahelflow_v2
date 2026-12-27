@@ -1,4 +1,4 @@
-import { releaseExpiredForShop } from "./abuse";
+import { clientAddress, releaseExpiredForShop } from "./abuse";
 import { ID, MAX_POLL_LIMIT, authorizeDesktop, json } from "./shared";
 import type {
   ReceiptRow,
@@ -32,7 +32,13 @@ type ReceiptPollRow = {
 export async function receiptStatus(
   environment: StorefrontWorkerEnvironment,
   receiptId: string,
+  request?: Request,
 ): Promise<Response> {
+  if (request && environment.CHECKOUT_RATE_LIMITER) {
+    const ip = clientAddress(request);
+    const limited = await environment.CHECKOUT_RATE_LIMITER.limit({ key: `receipt-lookup:${ip}` });
+    if (!limited.success) return json({ error: "rate_limited" }, 429);
+  }
   const receipt = await environment.DB.prepare(
     `SELECT relay_sequence, receipt_id, storefront_id, release_id, idempotency_key,
             request_digest, state, canonical_order_ref, result_digest, total_dzd, completed_at

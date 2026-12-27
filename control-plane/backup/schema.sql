@@ -143,3 +143,7 @@ BEGIN
     ) >= 3 THEN RAISE(ABORT, 'pinned_backup_limit_reached')
   END;
 END;
+
+-- Hot-path index for scheduled maintenance sweeps (migration 0005).
+CREATE INDEX IF NOT EXISTS cloud_backup_state_created_idx
+  ON cloud_backup(state, created_at);

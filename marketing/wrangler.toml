@@ -2,6 +2,7 @@
 name = "sahelflow-site"
 main = "worker.js"
 compatibility_date = "2026-09-01"
+workers_dev = false
 
 # Apex + www on the SahelFlow-owned zone.
 [[routes]]

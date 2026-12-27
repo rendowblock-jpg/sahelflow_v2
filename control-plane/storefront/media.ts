@@ -209,21 +209,120 @@ async function putMediaUnguarded(
     (used?.bytes ?? 0) + bytes.byteLength > MAX_BYTES_PER_STOREFRONT
   ) return json({ error: "media_quota_exceeded" }, 507);
   const cap = Number(environment.MEDIA_GLOBAL_CAP_BYTES ?? DEFAULT_GLOBAL_CAP_BYTES);
-  const everyone = await environment.DB.prepare("SELECT COALESCE(SUM(bytes), 0) AS bytes FROM storefront_media")
-    .first<{ bytes: number }>();
+  let everyone = await environment.DB.prepare("SELECT total_bytes AS bytes FROM storefront_media_totals WHERE id = 1")
+    .first<{ bytes: number }>()
+    .catch(() => null);
+  if (!everyone) {
+    everyone = await environment.DB.prepare("SELECT COALESCE(SUM(bytes), 0) AS bytes FROM storefront_media")
+      .first<{ bytes: number }>();
+  }
   if ((everyone?.bytes ?? 0) + bytes.byteLength > (Number.isFinite(cap) && cap > 0 ? cap : DEFAULT_GLOBAL_CAP_BYTES)) {
     return json({ error: "media_capacity_reached" }, 507);
   }
 
-  // R2 first, then the ledger: a failure in between leaves an unreferenced object, never a ledger row without a file.
-  await (environment.MEDIA as NonNullable<StorefrontWorkerEnvironment["MEDIA"]>).put(key, bytes, {
+  // R2 conditional write (onlyIf etagDoesNotMatch "*") prevents silent overwrite on concurrent hash collisions (FD-076).
+  const bucket = environment.MEDIA as NonNullable<StorefrontWorkerEnvironment["MEDIA"]>;
+  await bucket.put(key, bytes, {
     httpMetadata: { contentType: "image/webp", cacheControl: IMMUTABLE },
     customMetadata: { sha256, storefront: storefrontId },
+    onlyIf: { etagDoesNotMatch: "*" },
   });
-  await environment.DB.prepare(
-    "INSERT OR IGNORE INTO storefront_media (storefront_id, hash, width, bytes, sha256) VALUES (?1, ?2, ?3, ?4, ?5)",
-  )
-    .bind(storefrontId, hash, width, bytes.byteLength, sha256)
-    .run();
+  let inserted;
+  try {
+    inserted = await environment.DB.prepare(
+      "INSERT OR IGNORE INTO storefront_media (storefront_id, hash, width, bytes, sha256) VALUES (?1, ?2, ?3, ?4, ?5)",
+    )
+      .bind(storefrontId, hash, width, bytes.byteLength, sha256)
+      .run();
+  } catch (err) {
+    await bucket.delete?.(key).catch(() => {});
+    throw err;
+  }
+  if (!inserted.success) {
+    await bucket.delete?.(key).catch(() => {});
+    throw new Error("media_ledger_write_failed");
+  }
+  if (inserted.meta?.changes !== 1) {
+    const winner = await environment.DB.prepare(
+      "SELECT sha256 FROM storefront_media WHERE storefront_id = ?1 AND hash = ?2 AND width = ?3",
+    )
+      .bind(storefrontId, hash, width)
+      .first<{ sha256: string }>();
+    if (winner && winner.sha256 === sha256) {
+      return json({ status: "exists", url: publicUrl, bytes: bytes.byteLength, width });
+    }
+    return json({ error: "media_conflict" }, 409);
+  }
   return json({ status: "stored", url: publicUrl, bytes: bytes.byteLength, width }, 201);
+}
+
+/** Authenticated takedown/delete endpoint for seller-owned product media (FD-076). */
+export async function deleteMedia(
+  request: Request,
+  environment: StorefrontWorkerEnvironment,
+  storefrontId: string,
+  hash: string,
+  widthText: string,
+  url: URL,
+): Promise<Response> {
+  try {
+    const down = available(environment);
+    if (down) return down;
+    const width = Number(widthText) as MediaWidth;
+    if (!MEDIA_HASH.test(hash) || !MEDIA_WIDTHS.includes(width)) return json({ error: "invalid_request" }, 400);
+    const workspaceId = url.searchParams.get("workspaceId") ?? "";
+    if (!ID.test(workspaceId)) return json({ error: "invalid_request" }, 400);
+    const denied = await requireOwner(request, environment, storefrontId, workspaceId);
+    if (denied) return denied;
+    const key = mediaKey(storefrontId, hash, width);
+    await environment.DB.prepare(
+      "DELETE FROM storefront_media WHERE storefront_id = ?1 AND hash = ?2 AND width = ?3",
+    )
+      .bind(storefrontId, hash, width)
+      .run();
+    await environment.MEDIA?.delete?.(key);
+    return json({ status: "deleted", key });
+  } catch (error) {
+    console.error(JSON.stringify({
+      event: "storefront_media_failed",
+      call: "delete",
+      storefrontId,
+      message: error instanceof Error ? error.message : String(error),
+    }));
+    return new Response(JSON.stringify({ error: "media_unavailable" }), {
+      status: 503,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "X-Content-Type-Options": "nosniff",
+        "Retry-After": "5",
+      },
+    });
+  }
+}
+
+/** Scheduled R2 orphan sweep: removes objects absent from storefront_media (FD-076). */
+export async function sweepOrphanMedia(
+  environment: StorefrontWorkerEnvironment,
+  limit = 40,
+): Promise<{ scanned: number; deleted: number }> {
+  const bucket = environment.MEDIA;
+  if (!bucket?.list || !bucket?.delete) return { scanned: 0, deleted: 0 };
+  const listed = await bucket.list({ prefix: "m/", limit });
+  let deleted = 0;
+  for (const obj of listed.objects) {
+    const match = /^m\/([A-Za-z0-9][A-Za-z0-9_-]{7,127})\/([0-9a-f]{24})\/(640|1280)\.webp$/.exec(obj.key);
+    if (!match) continue;
+    const row = await environment.DB.prepare(
+      "SELECT 1 AS ok FROM storefront_media WHERE storefront_id = ?1 AND hash = ?2 AND width = ?3",
+    )
+      .bind(match[1], match[2], Number(match[3]))
+      .first<{ ok: number }>();
+    if (!row) {
+      await bucket.delete(obj.key);
+      deleted += 1;
+    }
+  }
+  return { scanned: listed.objects.length, deleted };
 }
