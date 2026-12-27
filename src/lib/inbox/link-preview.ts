@@ -23,7 +23,27 @@ import { lookup as dnsLookup } from "node:dns/promises";
  *    traffic and bounds the process's outbound footprint.
  */
 
+import { outboundFetch } from "@/lib/integrations/outbound-http";
+
 const PREVIEW_TIMEOUT_MS = 4_000;
+const ACTOR_RATE_WINDOW_MS = 60_000;
+const ACTOR_RATE_MAX = 30;
+const actorHits = new Map<string, { count: number; resetAt: number }>();
+
+function checkPreviewActorRate(actorKey: string, nowMs: number): boolean {
+  const existing = actorHits.get(actorKey);
+  if (!existing || nowMs > existing.resetAt) {
+    if (actorHits.size > 512) {
+      const oldest = actorHits.keys().next().value;
+      if (oldest !== undefined) actorHits.delete(oldest);
+    }
+    actorHits.set(actorKey, { count: 1, resetAt: nowMs + ACTOR_RATE_WINDOW_MS });
+    return true;
+  }
+  if (existing.count >= ACTOR_RATE_MAX) return false;
+  existing.count += 1;
+  return true;
+}
 const MAX_HTML_BYTES = 64 * 1024;
 const MAX_REDIRECT_HOPS = 3;
 const CACHE_TTL_MS = 60 * 60 * 1000;
@@ -114,6 +134,7 @@ interface ResolveDeps {
     init: { redirect: "manual"; signal: AbortSignal; headers: Record<string, string> },
   ) => Promise<Response>;
   now?: () => number;
+  actorKey?: string;
 }
 
 async function resolveHost(
@@ -204,6 +225,9 @@ export async function getLinkPreview(
     return cached.preview;
   }
 
+  if (deps.actorKey && !checkPreviewActorRate(deps.actorKey, now())) {
+    return null;
+  }
   const preview = await fetchPreview(rawUrl, deps);
   cache.set(rawUrl, { preview, expiresAt: now() + CACHE_TTL_MS });
   if (cache.size > CACHE_MAX_ENTRIES) {
@@ -223,7 +247,10 @@ async function fetchPreview(
   const doFetch =
     deps.fetchHtml ??
     ((url: string, init: { redirect: "manual"; signal: AbortSignal; headers: Record<string, string> }) =>
-      fetch(url, init));
+      outboundFetch(url, {
+        ...init,
+        allowHttp: true,
+      }));
 
   for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
     const allowed = await resolveHost(current.hostname, deps);
@@ -251,15 +278,14 @@ async function fetchPreview(
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
       if (!location) return null;
-      let next: URL;
+      let resolvedHref: string;
       try {
-        next = new URL(location, current);
+        resolvedHref = new URL(location, current).toString();
       } catch {
         return null;
       }
-      if (next.protocol !== "http:" && next.protocol !== "https:") return null;
-      if (next.port && next.port !== "80" && next.port !== "443") return null;
-      if (isBlockedLiteralHost(next.hostname)) return null;
+      const next = normalizePreviewUrl(resolvedHref);
+      if (!next) return null;
       current = next;
       continue;
     }

@@ -43,7 +43,7 @@ fn extract_system_uuid(raw: &[u8]) -> Result<[u8; 16], String> {
             }
             let mut uuid = [0_u8; 16];
             uuid.copy_from_slice(&table[offset + 8..offset + 24]);
-            if uuid.iter().all(|byte| *byte == 0) || uuid.iter().all(|byte| *byte == 0xff) {
+            if is_unusable_oem_uuid(&uuid) {
                 return Err("SMBIOS system-information UUID is not usable".to_owned());
             }
             return Ok(uuid);
@@ -95,20 +95,72 @@ fn raw_smbios() -> Result<Vec<u8>, String> {
     Ok(raw)
 }
 
-#[cfg(target_os = "windows")]
-pub(crate) fn current_device_binding() -> Result<String, String> {
-    let mut raw = raw_smbios()?;
-    let binding = match binding_from_raw_smbios(&raw) {
-        Ok(binding) => Ok(binding),
-        Err(error) if uuid_unusable(&error) => machine_guid_binding(),
-        Err(error) => Err(error),
-    };
-    raw.fill(0);
-    binding
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum DeviceBindingProvenance {
+    Smbios,
+    MachineGuid,
 }
 
-fn uuid_unusable(error: &str) -> bool {
-    error.contains("not usable") || error.contains("is missing") || error.contains("is unavailable")
+const OEM_PLACEHOLDER_UUIDS: [[u8; 16]; 3] = [
+    // 03000200-0400-0500-0006-000700080009 (AMI/ASUS/Gigabyte raw byte layout)
+    [
+        0x03, 0x00, 0x02, 0x00, 0x04, 0x00, 0x05, 0x00, 0x00, 0x06, 0x00, 0x07, 0x00, 0x08, 0x00,
+        0x09,
+    ],
+    // 00020003-0004-0005-0006-000700080009 (SMBIOS RFC 4122 / alternate endianness)
+    [
+        0x00, 0x02, 0x00, 0x03, 0x00, 0x04, 0x00, 0x05, 0x00, 0x06, 0x00, 0x07, 0x00, 0x08, 0x00,
+        0x09,
+    ],
+    // 00010203-0405-0607-0809-0a0b0c0d0e0f (generic white-box placeholder)
+    [
+        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e,
+        0x0f,
+    ],
+];
+
+fn is_unusable_oem_uuid(uuid: &[u8; 16]) -> bool {
+    // Reject all-0x00, all-0xFF, and any single-byte repeating pattern (e.g. 0xAA * 16).
+    if uuid.iter().all(|byte| *byte == uuid[0]) {
+        return true;
+    }
+    OEM_PLACEHOLDER_UUIDS.iter().any(|denied| denied == uuid)
+}
+
+fn resolve_binding_with_fallback<FSmbios, FGuid>(
+    read_smbios: FSmbios,
+    read_machine_guid: FGuid,
+) -> Result<(String, DeviceBindingProvenance), String>
+where
+    FSmbios: FnOnce() -> Result<Vec<u8>, String>,
+    FGuid: FnOnce() -> Result<String, String>,
+{
+    match read_smbios() {
+        Ok(mut raw) => {
+            let parsed = binding_from_raw_smbios(&raw);
+            raw.fill(0);
+            match parsed {
+                Ok(binding) => Ok((binding, DeviceBindingProvenance::Smbios)),
+                Err(_smbios_err) => {
+                    let fallback = read_machine_guid()?;
+                    Ok((fallback, DeviceBindingProvenance::MachineGuid))
+                }
+            }
+        }
+        Err(_smbios_err) => {
+            let fallback = read_machine_guid()?;
+            Ok((fallback, DeviceBindingProvenance::MachineGuid))
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn current_device_binding() -> Result<String, String> {
+    let (binding, provenance) = resolve_binding_with_fallback(raw_smbios, machine_guid_binding)?;
+    if provenance == DeviceBindingProvenance::MachineGuid {
+        eprintln!("[sahelflow] device binding resolved via machine_guid fallback");
+    }
+    Ok(binding)
 }
 
 /// White-box machines ship an all-zero SMBIOS UUID. The Windows MachineGuid
@@ -193,6 +245,39 @@ mod tests {
             binding_from_machine_guid("4c4c4544-0032-4410-8051-b7c04f583533").expect("other")
         );
         assert!(binding_from_machine_guid("00000000-0000-0000-0000-000000000000").is_err());
+    }
+
+    #[test]
+    fn rejects_whitebox_oem_placeholder_and_repeating_uuids() {
+        for placeholder in OEM_PLACEHOLDER_UUIDS {
+            let err = binding_from_raw_smbios(&raw_table(placeholder))
+                .expect_err("placeholder OEM UUID must be rejected");
+            assert!(err.contains("not usable"));
+        }
+        for byte in [0x00_u8, 0x11, 0xaa, 0xff] {
+            let err = binding_from_raw_smbios(&raw_table([byte; 16]))
+                .expect_err("repeating byte UUID must be rejected");
+            assert!(err.contains("not usable"));
+        }
+    }
+
+    #[test]
+    fn falls_back_to_machine_guid_on_any_smbios_error() {
+        let (binding, provenance) = resolve_binding_with_fallback(
+            || Err("GetSystemFirmwareTable size query failed: access denied".to_owned()),
+            || binding_from_machine_guid("4c4c4544-0032-4410-8051-b7c04f583532"),
+        )
+        .expect("should fall back on SMBIOS syscall error");
+        assert_eq!(provenance, DeviceBindingProvenance::MachineGuid);
+        assert!(binding.starts_with("sfdb1_"));
+
+        let (binding2, provenance2) = resolve_binding_with_fallback(
+            || Ok(raw_table(OEM_PLACEHOLDER_UUIDS[0])),
+            || binding_from_machine_guid("4c4c4544-0032-4410-8051-b7c04f583532"),
+        )
+        .expect("should fall back on placeholder OEM UUID");
+        assert_eq!(provenance2, DeviceBindingProvenance::MachineGuid);
+        assert_eq!(binding, binding2);
     }
 
     fn raw_table(uuid: [u8; 16]) -> Vec<u8> {

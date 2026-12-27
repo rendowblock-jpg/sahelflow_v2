@@ -44,6 +44,7 @@ export async function computeCodRoasSummary(
     context.prisma.order.findMany({
       where: {
         deletedAt: null,
+        id: { not: { startsWith: "demo-" } },
         createdAt: { gte: from, lte: now },
       },
       include: {

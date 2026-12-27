@@ -79,6 +79,9 @@ const bookingSchema = z.object({
   expectedVersion: z.number().int().positive().safe(),
   idempotencyKey: z.string().trim().min(8).max(200),
   correlationId: z.string().trim().min(1).max(200).optional(),
+  stopDeskId: z.string().trim().min(1).max(120).optional(),
+  fromWilaya: z.string().trim().min(1).max(120).optional(),
+  isExchange: z.boolean().optional(),
 });
 
 const bookingPayloadSchema = z.object({
@@ -110,6 +113,8 @@ const bookingPayloadSchema = z.object({
     weight: z.number().positive(),
     notes: z.string().optional(),
     isExchange: z.boolean().optional(),
+    stopDeskId: z.string().trim().min(1).max(120).optional(),
+    fromWilaya: z.string().trim().min(1).max(120).optional(),
   }),
 });
 
@@ -294,7 +299,7 @@ export async function queueCanonicalCourierBooking(
 
       // STORE-DESK-BOOKING: a stop-desk order carries only the placeholder address. Booking it would
       // send a HOME delivery to the text "Stop desk", so refuse before anything is created.
-      if (isStopDeskPlaceholder(order.address)) {
+      if (!data.stopDeskId && isStopDeskPlaceholder(order.address)) {
         throw new SahelFlowError(
           STOP_DESK_NOT_BOOKABLE_MESSAGE,
           STOP_DESK_NOT_BOOKABLE_CODE,
@@ -397,6 +402,9 @@ export async function queueCanonicalCourierBooking(
           order.items.reduce((sum, item) => sum + item.quantity, 0),
         ),
         notes: order.notes ?? undefined,
+        ...(data.stopDeskId ? { stopDeskId: data.stopDeskId } : {}),
+        ...(data.fromWilaya ? { fromWilaya: data.fromWilaya } : {}),
+        ...(data.isExchange ? { isExchange: true } : {}),
       };
       const result: CourierBookingResult = {
         orderId: order.id,

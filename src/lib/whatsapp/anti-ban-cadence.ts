@@ -140,21 +140,50 @@ export async function getBaileysAntiBanStatus(
 export async function recordBaileysOutboundSend(
   context: ServiceContext,
   now = new Date(),
-): Promise<{ allowed: boolean; delayMs: number; risk: AntiBanRiskAssessment }> {
-  const { config, risk } = await getBaileysAntiBanStatus(context, now);
-  if (config.enabled && risk.sentToday >= config.dailyLimit) {
-    return { allowed: false, delayMs: 0, risk };
-  }
+): Promise<{ allowed: boolean; delayMs: number; risk: AntiBanRiskAssessment; explicitConfig: boolean }> {
   const key = dayKey(now);
-  const nextSent = risk.sentToday + 1;
-  await context.prisma.setting.upsert({
-    where: { key },
-    create: { key, value: String(nextSent) },
-    update: { value: String(nextSent) },
-  });
-  return {
-    allowed: true,
-    delayMs: computeHumanDelayMs(config),
-    risk: evaluateBanRisk(nextSent, config),
+  const runAtomic = async (tx: ServiceContext["prisma"]) => {
+    const [configRow, countRow] = await Promise.all([
+      tx.setting.findUnique({ where: { key: CONFIG_KEY } }),
+      tx.setting.findUnique({ where: { key } }),
+    ]);
+    let config = DEFAULT_CADENCE_CONFIG;
+    if (configRow?.value) {
+      try {
+        config = normalizeCadenceConfig(
+          JSON.parse(configRow.value) as Partial<AntiBanCadenceConfig>,
+        );
+      } catch {
+        config = DEFAULT_CADENCE_CONFIG;
+      }
+    }
+    const sentToday = Math.max(0, Number.parseInt(countRow?.value ?? "0", 10) || 0);
+    const currentRisk = evaluateBanRisk(sentToday, config);
+    if (config.enabled && sentToday >= config.dailyLimit) {
+      return {
+        allowed: false,
+        delayMs: 0,
+        risk: currentRisk,
+        explicitConfig: Boolean(configRow?.value),
+      };
+    }
+    const nextSent = sentToday + 1;
+    await tx.setting.upsert({
+      where: { key },
+      create: { key, value: String(nextSent) },
+      update: { value: String(nextSent) },
+    });
+    return {
+      allowed: true,
+      delayMs: computeHumanDelayMs(config),
+      risk: evaluateBanRisk(nextSent, config),
+      explicitConfig: Boolean(configRow?.value),
+    };
   };
+  if (typeof context.prisma.$transaction === "function") {
+    return context.prisma.$transaction(async (tx) =>
+      runAtomic(tx as unknown as ServiceContext["prisma"]),
+    );
+  }
+  return runAtomic(context.prisma);
 }

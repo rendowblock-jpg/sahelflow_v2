@@ -55,6 +55,15 @@ pub(crate) struct ExportedShopKey {
     pub(crate) key_hex: String,
 }
 
+impl Drop for ExportedShopKey {
+    fn drop(&mut self) {
+        // SAFETY: zeroing UTF-8 bytes with 0x00 preserves valid UTF-8 (NUL bytes).
+        unsafe {
+            clear_bytes(self.key_hex.as_bytes_mut());
+        }
+    }
+}
+
 #[derive(Debug)]
 struct AuthorityRow {
     purpose: String,

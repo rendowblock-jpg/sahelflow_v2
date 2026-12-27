@@ -205,8 +205,8 @@ export async function compareCarriersForDestination(
     }
   }
 
-  // Composite score: higher delivery rate (+2 per %) beats slightly higher cost (-1 per 50 DZD)
-  const rankable = options.filter((o) => o.configured && (o.available || o.historicalTotal > 0));
+  // Only carriers with an available quote can be recommended (never an unavailable/unpriced carrier).
+  const rankable = options.filter((o) => o.configured && o.available && o.cost !== null);
   if (rankable.length > 0) {
     const best = [...rankable].sort((a, b) => {
       const scoreA =

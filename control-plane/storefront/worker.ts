@@ -1,11 +1,11 @@
 import { checkout } from "./checkout";
 import { createStorefront } from "./create-storefront";
 import { listReleases } from "./list-releases";
-import { checkMedia, putMedia } from "./media";
+import { checkMedia, deleteMedia, putMedia, sweepOrphanMedia } from "./media";
 import { pauseStorefront } from "./pause-storefront";
 import { publicStorefront } from "./public-storefront";
 import { publishRelease } from "./publish-release";
-import { completeReceipt, pollReceipts, receiptStatus } from "./receipts";
+import { completeReceipt, pollReceipts, pollReceiptsForMobile, receiptStatus } from "./receipts";
 import { rollbackRelease } from "./rollback-release";
 import { json } from "./shared";
 import type { StorefrontWorkerEnvironment } from "./types";
@@ -40,6 +40,9 @@ export async function handleStorefrontRequest(
   if (request.method === "GET" && url.pathname === "/v1/desktop/storefront/receipts") {
     return pollReceipts(request, environment, url);
   }
+  if (request.method === "GET" && url.pathname === "/v1/mobile/storefront/receipts") {
+    return pollReceiptsForMobile(request, environment, url);
+  }
 
   const releaseMatch =
     /^\/v1\/desktop\/storefronts\/([A-Za-z0-9][A-Za-z0-9_-]{7,127})\/releases$/.exec(
@@ -60,6 +63,9 @@ export async function handleStorefrontRequest(
     /^\/v1\/desktop\/storefronts\/([A-Za-z0-9][A-Za-z0-9_-]{7,127})\/media\/([0-9a-f]{24})\/(640|1280)$/.exec(url.pathname);
   if (request.method === "PUT" && mediaPutMatch?.[1]) {
     return putMedia(request, environment, mediaPutMatch[1], mediaPutMatch[2] as string, mediaPutMatch[3] as string, url);
+  }
+  if (request.method === "DELETE" && mediaPutMatch?.[1]) {
+    return deleteMedia(request, environment, mediaPutMatch[1], mediaPutMatch[2] as string, mediaPutMatch[3] as string, url);
   }
   const rollbackMatch =
     /^\/v1\/desktop\/storefronts\/([A-Za-z0-9][A-Za-z0-9_-]{7,127})\/rollback$/.exec(
@@ -97,7 +103,7 @@ export async function handleStorefrontRequest(
   const receiptMatch =
     /^\/v1\/storefront\/receipts\/([A-Za-z0-9][A-Za-z0-9_-]{7,127})$/.exec(url.pathname);
   if (request.method === "GET" && receiptMatch?.[1]) {
-    return receiptStatus(environment, receiptMatch[1]);
+    return receiptStatus(environment, receiptMatch[1], request);
   }
   // The published store itself: GET /<slug>. Loaded on first use so the page
   // renderer is never initialised by a checkout or a desktop call.
@@ -121,6 +127,11 @@ export async function handleStorefrontRequest(
 const worker = {
   fetch: (request: Request, environment: StorefrontWorkerEnvironment, context?: PageContext) =>
     handleStorefrontRequest(request, environment, context),
+  scheduled: (_controller: unknown, environment: StorefrontWorkerEnvironment, context?: PageContext) => {
+    const task = sweepOrphanMedia(environment);
+    if (context) context.waitUntil(task);
+    return task;
+  },
 };
 
 export default worker;

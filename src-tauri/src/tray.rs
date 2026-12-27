@@ -122,3 +122,12 @@ pub(crate) fn setup(app: &tauri::App, app_data_dir: &Path) {
 
 #[cfg(debug_assertions)]
 pub(crate) fn setup(_app: &tauri::App, _app_data_dir: &Path) {}
+
+#[cfg(not(debug_assertions))]
+pub(crate) fn remove(app: &tauri::AppHandle) {
+    let _ = app.remove_tray_by_id(TRAY_ID);
+    TRAY_READY.store(false, Ordering::SeqCst);
+}
+
+#[cfg(debug_assertions)]
+pub(crate) fn remove(_app: &tauri::AppHandle) {}

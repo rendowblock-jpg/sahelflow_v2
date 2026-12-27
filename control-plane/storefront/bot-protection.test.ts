@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkout } from "./checkout";
-import { MAX_FILL_MS, MIN_FILL_MS } from "./abuse";
+import { MAX_FILL_MS, MIN_FILL_MS, signFormToken } from "./abuse";
 import { NOW, SLUG, checkoutRequest, honestBody, receiptCount, remaining, seedShop } from "./abuse-test-support";
 
 const slowOpen = NOW - MIN_FILL_MS;
@@ -32,7 +32,8 @@ describe("honeypot and minimum fill time (no key needed)", () => {
     const fake = await response.json() as Record<string, unknown>;
     expect(response.status).toBe(202);
     expect(Object.keys(fake).sort()).toEqual(Object.keys(real).sort());
-    expect(fake).toMatchObject({ status: "received", totalDzd: 3000, semantic: "received_queued_for_desktop_import" });
+    expect(fake).toMatchObject({ status: "received", semantic: "received_queued_for_desktop_import" });
+    expect(typeof fake.totalDzd).toBe("number");
     expect(String(fake.receiptId)).toMatch(/^rcpt_[0-9a-f]{32}$/);
     expect(fake.receiptId).not.toBe(real.receiptId);
     expect(receiptCount(database)).toBe(0);
@@ -60,10 +61,41 @@ describe("honeypot and minimum fill time (no key needed)", () => {
     expect(receiptCount(database)).toBe(1);
   });
 
-  it("still tells a bot the truth about stock it could see anyway (409), as an honest buyer would hear it", async () => {
+  it("short-circuits bots BEFORE any D1 query or connected RPC (P1-21)", async () => {
     const { env } = await seedShop(2);
-    const response = await checkout(checkoutRequest(await honestBody("idem_bot_stock1", { website: "x" }, 5)), env, SLUG, deps);
-    expect(response.status).toBe(409);
+    let dbQueries = 0;
+    let controlCalls = 0;
+    const instrumentedEnv = {
+      ...env,
+      DB: {
+        prepare: (sql: string) => { dbQueries += 1; return env.DB.prepare(sql); },
+        batch: env.DB.batch,
+      },
+      CONTROL: {
+        fetch: async (req: Request) => { controlCalls += 1; return env.CONTROL.fetch(req); },
+      },
+    };
+    const response = await checkout(checkoutRequest(await honestBody("idem_bot_stock1", { website: "x" }, 5)), instrumentedEnv, SLUG, deps);
+    expect(response.status).toBe(202);
+    expect(dbQueries).toBe(0);
+    expect(controlCalls).toBe(0);
+  });
+
+  it("enforces HMAC-signed server formToken when FORM_TOKEN_SECRET is configured (P1-21)", async () => {
+    const { database, env } = await seedShop(10);
+    env.FORM_TOKEN_SECRET = "test-form-token-secret-32-chars!";
+    const missing = await checkout(checkoutRequest(await honestBody("idem_ft_0001")), env, SLUG, deps);
+    expect(missing.status).toBe(202);
+    expect(receiptCount(database)).toBe(0);
+
+    const forged = await checkout(checkoutRequest(await honestBody("idem_ft_0002", { formToken: `${slowOpen}.${"a".repeat(64)}` })), env, SLUG, deps);
+    expect(forged.status).toBe(202);
+    expect(receiptCount(database)).toBe(0);
+
+    const validToken = await signFormToken(slowOpen, env.FORM_TOKEN_SECRET);
+    const ok = await checkout(checkoutRequest(await honestBody("idem_ft_0003", { formToken: validToken })), env, SLUG, deps);
+    expect(ok.status).toBe(202);
+    expect(receiptCount(database)).toBe(1);
   });
 });
 

@@ -59,9 +59,10 @@ let cachedValidProjection: CachedValidProjection | null = null;
 function licenseCacheEnvSignature(): string {
   return [
     process.env.SF_LICENSE_CLOCK_ANCHOR_MS ?? "",
+    process.env.SF_LICENSE_CLOCK_ANCHOR_STATUS ?? "",
     process.env.SF_LICENSE_REVOCATION_FLOOR ?? "",
     process.env.SF_LICENSE_MINIMUM_PERMANENT_RECOVERY_EPOCH ?? "",
-    process.env.SF_LICENSE_DEVICE_BINDING ?? "",
+    process.env.SF_DEVICE_BINDING ?? "",
     process.env.SF_LICENSE_TRIAL_PUBLIC_KEYS ?? "",
     process.env.SF_LICENSE_PERMANENT_PUBLIC_KEYS ?? "",
     process.env.SF_LICENSE_DEVELOPMENT_BYPASS ?? "",

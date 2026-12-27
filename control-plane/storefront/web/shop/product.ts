@@ -150,6 +150,8 @@ export function renderProduct(ctx: Ctx, product: ShopProduct, legalLine = ""): P
     order: t("storefront.studio.orderNow"),
     many: t("storefront.shop.tooMany"),
     paused: t("storefront.shop.paused"),
+    challenge: t("storefront.shop.challengeFailed"),
+    challengeDown: t("storefront.shop.challengeUnavailable"),
     retry: t("storefront.shop.retry"),
     soldNow: t("storefront.shop.soldOutNow"),
     free: t("storefront.view.tier.free"),

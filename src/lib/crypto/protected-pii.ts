@@ -263,23 +263,47 @@ export function createProtectedPiiCodec(
   let blindWriteAuthority: Promise<KeyAuthority> | undefined;
   let existingBlindAuthority: Promise<KeyAuthority | null> | undefined;
 
-  const dataKeyForWrite = () =>
-    (dataWriteAuthority ??= resolveShopProtectedKey(prisma, "shop-data", {
-      shopContext: context,
-    }));
-  const dataKeyForRead = () =>
-    (dataReadAuthority ??= resolveShopProtectedKey(prisma, "shop-data", {
-      shopContext: context,
-      createIfMissing: false,
-    }));
-  const blindKeyForWrite = () =>
-    (blindWriteAuthority ??= resolveShopProtectedKey(
-      prisma,
-      "shop-blind-index",
-      { shopContext: context },
-    ));
-  const blindKeyIfPresent = () =>
-    (existingBlindAuthority ??= (async () => {
+  const dataKeyForWrite = () => {
+    if (!dataWriteAuthority) {
+      dataWriteAuthority = resolveShopProtectedKey(prisma, "shop-data", {
+        shopContext: context,
+      }).catch((error) => {
+        dataWriteAuthority = undefined;
+        throw error;
+      });
+    }
+    return dataWriteAuthority;
+  };
+  const dataKeyForRead = () => {
+    if (!dataReadAuthority) {
+      dataReadAuthority = resolveShopProtectedKey(prisma, "shop-data", {
+        shopContext: context,
+        createIfMissing: false,
+      }).catch((error) => {
+        dataReadAuthority = undefined;
+        throw error;
+      });
+    }
+    return dataReadAuthority;
+  };
+  const blindKeyForWrite = () => {
+    if (!blindWriteAuthority) {
+      const pending = resolveShopProtectedKey(prisma, "shop-blind-index", {
+        shopContext: context,
+      }).catch((error) => {
+        if (blindWriteAuthority === pending) blindWriteAuthority = undefined;
+        if (existingBlindAuthority === pending) existingBlindAuthority = undefined;
+        throw error;
+      });
+      blindWriteAuthority = pending;
+      // Promote immediately so subsequent reads in the same process never see stale null.
+      existingBlindAuthority = pending;
+    }
+    return blindWriteAuthority;
+  };
+  const blindKeyIfPresent = () => {
+    if (existingBlindAuthority) return existingBlindAuthority;
+    const pending = (async () => {
       const row = await prisma.protectedKeyAuthority.findUnique({
         where: { purpose: "shop-blind-index" },
         select: { purpose: true },
@@ -289,7 +313,23 @@ export function createProtectedPiiCodec(
         shopContext: context,
         createIfMissing: false,
       });
-    })());
+    })()
+      .then((resolved) => {
+        // Never memoize null: a subsequent write in the same process creates the blind key.
+        if (resolved === null && existingBlindAuthority === pending) {
+          existingBlindAuthority = undefined;
+        }
+        return resolved;
+      })
+      .catch((error) => {
+        if (existingBlindAuthority === pending) {
+          existingBlindAuthority = undefined;
+        }
+        throw error;
+      });
+    existingBlindAuthority = pending;
+    return pending;
+  };
 
   async function openCompatible(
     value: string,

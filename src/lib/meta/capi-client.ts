@@ -18,7 +18,7 @@
 
 import { createHash } from "node:crypto";
 
-const META_API_VERSION = "v26.0";
+const META_API_VERSION = "v22.0";
 const META_API_BASE = "https://graph.facebook.com";
 const DZ_COUNTRY_CODE = "213";
 
@@ -141,7 +141,7 @@ export async function sendCapiEvent(
   };
   if (payload.testEventCode) body.test_event_code = payload.testEventCode;
 
-  const url = `${META_CAPI_ENDPOINT}/${pixelId}/events?access_token=${encodeURIComponent(accessToken)}`;
+  const url = `${META_CAPI_ENDPOINT}/${encodeURIComponent(pixelId)}/events`;
 
   // A hung connection must not hold the single-flight outbox worker: give up
   // after the limit and let the retry matrix handle it. Meta dedups the retry
@@ -160,7 +160,10 @@ export async function sendCapiEvent(
     try {
       response = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify(body),
         signal: controller.signal,
       });

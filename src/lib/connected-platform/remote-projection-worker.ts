@@ -60,6 +60,8 @@ export function startConnectedProjectionWorker(): void {
         { publishRemoteDashboardProjection },
         { publishRemoteOrdersProjection },
         { publishRemoteConversationsProjection },
+        { publishRemoteCatalogProjection },
+        { publishRemoteAutonomousVaultProjection },
         { approvedDeviceIds, readDeviceApprovals },
       ] = await Promise.all([
         import("@/lib/db"),
@@ -69,6 +71,8 @@ export function startConnectedProjectionWorker(): void {
         import("./desktop-projection"),
         import("./orders-projection"),
         import("./conversations-projection"),
+        import("./catalog-projection"),
+        import("./autonomous-vault-projection"),
         import("./device-approvals"),
       ]);
       await requireLicenseEntitlement("sahelflow.connected", shopContext);
@@ -99,6 +103,8 @@ export function startConnectedProjectionWorker(): void {
             dashboard: () => publishRemoteDashboardProjection(common),
             orders: () => publishRemoteOrdersProjection(common),
             conversations: () => publishRemoteConversationsProjection(common),
+            catalog: () => publishRemoteCatalogProjection(common),
+            autonomousVault: () => publishRemoteAutonomousVaultProjection(common),
             onSecondaryFailure: (kind, kindError) => {
               logger.warn("connected.projection_worker.kind_failed", {
                 kind,
@@ -181,13 +187,25 @@ export async function publishDeviceKinds(input: Readonly<{
   dashboard: () => Promise<unknown>;
   orders: () => Promise<unknown>;
   conversations: () => Promise<unknown>;
-  onSecondaryFailure: (kind: "orders" | "conversations", error: unknown) => void;
+  catalog?: () => Promise<unknown>;
+  autonomousVault?: () => Promise<unknown>;
+  onSecondaryFailure: (
+    kind: "orders" | "conversations" | "catalog" | "autonomous_vault",
+    error: unknown,
+  ) => void;
 }>): Promise<void> {
   await input.dashboard();
-  const secondary = [
+  const secondary: Array<
+    readonly [
+      "orders" | "conversations" | "catalog" | "autonomous_vault",
+      () => Promise<unknown>,
+    ]
+  > = [
     ["orders", input.orders],
     ["conversations", input.conversations],
-  ] as const;
+  ];
+  if (input.catalog) secondary.push(["catalog", input.catalog]);
+  if (input.autonomousVault) secondary.push(["autonomous_vault", input.autonomousVault]);
   for (const [kind, publish] of secondary) {
     try {
       await publish();

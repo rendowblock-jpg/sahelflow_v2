@@ -1,6 +1,7 @@
 import "server-only";
 
 import wilayas from "../../../../data/wilayas.json";
+import { carrierWilayaName } from "@/lib/delivery/carrier-wilaya";
 import { SahelFlowError } from "@/types/errors";
 import { assertPublicOutboundUrl, outboundFetch } from "../outbound-http";
 import { retryFetch } from "./retry";
@@ -253,7 +254,8 @@ function body(
 }
 
 function wilayaCode(value: string): number | null {
-  const normalized = value.trim().toLocaleLowerCase("fr");
+  const canonical = carrierWilayaName(value);
+  const normalized = canonical.trim().toLocaleLowerCase("fr");
   const match = wilayas.find(
     (item) =>
       item.name.toLocaleLowerCase("fr") === normalized ||
@@ -338,7 +340,7 @@ async function createShipmentV1(
     codeWilaya: code,
     commune: request.customer.commune,
     montant: request.totalPrice,
-    type: 1, // 1 = Livraison (standard delivery)
+    type: request.isExchange ? 2 : 1, // 1 = Livraison, 2 = Échange
     reference: request.orderNumber,
     produit: request.items
       .map((item) => `${item.name} x${item.quantity}`)

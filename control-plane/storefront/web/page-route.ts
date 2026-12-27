@@ -269,10 +269,13 @@ export async function servePublicStorePage(
   const requested = parsePublicLocale(url.searchParams.get("lang"));
   // The key names the page, never the visitor: only the address and the language choice vary the HTML.
   // A legal page has a key family of its own, so neither a product whose id is "legal" nor a store whose slug is "legal" can meet it.
+  // P1-20: Disjoint cache-key families prevent /<slug>/p/home (404) from poisoning /<slug> (200).
   const cacheKey = new Request(
     legalKind !== null
-      ? `${url.origin}/__sf/legal/${slug}/${legalKind}/${requested ?? "auto"}`
-      : `${url.origin}/__sf/page/${slug}/${productId ?? "home"}/${requested ?? "auto"}`,
+      ? `${url.origin}/__sf/legal/${slug}/${encodeURIComponent(legalKind)}/${requested ?? "auto"}`
+      : productId !== null
+        ? `${url.origin}/__sf/product/${slug}/${encodeURIComponent(productId)}/${requested ?? "auto"}`
+        : `${url.origin}/__sf/home/${slug}/${requested ?? "auto"}`,
   );
 
   if (deps.cache) {

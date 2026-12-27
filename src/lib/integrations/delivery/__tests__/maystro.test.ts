@@ -408,9 +408,11 @@ describe("Maystro delivery adapter", () => {
         return { ok: true, json: async () => ({}) };
       });
 
-      const result = await maystroAdapter.createShipment(sampleRequest, validCreds);
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("connection refused");
+      await expect(
+        maystroAdapter.createShipment(sampleRequest, validCreds),
+      ).rejects.toMatchObject({
+        code: "MAYSTRO_OUTCOME_AMBIGUOUS",
+      });
     });
 
     it("auto-creates product when search returns no match", async () => {

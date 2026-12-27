@@ -34,8 +34,16 @@
       "name": "CHECKOUT_RATE_LIMITER",
       "namespace_id": "2001",
       "simple": { "limit": 20, "period": 60 }
+    },
+    {
+      "name": "CHECKOUT_SHOP_RATE_LIMITER",
+      "namespace_id": "2002",
+      "simple": { "limit": 120, "period": 60 }
     }
   ],
+  "triggers": {
+    "crons": ["41 3 * * *"]
+  },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1

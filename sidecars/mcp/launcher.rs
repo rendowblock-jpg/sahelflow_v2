@@ -20,7 +20,7 @@ fn resolve_script(exe_dir: &Path) -> Option<PathBuf> {
     candidates.into_iter().find(|path| path.is_file())
 }
 
-fn resolve_node(exe_dir: &Path) -> PathBuf {
+fn resolve_node(exe_dir: &Path) -> Option<PathBuf> {
     let name = if cfg!(target_os = "windows") {
         "node.exe"
     } else {
@@ -34,10 +34,7 @@ fn resolve_node(exe_dir: &Path) -> PathBuf {
             .join("runtime")
             .join(name),
     ];
-    candidates
-        .into_iter()
-        .find(|path| path.is_file())
-        .unwrap_or_else(|| PathBuf::from(name))
+    candidates.into_iter().find(|path| path.is_file())
 }
 
 fn main() {
@@ -60,7 +57,13 @@ fn main() {
         );
         process::exit(1);
     };
-    let node_bin = resolve_node(exe_dir);
+    let Some(node_bin) = resolve_node(exe_dir) else {
+        eprintln!(
+            "[sahelflow-mcp] bundled Node.js runtime is missing beside {}",
+            current_exe.display()
+        );
+        process::exit(1);
+    };
 
     let status = Command::new(&node_bin)
         .arg(&script_path)

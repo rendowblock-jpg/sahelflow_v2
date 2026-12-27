@@ -21,7 +21,7 @@ import {
   topSheetToClose,
 } from "@/components/storefront/studio/studio-feedback";
 import { UnsavedChangesGuard } from "@/components/storefront/studio/unsaved-changes-guard";
-import { usePhoneViewport } from "@/components/storefront/studio/use-phone-viewport";
+import { usePhoneViewport, useUltrawideViewport } from "@/components/storefront/studio/use-phone-viewport";
 import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 
 import { useI18n } from "@/hooks/use-i18n";
@@ -100,6 +100,7 @@ export function StorefrontStudio({
   // null = no choice yet: a phone starts with the panel sheet closed so the canvas comes first.
   const [panelChoice, setPanelCollapsed] = useState<boolean | null>(null);
   const isPhone = usePhoneViewport();
+  const isUltrawide = useUltrawideViewport();
   const panelCollapsed = panelChoice ?? isPhone;
   // null = default (docked open on >=2xl ultrawide, closed drawer on <2xl laptops so live canvas gets ~80% width).
   const [inspectorChoice, setInspectorOpen] = useState<boolean | null>(null);
@@ -566,10 +567,10 @@ export function StorefrontStudio({
         publishing={publishBusy}
         publishLine={publishStatusView(publishPhase, t)}
         activeWaitsForPublish={activeWaitsForPublish({ published: publishedActive, current: draft.isActive })}
-        inspectorOpen={inspectorOpen || (inspectorChoice === null && typeof window !== "undefined" && window.innerWidth >= 1536)}
+        inspectorOpen={inspectorOpen || (inspectorChoice === null && isUltrawide)}
         onToggleInspector={() =>
           setInspectorOpen((current) =>
-            current === null ? window.innerWidth < 1536 : !current,
+            current === null ? !isUltrawide : !current,
           )
         }
         previewPage={previewPage}

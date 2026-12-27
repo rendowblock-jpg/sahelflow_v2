@@ -21,6 +21,7 @@ pub mod native_splash;
 mod packaged_auth;
 mod packaged_runtime;
 mod process_authority;
+mod runtime_integrity;
 mod runtime_protocol;
 mod runtime_supervisor;
 mod second_launch;
@@ -391,6 +392,10 @@ pub fn run() {
                 app.manage(std::sync::Mutex::new(SpawnedChildren::new()));
                 app.manage(std::sync::Mutex::new(SidecarRespawnState::default()));
                 app.manage(ShutdownCoordinator::default());
+                app.manage(AllowedWorkspacePort::new());
+                if let Ok(local_data) = app.path().app_local_data_dir() {
+                    sweep_stale_staged_updates(&local_data.join("updates"));
+                }
                 if !rotate_installation_root {
                     tray::setup(app, &app_data_dir);
                 }
@@ -695,7 +700,12 @@ pub fn run() {
             }
 
             #[cfg(debug_assertions)]
-            startup_recovery::show_ready(app.handle(), "http://localhost:3000")?;
+            {
+                use tauri::Manager;
+                app.manage(AllowedWorkspacePort::new());
+                set_allowed_workspace_port(app.handle(), 3000);
+                startup_recovery::show_ready(app.handle(), "http://localhost:3000")?;
+            }
             Ok(())
         })
         .build(tauri::generate_context!());
@@ -740,7 +750,53 @@ pub fn run() {
     });
 }
 
+pub(crate) struct AllowedWorkspacePort(std::sync::atomic::AtomicU16);
+
+impl AllowedWorkspacePort {
+    pub(crate) fn new() -> Self {
+        Self(std::sync::atomic::AtomicU16::new(0))
+    }
+
+    pub(crate) fn set(&self, port: u16) {
+        self.0.store(port, std::sync::atomic::Ordering::Release);
+    }
+
+    pub(crate) fn get(&self) -> u16 {
+        self.0.load(std::sync::atomic::Ordering::Acquire)
+    }
+}
+
+pub(crate) fn set_allowed_workspace_port(app: &tauri::AppHandle, port: u16) {
+    use tauri::Manager;
+    if let Some(state) = app.try_state::<AllowedWorkspacePort>() {
+        state.set(port);
+    }
+}
+
+fn is_allowed_workspace_navigation(
+    url: &tauri::Url,
+    allowed_port: u16,
+    allow_localhost: bool,
+) -> bool {
+    if url.scheme() == "data" {
+        let raw = url.as_str();
+        return raw.len() <= 131_072 && raw.starts_with("data:text/html");
+    }
+    if url.scheme() != "http" || allowed_port == 0 {
+        return false;
+    }
+    if url.port_or_known_default() != Some(allowed_port) {
+        return false;
+    }
+    match url.host_str() {
+        Some("127.0.0.1") => true,
+        Some("localhost") => allow_localhost,
+        _ => false,
+    }
+}
+
 fn create_workspace_window(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    use tauri::Manager;
     let configuration = app
         .config()
         .app
@@ -749,7 +805,16 @@ fn create_workspace_window(app: &tauri::App) -> Result<(), Box<dyn std::error::E
         .find(|window| window.label == "main")
         .cloned()
         .ok_or_else(|| IoError::new(ErrorKind::NotFound, "the main window is not configured"))?;
-    tauri::WebviewWindowBuilder::from_config(app.handle(), &configuration)?.build()?;
+    let nav_app = app.handle().clone();
+    tauri::WebviewWindowBuilder::from_config(app.handle(), &configuration)?
+        .on_navigation(move |url| {
+            let allowed_port = nav_app
+                .try_state::<AllowedWorkspacePort>()
+                .map(|state| state.get())
+                .unwrap_or(0);
+            is_allowed_workspace_navigation(url, allowed_port, cfg!(debug_assertions))
+        })
+        .build()?;
     Ok(())
 }
 
@@ -872,6 +937,7 @@ enum UpdateDownloadEvent {
 /// "Restart to update". Cleaned up automatically on Drop.
 struct DownloadedUpdate {
     path: std::path::PathBuf,
+    expected_sha256: [u8; 32],
 }
 
 impl Drop for DownloadedUpdate {
@@ -881,6 +947,123 @@ impl Drop for DownloadedUpdate {
 }
 
 impl tauri::Resource for DownloadedUpdate {}
+
+fn is_link_or_reparse_point(metadata: &std::fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
+        metadata.file_type().is_symlink()
+            || (metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0)
+    }
+    #[cfg(not(windows))]
+    {
+        metadata.file_type().is_symlink()
+    }
+}
+
+fn reject_update_reparse_point(path: &std::path::Path) -> Result<(), String> {
+    match std::fs::symlink_metadata(path) {
+        Ok(metadata) if is_link_or_reparse_point(&metadata) => Err(format!(
+            "refused staged update path because it is a link or reparse point: {}",
+            path.display()
+        )),
+        Ok(_) => Ok(()),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("could not inspect update staging path: {error}")),
+    }
+}
+
+fn compute_sha256(bytes: &[u8]) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(bytes);
+    let mut out = [0_u8; 32];
+    out.copy_from_slice(&digest);
+    out
+}
+
+fn constant_time_eq_32(left: &[u8; 32], right: &[u8; 32]) -> bool {
+    let mut diff = 0_u8;
+    for (a, b) in left.iter().zip(right.iter()) {
+        diff |= a ^ b;
+    }
+    diff == 0
+}
+
+fn sweep_stale_staged_updates(updates_dir: &std::path::Path) {
+    if reject_update_reparse_point(updates_dir).is_err() {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(updates_dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Some(name) = path.file_name().and_then(|value| value.to_str()) else {
+            continue;
+        };
+        if name.starts_with("sahelflow-update-") && name.ends_with(".bin") {
+            if let Ok(meta) = std::fs::symlink_metadata(&path) {
+                if !is_link_or_reparse_point(&meta) && meta.is_file() {
+                    let _ = std::fs::remove_file(&path);
+                }
+            }
+        }
+    }
+}
+
+fn stage_verified_update_bytes(
+    updates_dir: &std::path::Path,
+    bytes: &[u8],
+) -> Result<(std::path::PathBuf, [u8; 32]), String> {
+    use std::io::Write;
+
+    if let Some(parent) = updates_dir.parent() {
+        reject_update_reparse_point(parent)?;
+    }
+    std::fs::create_dir_all(updates_dir)
+        .map_err(|error| format!("could not create private update staging directory: {error}"))?;
+    reject_update_reparse_point(updates_dir)?;
+
+    let expected_sha256 = compute_sha256(bytes);
+    let mut nonce = [0u8; 16];
+    getrandom::getrandom(&mut nonce).map_err(|error| error.to_string())?;
+    let nonce_hex: String = nonce.iter().map(|b| format!("{b:02x}")).collect();
+    let staged_path = updates_dir.join(format!(
+        "sahelflow-update-{}-{nonce_hex}.bin",
+        std::process::id()
+    ));
+    reject_update_reparse_point(&staged_path)?;
+
+    let mut file = std::fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&staged_path)
+        .map_err(|error| format!("could not create staged update file: {error}"))?;
+    if let Err(error) = file.write_all(bytes).and_then(|_| file.sync_all()) {
+        drop(file);
+        let _ = std::fs::remove_file(&staged_path);
+        return Err(format!(
+            "could not stage downloaded update on disk: {error}"
+        ));
+    }
+    Ok((staged_path, expected_sha256))
+}
+
+fn read_and_verify_staged_update(
+    staged_path: &std::path::Path,
+    expected_sha256: &[u8; 32],
+) -> Result<Vec<u8>, String> {
+    reject_update_reparse_point(staged_path)?;
+    let bytes = std::fs::read(staged_path)
+        .map_err(|error| format!("could not read staged update from disk: {error}"))?;
+    let actual_sha256 = compute_sha256(&bytes);
+    if !constant_time_eq_32(&actual_sha256, expected_sha256) {
+        let _ = std::fs::remove_file(staged_path);
+        return Err("staged update integrity check failed (SHA-256 mismatch)".to_owned());
+    }
+    Ok(bytes)
+}
 
 /// Downloads the offered update. Same work as the plugin's `download` command
 /// (the same `Update::download`, the same signature check) with one change: the
@@ -918,19 +1101,15 @@ async fn download_update(
         )
         .await
         .map_err(|error| error.to_string())?;
-    // Spill the downloaded installer to disk so the 100+ MB buffer is released
-    // from heap memory immediately while the seller finishes their work.
-    let mut nonce = [0u8; 8];
-    getrandom::getrandom(&mut nonce).map_err(|error| error.to_string())?;
-    let nonce_hex: String = nonce.iter().map(|b| format!("{b:02x}")).collect();
-    let temp_path = std::env::temp_dir().join(format!(
-        "sahelflow-update-{}-{nonce_hex}.bin",
-        std::process::id()
-    ));
-    std::fs::write(&temp_path, &bytes).map_err(|error| {
-        let _ = std::fs::remove_file(&temp_path);
-        format!("could not stage downloaded update on disk: {error}")
-    })?;
+    // Spill the minisign-verified installer to a private per-user local directory
+    // and pin its SHA-256 digest in memory so it can never be tampered with on disk.
+    let updates_dir = webview
+        .app_handle()
+        .path()
+        .app_local_data_dir()
+        .map_err(|error| format!("could not resolve local app data directory: {error}"))?
+        .join("updates");
+    let (staged_path, expected_sha256) = stage_verified_update_bytes(&updates_dir, &bytes)?;
     drop(bytes);
     // Whatever the clock said, the window ends on the true figure.
     let last = throttle.finish(content_length);
@@ -939,9 +1118,10 @@ async fn download_update(
         content_length: last.total,
     });
     let _ = on_event.send(UpdateDownloadEvent::Finished);
-    Ok(webview
-        .resources_table()
-        .add(DownloadedUpdate { path: temp_path }))
+    Ok(webview.resources_table().add(DownloadedUpdate {
+        path: staged_path,
+        expected_sha256,
+    }))
 }
 
 /// Installs what `download_update` kept. The same call as the plugin's own
@@ -965,10 +1145,12 @@ async fn install_downloaded_update(
         .resources_table()
         .get::<DownloadedUpdate>(bytes_rid)
         .map_err(|error| error.to_string())?;
-    let bytes = std::fs::read(&staged.path)
-        .map_err(|error| format!("could not read staged update from disk: {error}"))?;
-    update.install(&bytes).map_err(|error| error.to_string())?;
+    let bytes = read_and_verify_staged_update(&staged.path, &staged.expected_sha256)?;
+    // Unlink staged file before invoking the elevated installer so it cannot be reused or left behind.
+    let _ = std::fs::remove_file(&staged.path);
+    drop(staged);
     let _ = webview.resources_table().close(bytes_rid);
+    update.install(&bytes).map_err(|error| error.to_string())?;
     Ok(())
 }
 
@@ -1007,6 +1189,7 @@ fn prepare_for_update_install(app: &tauri::AppHandle) {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.hide();
             }
+            tray::remove(app);
             stop_contained_trees(app);
         } else if !wait_for_shutdown(&coordinator, UPDATE_SHUTDOWN_WAIT) {
             eprintln!("[sahelflow] a normal close was still running when the update started");
@@ -1635,6 +1818,10 @@ fn prepare_runtime(app: &tauri::AppHandle) -> Result<PreparedRuntime, Box<dyn st
         &packaged_standalone,
         env!("CARGO_PKG_VERSION"),
     )
+    .and_then(|server| {
+        runtime_integrity::verify_critical_standalone_files(&packaged_standalone)?;
+        Ok(server)
+    })
     .map_err(|error| {
         IoError::new(
             ErrorKind::InvalidData,
@@ -2362,6 +2549,7 @@ fn is_windows_safe_parent_environment_key(key: &std::ffi::OsStr) -> bool {
 
 /// In-memory authority for the one authenticated shutdown-only cache flush.
 /// The runtime token is never serialized or written to diagnostics.
+#[derive(Clone)]
 struct RuntimeShutdownAuthority {
     app_port: u16,
     instance_id: String,
@@ -2624,5 +2812,53 @@ mod child_environment_tests {
         assert!(webview.join("state").exists(), "EBWebView untouched");
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+#[cfg(test)]
+mod audit_hardening_tests {
+    use super::*;
+
+    #[test]
+    fn staged_update_verifies_sha256_and_rejects_tamper() {
+        let dir = std::env::temp_dir().join(format!(
+            "sahelflow-update-stage-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let payload = b"signed-installer-payload-v1";
+        let (staged, digest) = stage_verified_update_bytes(&dir, payload).expect("stage update");
+        let verified = read_and_verify_staged_update(&staged, &digest).expect("verify unmodified");
+        assert_eq!(verified, payload);
+
+        std::fs::write(&staged, b"tampered-installer-payload!").expect("tamper file");
+        let err = read_and_verify_staged_update(&staged, &digest)
+            .expect_err("tampered payload must fail");
+        assert!(err.contains("SHA-256 mismatch"));
+        assert!(!staged.exists(), "tampered file should be unlinked");
+
+        let stale = dir.join("sahelflow-update-999-deadbeef.bin");
+        std::fs::write(&stale, b"stale").expect("write stale");
+        sweep_stale_staged_updates(&dir);
+        assert!(!stale.exists(), "stale bin should be swept");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn workspace_navigation_allows_only_allocated_loopback_origin_and_bounded_data() {
+        let allowed = tauri::Url::parse("http://127.0.0.1:41234/orders").expect("url");
+        assert!(is_allowed_workspace_navigation(&allowed, 41234, false));
+        assert!(!is_allowed_workspace_navigation(&allowed, 41235, false));
+        assert!(!is_allowed_workspace_navigation(&allowed, 0, false));
+
+        let localhost = tauri::Url::parse("http://localhost:3000/").expect("url");
+        assert!(!is_allowed_workspace_navigation(&localhost, 3000, false));
+        assert!(is_allowed_workspace_navigation(&localhost, 3000, true));
+
+        let external = tauri::Url::parse("https://evil.example/").expect("url");
+        assert!(!is_allowed_workspace_navigation(&external, 41234, true));
+
+        let data_ok = tauri::Url::parse("data:text/html;charset=utf-8,<h1>ok</h1>").expect("url");
+        assert!(is_allowed_workspace_navigation(&data_ok, 0, false));
     }
 }

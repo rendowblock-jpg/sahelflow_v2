@@ -121,10 +121,26 @@ export async function refreshConnectedEnrollmentIfConfigured(
     controlToken: async () => { throw new Error("Connected enrollment has no bearer authority yet"); },
   });
   if (backup) {
+    const backupSigningKey = await importDesktopSigningPrivateKey(authority.desktopKeys.signingPrivateKeyPkcs8);
+    if (!backupSigningKey) {
+      throw new Error("Backup enrollment cannot sign desktop bootstrap proof");
+    }
+    const backupBootstrapProof = await signBootstrapProof(
+      {
+        workspaceId: entitlement.claims.workspaceId,
+        installationId: entitlement.claims.installationId,
+        deviceBinding: entitlement.claims.deviceBinding,
+        desktopSigningPublicKey: authority.desktopKeys.signingPublicKey,
+        desktopEncryptionPublicKey: "backup",
+        issuedAt: Date.now(),
+      },
+      backupSigningKey,
+    );
     const result = await client.bootstrapBackup(
       entitlement,
       authority.desktopKeys.signingPublicKey,
       !authority.backupToken,
+      backupBootstrapProof,
     );
     if (result.workspaceId !== entitlement.claims.workspaceId) {
       throw new Error("Backup enrollment returned another workspace authority");

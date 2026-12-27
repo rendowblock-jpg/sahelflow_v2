@@ -1,6 +1,21 @@
 export const CONNECTED_PROTOCOL_VERSION = 1 as const;
 export const CONNECTED_CIPHER_ALGORITHM = "rsa-oaep-256+aes-256-gcm-v1" as const;
+export const CONNECTED_CIPHER_ALGORITHM_V2 = "x25519+aes-256-gcm-v2" as const;
+export const CONNECTED_CIPHER_ALGORITHMS = [
+  CONNECTED_CIPHER_ALGORITHM,
+  CONNECTED_CIPHER_ALGORITHM_V2,
+] as const;
+export type ConnectedCipherAlgorithm = (typeof CONNECTED_CIPHER_ALGORITHMS)[number];
 export const CONNECTED_SIGNATURE_ALGORITHM = "ed25519-v1" as const;
+
+export function isConnectedCipherAlgorithm(
+  value: unknown,
+): value is ConnectedCipherAlgorithm {
+  return (
+    value === CONNECTED_CIPHER_ALGORITHM ||
+    value === CONNECTED_CIPHER_ALGORITHM_V2
+  );
+}
 
 const OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/;
 const HEX_ID = /^[0-9a-f]{32}$/i;
@@ -30,7 +45,7 @@ export interface ConnectedEnvelope {
   issuedAt: string;
   expiresAt: string;
   revocationEpoch: number;
-  cipherAlgorithm: typeof CONNECTED_CIPHER_ALGORITHM;
+  cipherAlgorithm: ConnectedCipherAlgorithm;
   encryptionKeyId: string;
   aadDigest: string;
   ciphertext: string;
@@ -76,7 +91,7 @@ export function isConnectedEnvelope(value: unknown): value is ConnectedEnvelope 
     Date.parse(envelope.expiresAt) > Date.parse(envelope.issuedAt) &&
     Number.isSafeInteger(envelope.revocationEpoch) &&
     (envelope.revocationEpoch ?? -1) >= 0 &&
-    envelope.cipherAlgorithm === CONNECTED_CIPHER_ALGORITHM &&
+    isConnectedCipherAlgorithm(envelope.cipherAlgorithm) &&
     validOpaqueId(envelope.encryptionKeyId) &&
     typeof envelope.aadDigest === "string" &&
     HEX_DIGEST.test(envelope.aadDigest) &&

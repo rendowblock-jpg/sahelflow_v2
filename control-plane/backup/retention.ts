@@ -216,10 +216,8 @@ export async function enforceVerifiedRetention(
     try {
       await deleteBackupObjects(environment, workspaceId, row.backup_id);
     } catch (error) {
-      await environment.DB.prepare(
-        `UPDATE cloud_backup SET state = 'verified'
-          WHERE workspace_id = ?1 AND backup_id = ?2 AND state = 'deleting'`,
-      ).bind(workspaceId, row.backup_id).run();
+      // P2-CP: Never revert a partially deleted backup back to 'verified'; keep it in 'deleting'
+      // so scheduled maintenance finishes removing remaining R2 objects safely.
       throw error;
     }
     const completed = await environment.DB.prepare(

@@ -12,6 +12,7 @@ import { orderService } from "@/lib/data/order-service";
 import { withErrorHandler } from "@/lib/api/with-error-handler";
 import { SahelFlowError } from "@/types/errors";
 import { requireTrustedAction } from "@/lib/identity/authorization";
+import { assertLegacyOrderFollowupAllowed } from "@/lib/orders/manual-order-authority";
 
 export const dynamic = "force-dynamic";
 
@@ -60,17 +61,20 @@ export const PATCH = withErrorHandler(async (req: NextRequest, { params }: Route
     // the refund first, then complete the return row (a no-op transition
     // that records the physical fact). Exchange completions are exempt —
     // their compensation fact is the replacement exchange order.
-    if (status === "completed" && existing.type !== "exchange") {
+    if (status === "completed") {
       const target = await tx.order.findUnique({
         where: { id: existing.orderId },
-        select: { status: true },
+        select: { status: true, source: true, sourceMetadata: true },
       });
-      if (target?.status === "delivered") {
+      if (existing.type !== "exchange" && target?.status === "delivered") {
         throw new SahelFlowError(
           "Completing a return on a delivered order requires the governed refund flow to run first — the refund records the compensation and performs the physical return",
           "RETURN_COMPLETION_REQUIRES_REFUND_FACT",
           409,
         );
+      }
+      if (target) {
+        assertLegacyOrderFollowupAllowed(target.source, target.sourceMetadata);
       }
     }
 
@@ -88,7 +92,7 @@ export const PATCH = withErrorHandler(async (req: NextRequest, { params }: Route
   });
 
   if (result.effects) {
-    orderService.dispatchStatusTransition(context, result.effects);
+    await orderService.dispatchStatusTransition(context, result.effects);
   }
 
   return NextResponse.json({ return: result.updated });

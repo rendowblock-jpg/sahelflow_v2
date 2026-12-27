@@ -390,8 +390,27 @@ fn write_json_atomic(path: &Path, value: &impl Serialize) -> Result<(), String> 
         .and_then(|_| file.sync_all())
         .map_err(|error| format!("could not persist native license acknowledgement: {error}"))?;
     drop(file);
-    fs::rename(&temporary, path)
-        .map_err(|error| format!("could not publish native license acknowledgement: {error}"))
+    if let Ok(meta) = fs::symlink_metadata(path) {
+        #[cfg(windows)]
+        let is_link = {
+            use std::os::windows::fs::MetadataExt;
+            use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
+            meta.file_type().is_symlink()
+                || (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0)
+        };
+        #[cfg(not(windows))]
+        let is_link = meta.file_type().is_symlink();
+        if is_link {
+            let _ = fs::remove_file(&temporary);
+            return Err(
+                "native license acknowledgement path is a link or reparse point".to_owned(),
+            );
+        }
+    }
+    crate::runtime_protocol::atomic_replace_file(&temporary, path).map_err(|error| {
+        let _ = fs::remove_file(&temporary);
+        format!("could not publish native license acknowledgement: {error}")
+    })
 }
 
 #[cfg(not(windows))]

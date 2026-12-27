@@ -388,9 +388,17 @@ describe("otp checkout gate", () => {
   it("accepts the server-attested bypass; the verified phone MUST match the order phone", async () => {
     await enableOtp();
     const bypass = signOtpToken(API_KEY, "+213551234567", "b", Math.floor(Date.now() / 1000));
+    // Mismatched phone is rejected even for a bypass token (P2 binding).
     await expect(
       decideOtpGate(context(), { storefrontSlug: SLUG, orderPhone: "0599111222", otpToken: bypass }),
+    ).resolves.toEqual({ action: "fail_closed", code: "OTP_PHONE_MISMATCH" });
+    // Matching phone succeeds once and rejects replay.
+    await expect(
+      decideOtpGate(context(), { storefrontSlug: SLUG, orderPhone: "0551234567", otpToken: bypass }),
     ).resolves.toEqual({ action: "bypass_accepted" });
+    await expect(
+      decideOtpGate(context(), { storefrontSlug: SLUG, orderPhone: "0551234567", otpToken: bypass }),
+    ).resolves.toEqual({ action: "fail_closed", code: "OTP_TOKEN_INVALID" });
 
     const verified = signOtpToken(API_KEY, "+213551234567", "v", Math.floor(Date.now() / 1000));
     // Same E.164 identity across local/international forms.

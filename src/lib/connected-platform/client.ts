@@ -531,6 +531,7 @@ export class ConnectedPlatformClient {
     entitlement: unknown,
     desktopSigningPublicKey: string,
     recoveryTransfer = false,
+    desktopBootstrapProof?: { issuedAt: number; signature: string },
   ) {
     return this.requestJson<{
       workspaceId: string;
@@ -541,7 +542,12 @@ export class ConnectedPlatformClient {
     }>("backup", "/v1/bootstrap", {
       method: "POST",
       token: "none",
-      body: { entitlement, desktopSigningPublicKey, recoveryTransfer },
+      body: {
+        entitlement,
+        desktopSigningPublicKey,
+        recoveryTransfer,
+        ...(desktopBootstrapProof ? { desktopBootstrapProof } : {}),
+      },
     });
   }
 

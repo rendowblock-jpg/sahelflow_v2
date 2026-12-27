@@ -65,6 +65,20 @@ describe("GET /<slug> (page route)", () => {
     store.database.close();
   });
 
+  it("uses disjoint edge cache keys so GET /<slug>/p/home (404) cannot poison GET /<slug> (P1-20)", async () => {
+    const store = await publishTestStore({ locale: "ar" });
+    const cache = new MemoryCache();
+    const productAwareDeps = deps(cache, {
+      render: (input) => (input.productId === "home" ? null : render(input)),
+    });
+    const poison = await servePublicStorePage(get("/sahel-store/p/home"), store.env, "sahel-store", undefined, productAwareDeps, "home");
+    expect(poison.status).toBe(404);
+    const home = await servePublicStorePage(get("/sahel-store"), store.env, "sahel-store", undefined, productAwareDeps, null);
+    expect(home.status).toBe(200);
+    expect([...cache.store.keys()].some((k) => k.includes("/__sf/home/sahel-store/"))).toBe(true);
+    store.database.close();
+  });
+
   it("chooses the language: ?lang, else the language the seller published in; the browser language never decides", async () => {
     const store = await publishTestStore({ locale: "fr" });
     const locale = async (path: string, headers: Record<string, string> = {}) => {

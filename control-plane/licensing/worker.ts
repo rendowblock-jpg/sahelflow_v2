@@ -39,6 +39,8 @@ type TrialRequest = {
 
 type StoredTrial = {
   license_id: string;
+  workspace_id?: string | null;
+  installation_id?: string | null;
   issued_at: string;
   expires_at: string;
 };
@@ -64,14 +66,65 @@ const SIGNER_HEALTH_CHALLENGE = new TextEncoder().encode(
   "sahelflow.licensing.signer-readiness.v1",
 );
 
+const MAX_TRIAL_BODY_BYTES = 4096;
+const HEALTH_WRITE_THROTTLE_MS = 60_000;
+const lastHealthWriteByDb = new WeakMap<D1Database, number>();
+
 function json(value: unknown, status = 200): Response {
   return Response.json(value, {
     status,
     headers: {
       "Cache-Control": "no-store",
       "Content-Security-Policy": "default-src 'none'",
+      "X-Content-Type-Options": "nosniff",
     },
   });
+}
+
+async function readBoundedTrialJson(
+  request: Request,
+): Promise<{ ok: true; value: unknown } | { ok: false; response: Response }> {
+  const tooLarge = () => ({ ok: false as const, response: json({ error: "payload_too_large" }, 413) });
+  const declared = Number(request.headers.get("Content-Length") ?? "0");
+  if (Number.isFinite(declared) && declared > MAX_TRIAL_BODY_BYTES) return tooLarge();
+  if (!request.body) {
+    try {
+      const text = await request.text();
+      if (new TextEncoder().encode(text).byteLength > MAX_TRIAL_BODY_BYTES) return tooLarge();
+      return { ok: true, value: JSON.parse(text) as unknown };
+    } catch {
+      return { ok: false, response: json({ error: "invalid_json" }, 400) };
+    }
+  }
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > MAX_TRIAL_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        return tooLarge();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { ok: true, value: JSON.parse(new TextDecoder().decode(bytes)) as unknown };
+  } catch {
+    return { ok: false, response: json({ error: "invalid_json" }, 400) };
+  }
 }
 
 function validRequest(value: unknown): value is TrialRequest {
@@ -229,10 +282,16 @@ async function limitForKey(
 }
 
 async function assertD1WriteReadiness(environment: LicensingWorkerEnvironment): Promise<void> {
+  const now = Date.now();
+  const last = lastHealthWriteByDb.get(environment.DB);
+  if (last !== undefined && now - last < HEALTH_WRITE_THROTTLE_MS) {
+    return;
+  }
   const result = await environment.DB.prepare(D1_WRITE_HEALTH_QUERY).run();
   if (!result?.success) {
     throw new Error("D1 licensing readiness write failed");
   }
+  lastHealthWriteByDb.set(environment.DB, now);
 }
 
 async function issueTrial(
@@ -246,7 +305,7 @@ async function issueTrial(
   // closed instead of persisting a trial whose signature clients reject.
   const signingKey = await assertTrialSignerIdentity(environment);
   let stored = await environment.DB.prepare(
-    "SELECT license_id, issued_at, expires_at FROM trial_entitlement WHERE device_binding = ?1",
+    "SELECT license_id, workspace_id, installation_id, issued_at, expires_at FROM trial_entitlement WHERE device_binding = ?1",
   )
     .bind(request.deviceBinding)
     .first<StoredTrial>();
@@ -255,25 +314,35 @@ async function issueTrial(
     const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
     await environment.DB.prepare(
       `INSERT OR IGNORE INTO trial_entitlement
-        (device_binding, license_id, issued_at, expires_at)
-       VALUES (?1, ?2, ?3, ?4)`,
+        (device_binding, license_id, workspace_id, installation_id, issued_at, expires_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
     )
-      .bind(request.deviceBinding, `trial_${crypto.randomUUID()}`, issuedAt, expiresAt)
+      .bind(
+        request.deviceBinding,
+        `trial_${crypto.randomUUID()}`,
+        request.workspaceId,
+        request.installationId,
+        issuedAt,
+        expiresAt,
+      )
       .run();
     stored = await environment.DB.prepare(
-      "SELECT license_id, issued_at, expires_at FROM trial_entitlement WHERE device_binding = ?1",
+      "SELECT license_id, workspace_id, installation_id, issued_at, expires_at FROM trial_entitlement WHERE device_binding = ?1",
     )
       .bind(request.deviceBinding)
       .first<StoredTrial>();
   }
   if (!stored) throw new Error("trial entitlement was not persisted");
 
+  const boundWorkspaceId = stored.workspace_id ?? request.workspaceId;
+  const boundInstallationId = stored.installation_id ?? request.installationId;
+
   const claims: EntitlementClaims = {
     domain: LICENSE_ENTITLEMENT_DOMAIN,
     formatVersion: LICENSE_ENTITLEMENT_FORMAT,
     licenseId: stored.license_id,
-    workspaceId: request.workspaceId,
-    installationId: request.installationId,
+    workspaceId: boundWorkspaceId,
+    installationId: boundInstallationId,
     deviceBinding: request.deviceBinding,
     productMajor: configuration.productMajor,
     type: "trial",
@@ -381,14 +450,8 @@ export async function handleLicensingRequest(
   if (request.method !== "POST" || url.pathname !== "/v1/trials") {
     return json({ error: "not_found" }, 404);
   }
-  let input: unknown;
   try {
-    input = await request.json();
-  } catch {
-    return json({ error: "invalid_json" }, 400);
-  }
-  if (!validRequest(input)) return json({ error: "invalid_request" }, 400);
-  try {
+    // Enforce IP rate limit BEFORE parsing request body (P2-CP).
     const clientIp = clientIpFromRequest(request);
     if (clientIp) {
       const ipLimit = await limitForKey(environment, `trial-ip:${clientIp}`);
@@ -398,11 +461,17 @@ export async function handleLicensingRequest(
           headers: {
             "Content-Type": "application/json",
             "Cache-Control": "no-store",
+            "Content-Security-Policy": "default-src 'none'",
+            "X-Content-Type-Options": "nosniff",
             "Retry-After": "60",
           },
         });
       }
     }
+    const bounded = await readBoundedTrialJson(request);
+    if (!bounded.ok) return bounded.response;
+    const input = bounded.value;
+    if (!validRequest(input)) return json({ error: "invalid_request" }, 400);
     const deviceLimit = await limitForKey(environment, `trial:${input.deviceBinding}`);
     if (!deviceLimit.success) {
       return new Response(JSON.stringify({ error: "rate_limited" }), {
@@ -410,6 +479,8 @@ export async function handleLicensingRequest(
         headers: {
           "Content-Type": "application/json",
           "Cache-Control": "no-store",
+          "Content-Security-Policy": "default-src 'none'",
+          "X-Content-Type-Options": "nosniff",
           "Retry-After": "60",
         },
       });

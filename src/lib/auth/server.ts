@@ -856,5 +856,15 @@ export async function auditLog(
 
 export async function getCurrentUserKey(): Promise<string> {
   const authority = await getCurrentSessionAuthority();
-  return authority.status === "authenticated" ? authority.sessionId : "default";
+  if (authority.status !== "authenticated") return "default";
+  try {
+    const actor = await resolveDurableIdentityActor(
+      authority.sessionId,
+      shopContext,
+    );
+    if (actor?.personId) return `person:${actor.personId}`;
+  } catch {
+    // Fallback to sessionId if durable identity is unavailable during early bootstrap
+  }
+  return authority.sessionId;
 }

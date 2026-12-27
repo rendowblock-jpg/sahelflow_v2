@@ -19,7 +19,7 @@ const CSP_TODAY =
   "default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; img-src 'self' https:; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'";
 // sha256 of the page HTML of a store WITHOUT pixel ids, measured on the code before this feature (see the M4 note).
 // Updated hashes for couture Studio section wiring (data-sf-section-id, multi-angle thumbs, Border-Beam, CTA motion).
-const GOLDEN: Record<string, string> = { home: "63ffb60f4fabfae25160611d72f9fd1ceb716cc30ada6a9e5e44ebd1b3e94a05", product: "79f38225dd6af028e3d50e85fbb82f34b7058f6bc1aaea3a0a8dd178de58f417" };
+const GOLDEN: Record<string, string> = { home: "63ffb60f4fabfae25160611d72f9fd1ceb716cc30ada6a9e5e44ebd1b3e94a05", product: "b3c2cc59763d062a53c85f508a32479c71d5a4936fcd42588b8ce1c6264c5d1a" };
 const ASSETS = { css: "/_sf/test.css", js: "/_sf/test.js", trk: "/_sf/trk.0123456789.js", communes: "/_sf/c.test", fonts: {}, skins: {} };
 
 type Tracking = { metaPixelId?: string; tiktokPixelId?: string };

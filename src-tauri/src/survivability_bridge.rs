@@ -23,6 +23,7 @@ const RESPONSE_FORMAT_VERSION: u8 = 1;
 const HANDSHAKE_MAC_DOMAIN: &[u8] = b"sahelflow.survivability.handshake.v1\0";
 const MAX_REQUEST_BYTES: usize = 128 * 1024;
 const MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
+const REQUEST_FRAME_TIMEOUT: Duration = Duration::from_secs(5);
 const CONNECTION_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 const ACCEPT_POLL: Duration = Duration::from_millis(25);
 
@@ -201,10 +202,10 @@ fn bridge_loop(listener: TcpListener, shutdown: Arc<AtomicBool>, context: Bridge
                     );
                     continue;
                 }
-                let _ = stream.set_read_timeout(Some(CONNECTION_TIMEOUT));
-                let _ = stream.set_write_timeout(Some(CONNECTION_TIMEOUT));
+                let _ = stream.set_read_timeout(Some(REQUEST_FRAME_TIMEOUT));
+                let _ = stream.set_write_timeout(Some(REQUEST_FRAME_TIMEOUT));
                 let _ = stream.set_nodelay(true);
-                if let Err(error) = handle_connection(&mut stream, &context) {
+                if let Err(error) = handle_connection(&mut stream, &context, &shutdown) {
                     eprintln!(
                         "[sahelflow] protected survivability request failed ({})",
                         classify_log_error(&error)
@@ -225,9 +226,24 @@ fn bridge_loop(listener: TcpListener, shutdown: Arc<AtomicBool>, context: Bridge
     }
 }
 
-fn handle_connection(stream: &mut TcpStream, context: &BridgeContext) -> Result<(), IoError> {
+fn handle_connection(
+    stream: &mut TcpStream,
+    context: &BridgeContext,
+    shutdown: &AtomicBool,
+) -> Result<(), IoError> {
+    if shutdown.load(Ordering::Acquire) {
+        return Ok(());
+    }
     write_handshake(stream, context)?;
     let mut request_bytes = read_frame(stream, MAX_REQUEST_BYTES)?;
+    if shutdown.load(Ordering::Acquire) {
+        clear_bytes(&mut request_bytes);
+        return Ok(());
+    }
+    // Extend I/O timeouts only after the bounded request frame arrived so idle
+    // or malicious loopback connections cannot stall the bridge for 30 minutes.
+    let _ = stream.set_read_timeout(Some(CONNECTION_TIMEOUT));
+    let _ = stream.set_write_timeout(Some(CONNECTION_TIMEOUT));
     let request_result = serde_json::from_slice::<BridgeRequest>(&request_bytes).map_err(|error| {
         IoError::new(
             ErrorKind::InvalidData,
@@ -608,11 +624,24 @@ fn remove_endpoint(path: &Path) -> Result<(), IoError> {
 
 fn reject_link(path: &Path) -> Result<(), IoError> {
     match fs::symlink_metadata(path) {
-        Ok(metadata) if metadata.file_type().is_symlink() => Err(IoError::new(
-            ErrorKind::InvalidData,
-            format!("survivability authority path is a link: {}", path.display()),
-        )),
-        Ok(_) => Ok(()),
+        Ok(metadata) => {
+            #[cfg(windows)]
+            let is_link = {
+                use std::os::windows::fs::MetadataExt;
+                use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
+                metadata.file_type().is_symlink()
+                    || (metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0)
+            };
+            #[cfg(not(windows))]
+            let is_link = metadata.file_type().is_symlink();
+            if is_link {
+                return Err(IoError::new(
+                    ErrorKind::InvalidData,
+                    format!("survivability authority path is a link: {}", path.display()),
+                ));
+            }
+            Ok(())
+        }
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
         Err(error) => Err(error),
     }
