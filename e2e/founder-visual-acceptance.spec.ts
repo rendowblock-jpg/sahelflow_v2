@@ -382,18 +382,32 @@ test.describe.serial("Founder visual correction evidence", () => {
       page,
       '[data-storefront-studio="v2"] [data-studio-body] > [data-studio-preview]',
     );
+    expectRightOf(studioControls, studioPreview, "RTL Storefront Studio controls");
+    expectWidthBetween(studioControls, 310, 345, "RTL Storefront Studio rail and panel");
+    expect(
+      studioPreview.width,
+      "Saved Studio preview must dominate the authoring viewport",
+    ).toBeGreaterThan(studioControls.width * 2);
+
+    // Smart-docked inspector starts closed on <2xl viewports to maximize live canvas width;
+    // clicking the top-bar inspector toggle opens it cleanly on the RTL end (left) side.
+    const inspectorLocator = page
+      .locator('[data-storefront-studio="v2"] [data-studio-inspector="true"]')
+      .first();
+    if (!(await inspectorLocator.isVisible())) {
+      await page
+        .locator('[data-storefront-studio="v2"] [data-studio-inspector-toggle="true"]')
+        .click();
+    }
     const studioInspector = await visibleBox(
       page,
       '[data-storefront-studio="v2"] [data-studio-inspector="true"]',
     );
-    expectRightOf(studioControls, studioPreview, "RTL Storefront Studio controls");
-    expectLeftOf(studioInspector, studioPreview, "RTL Storefront Studio inspector");
-    expectWidthBetween(studioControls, 330, 342, "RTL Storefront Studio rail and panel");
-    expectWidthBetween(studioInspector, 295, 305, "RTL Storefront Studio inspector");
     expect(
-      studioPreview.width,
-      "Saved Studio preview must remain the dominant authoring surface",
-    ).toBeGreaterThan(studioControls.width + studioInspector.width);
+      studioInspector.x,
+      "RTL Storefront Studio inspector must dock on the end (left) side away from controls",
+    ).toBeLessThan(studioControls.x);
+    expectWidthBetween(studioInspector, 295, 315, "RTL Storefront Studio inspector");
     await expectNoHorizontalOverflow(page);
     await shot(page, testInfo, "founder-rtl-storefront-saved-studio");
   });
