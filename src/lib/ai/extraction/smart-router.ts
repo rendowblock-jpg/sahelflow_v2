@@ -121,12 +121,16 @@ export async function extractOrder(
       continue;
     }
     ledger.recordRequest(provider, now);
+    // Law 18-07 privacy minimization: redact already-detected Algerian phone
+    // numbers before transmitting message text to remote LLM providers, then
+    // restore the locally detected phone in completeFromOfflineReading().
+    const minimizedInput = minimizeRemoteExtractionInput(input, regexResult.order?.phone ?? null);
     const result =
       provider === "openai"
-        ? await askOpenAiPlan(input, options.openai)
+        ? await askOpenAiPlan(minimizedInput, options.openai)
         : provider === "groq"
-          ? await extractWithGroq(input, { apiKey })
-          : await extractWithGemini(input, { apiKey });
+          ? await extractWithGroq(minimizedInput, { apiKey })
+          : await extractWithGemini(minimizedInput, { apiKey });
     if (result.order) return completeFromOfflineReading(result, input);
 
     const failure = result.missingFields?.[0];
@@ -158,6 +162,18 @@ export async function extractOrder(
  * number, an address line) is filled from the offline reading, so the merged
  * answer is never worse than either reader alone.
  */
+const DZ_PHONE_REDACTED_RE = /(?:\+?213|00213|0)[\s.-]?[567](?:[\s.-]?\d){8}\b/g;
+
+function minimizeRemoteExtractionInput(
+  input: ExtractionInput,
+  detectedPhone: string | null,
+): ExtractionInput {
+  if (!detectedPhone) return input;
+  const redactedBody = input.body.replace(DZ_PHONE_REDACTED_RE, "[PHONE_REDACTED]");
+  if (redactedBody === input.body) return input;
+  return { ...input, body: redactedBody };
+}
+
 function completeFromOfflineReading(
   geminiResult: ExtractionResult,
   input: ExtractionInput,
@@ -168,7 +184,10 @@ function completeFromOfflineReading(
     ...model,
     items: model.items.length > 0 ? model.items : offline.items,
     customerName: model.customerName ?? offline.customerName,
-    phone: model.phone ?? offline.phone,
+    phone:
+      model.phone && !model.phone.includes("PHONE_REDACTED")
+        ? model.phone
+        : offline.phone,
     wilaya: model.wilaya ?? offline.wilaya,
     commune: model.commune ?? offline.commune,
     address: model.address ?? offline.address,

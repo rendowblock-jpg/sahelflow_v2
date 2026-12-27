@@ -175,6 +175,14 @@ function sahelflowRows_(sheet, body) {
   return { ok: true, rows: rows, nextRow: fromRow + count, lastRow: lastRow };
 }
 
+function sahelflowSafeCell_(raw) {
+  var value = String(raw || "").slice(0, 200);
+  if (/^[=+\-@\t\r]/.test(value)) {
+    return "'" + value;
+  }
+  return value;
+}
+
 function sahelflowStatus_(sheet, body) {
   var updates = Array.isArray(body.updates) ? body.updates.slice(0, 500) : [];
   var layout = sahelflowColumns_(sheet);
@@ -203,13 +211,15 @@ function sahelflowStatus_(sheet, body) {
       continue;
     }
     for (var f = 0; f < fields.length; f++) {
-      if (typeof update[fields[f]] === "string") blocks[f][index][0] = update[fields[f]].slice(0, 200);
+      if (typeof update[fields[f]] === "string") blocks[f][index][0] = sahelflowSafeCell_(update[fields[f]]);
     }
     updated++;
   }
   if (updated > 0) {
     targets.forEach(function (title, t) {
-      sheet.getRange(2, layout.columns[title], count, 1).setValues(blocks[t]);
+      var range = sheet.getRange(2, layout.columns[title], count, 1);
+      range.setNumberFormat("@");
+      range.setValues(blocks[t]);
     });
   }
   return { ok: true, updated: updated, missing: missing };

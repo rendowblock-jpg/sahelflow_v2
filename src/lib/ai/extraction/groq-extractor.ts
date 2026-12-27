@@ -15,7 +15,7 @@ const fail = (code: string, retryAfterSeconds?: number | null): ExtractionResult
  * Gemini's schema mode never does. A null field means absent. Only nulls are dropped: a required field that
  * was null is then missing, and the schema still refuses the answer.
  */
-function dropNulls(value: unknown): unknown {
+export function dropNulls(value: unknown): unknown {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
   const out: Record<string, unknown> = {};
   for (const [key, field] of Object.entries(value as Record<string, unknown>)) {
@@ -30,7 +30,7 @@ function dropNulls(value: unknown): unknown {
  * means "the AI found no items" (for a message that is not an order Groq writes {}; Gemini's schema mode always sends
  * "items": []). Anything that is not an object is left alone, so the schema still refuses it.
  */
-function readableAnswer(value: unknown): unknown {
+export function readableAnswer(value: unknown): unknown {
   const cleaned = dropNulls(value);
   if (cleaned && typeof cleaned === "object" && !Array.isArray(cleaned) && !("items" in cleaned)) {
     return { ...(cleaned as Record<string, unknown>), items: [] };

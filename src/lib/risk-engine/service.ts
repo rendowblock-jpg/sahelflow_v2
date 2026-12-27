@@ -26,6 +26,7 @@ import {
   type RiskRule,
 } from "./types";
 import { assessRisk } from "./scoring";
+import { lookupSahelShieldReputation } from "./sahelshield";
 
 // ── Setting keys ─────────────────────────────────────────────────────────────
 
@@ -255,19 +256,53 @@ export async function buildAssessmentInputFromOrder(
  * Loads config + rules, builds the input, and runs the engine without changing
  * durable state.
  */
+function applySahelShieldDelta(
+  assessment: RiskAssessment,
+  config: RiskEngineConfig,
+  signal: Awaited<ReturnType<typeof lookupSahelShieldReputation>> | null,
+): RiskAssessment {
+  if (!signal || !signal.enabled || signal.riskDelta === 0) return assessment;
+  const score = Math.max(0, Math.min(100, assessment.score + signal.riskDelta));
+  const level =
+    score >= config.thresholds.critical
+      ? "critical"
+      : score >= config.thresholds.high
+        ? "high"
+        : score >= config.thresholds.medium
+          ? "medium"
+          : "low";
+  return {
+    ...assessment,
+    score,
+    level,
+    factors: [
+      ...assessment.factors,
+      {
+        id: "sahelshield_reputation",
+        labelKey: "risk.factors.sahelshieldReputation",
+        value: signal.refusedCount,
+        points: signal.riskDelta,
+        direction: signal.riskDelta > 0 ? "risk" : "protective",
+        explanation: `SahelShield (${signal.verdict}): ${signal.deliveredCount} delivered / ${signal.refusedCount} refused`,
+      },
+    ],
+  };
+}
+
 export async function assessOrderRisk(
   context: ServiceContext,
   orderId: string,
 ): Promise<RiskAssessment | null> {
   const input = await buildAssessmentInputFromOrder(context, orderId);
   if (!input) return null;
-
-  const [config, rules] = await Promise.all([
+  const [config, rules, shield] = await Promise.all([
     getRiskConfig(context),
     getRiskRules(context),
+    input.order.phone
+      ? lookupSahelShieldReputation(context, input.order.phone).catch(() => null)
+      : Promise.resolve(null),
   ]);
-
-  return assessRisk(input, config, rules);
+  return applySahelShieldDelta(assessRisk(input, config, rules), config, shield);
 }
 
 // ── Pre-create assessment (W3-4, task 2-g) ───────────────────────────────────
@@ -423,11 +458,14 @@ export async function assessOrderRiskPreCreate(
   orderData: PreCreateOrderData,
 ): Promise<RiskAssessment> {
   const input = await buildAssessmentInputFromOrderData(context, orderData);
-  const [config, rules] = await Promise.all([
+  const [config, rules, shield] = await Promise.all([
     getRiskConfig(context),
     getRiskRules(context),
+    orderData.phone
+      ? lookupSahelShieldReputation(context, orderData.phone).catch(() => null)
+      : Promise.resolve(null),
   ]);
-  return assessRisk(input, config, rules);
+  return applySahelShieldDelta(assessRisk(input, config, rules), config, shield);
 }
 
 /**

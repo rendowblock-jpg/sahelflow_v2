@@ -51,7 +51,8 @@ function escHtml(value: string): string {
 
 /** Encodes ASCII printable text as a scannable Code128B SVG barcode. */
 export function renderCode128Svg(raw: string): string {
-  const clean = raw.replace(/[^\x20-\x7E]/g, "").slice(0, 32) || "SAHELFLOW";
+  const stripped = raw.replace(/[^\x20-\x7E]/g, "").trim();
+  const clean = stripped.length > 0 ? stripped.slice(0, 64) : "SAHELFLOW";
   const codes: number[] = [104]; // Start Code B
   let checksum = 104;
   for (let i = 0; i < clean.length; i += 1) {
@@ -171,9 +172,10 @@ export function renderBatchA6LabelsHtml(
 <body>
   <div class="toolbar">
     <span>SahelFlow A6 Thermal Labels (${items.length})</span>
-    <button type="button" onclick="window.print()">Print / طباعة A6</button>
+    <button type="button" id="sf-print-a6-btn">Print / طباعة A6</button>
   </div>
   <main class="sheet">${pages}</main>
+  <script>document.getElementById("sf-print-a6-btn")?.addEventListener("click",function(){window.print();});</script>
 </body>
 </html>`;
 }

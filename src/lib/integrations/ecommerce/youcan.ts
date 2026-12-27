@@ -213,8 +213,8 @@ export const youcanAdapter: EcommerceAdapter = {
         const retryAfterHeader = response.headers.get("Retry-After");
         const seconds = Number.parseFloat(retryAfterHeader ?? "");
         const delayMs = Number.isFinite(seconds)
-          ? seconds * 1000
-          : BACKOFF_BASE_MS * 2 ** retries;
+          ? Math.min(30_000, Math.max(0, seconds * 1000))
+          : Math.min(30_000, BACKOFF_BASE_MS * 2 ** retries);
         await new Promise((resolve) => setTimeout(resolve, delayMs));
         retries += 1;
         continue;
@@ -312,8 +312,8 @@ export const youcanAdapter: EcommerceAdapter = {
           // Parse as seconds first; if NaN, fall back to exponential backoff.
           const seconds = parseFloat(retryAfterHeader);
           delayMs = Number.isFinite(seconds)
-            ? seconds * 1000
-            : BACKOFF_BASE_MS * Math.pow(2, retriesThisPage);
+            ? Math.min(30_000, Math.max(0, seconds * 1000))
+            : Math.min(30_000, BACKOFF_BASE_MS * Math.pow(2, retriesThisPage));
         } else {
           delayMs = BACKOFF_BASE_MS * Math.pow(2, retriesThisPage);
         }

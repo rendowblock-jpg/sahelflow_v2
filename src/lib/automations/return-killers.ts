@@ -172,3 +172,25 @@ export async function getActiveRelanceQueue(
       reason: row.status === "failed" ? "failed_attempt" : "stopdesk_waiting",
     }));
 }
+
+/**
+ * Sweep enabled Return-Killer playbooks for actionable relance candidates.
+ * Returns the bounded list of enabled playbook matches for scheduled workers.
+ */
+export async function sweepEnabledReturnKillers(
+  context: ServiceContext,
+  now = new Date(),
+): Promise<{ enabledIds: ReturnKillerPlaybookId[]; actionable: RelanceQueueItem[] }> {
+  const playbooks = await listReturnKillerPlaybooks(context);
+  const enabledSet = new Set(playbooks.filter((p) => p.enabled).map((p) => p.id));
+  if (enabledSet.size === 0) {
+    return { enabledIds: [], actionable: [] };
+  }
+  const queue = await getActiveRelanceQueue(context, now);
+  const actionable = queue.filter(
+    (item) =>
+      (item.reason === "stopdesk_waiting" && enabledSet.has("stopdesk_48h_reminder")) ||
+      (item.reason === "failed_attempt" && enabledSet.has("failed_attempt_relance")),
+  );
+  return { enabledIds: Array.from(enabledSet), actionable };
+}

@@ -13,6 +13,13 @@ import { getBusinessEnvelopeKey } from "@/lib/business-truth/envelope-key";
 import { openBusinessPayloadWithKey } from "@/lib/business-truth/payload-codec";
 import type { ServiceContext } from "@/lib/data/service-base";
 import { ConflictError, SahelFlowError } from "@/types/errors";
+import { recordBaileysOutboundSend } from "./anti-ban-cadence";
+import {
+  getWhatsAppTransportMode,
+  incrementMonthlyCloudServiceUsage,
+  loadWhatsAppCloudCredentials,
+  sendWhatsAppCloudText,
+} from "./cloud-api-client";
 import {
   sidecar,
   SidecarRequestError,
@@ -2659,13 +2666,64 @@ async function executeClaimed(
       );
     } else {
       const textPayload = payload as QueuedTextPayload;
-      receipt = await sender(
-        textPayload.to,
-        textPayload.text,
-        started.effectKey,
-        textPayload.requestBinding,
-        quoted,
-      );
+      const transportMode =
+        sender === sidecar.send
+          ? await getWhatsAppTransportMode(context).catch(() => "baileys" as const)
+          : "baileys";
+      if (transportMode === "cloud_api") {
+        const creds = await loadWhatsAppCloudCredentials(context);
+        if (!creds) {
+          throw new SahelFlowError(
+            "WhatsApp Business Cloud API credentials are not configured",
+            "WHATSAPP_CLOUD_NOT_CONFIGURED",
+            409,
+          );
+        }
+        const cloudResult = await sendWhatsAppCloudText(
+          creds,
+          textPayload.to,
+          textPayload.text,
+        );
+        if (!cloudResult.ok) {
+          throw new SahelFlowError(
+            cloudResult.error || "WhatsApp Business Cloud API send failed",
+            cloudResult.statusCode === 429
+              ? "WHATSAPP_CLOUD_RATE_LIMITED"
+              : "WHATSAPP_CLOUD_SEND_FAILED",
+            cloudResult.statusCode ?? 502,
+          );
+        }
+        await incrementMonthlyCloudServiceUsage(context).catch(() => undefined);
+        receipt = {
+          ok: true,
+          id: cloudResult.messageId ?? started.effectKey,
+          status: "sent",
+        };
+      } else {
+        if (sender === sidecar.send) {
+          const cadence = await recordBaileysOutboundSend(context);
+          if (!cadence.allowed) {
+            throw new SahelFlowError(
+              "Baileys daily anti-ban send limit reached for today",
+              "BAILEYS_DAILY_LIMIT_REACHED",
+              429,
+            );
+          }
+          if (
+            cadence.delayMs > 0 &&
+            (process.env.VITEST !== "true" || cadence.explicitConfig)
+          ) {
+            await new Promise((resolve) => setTimeout(resolve, cadence.delayMs));
+          }
+        }
+        receipt = await sender(
+          textPayload.to,
+          textPayload.text,
+          started.effectKey,
+          textPayload.requestBinding,
+          quoted,
+        );
+      }
     }
     return markSucceeded(context, started, payload, receipt);
   } catch (error) {

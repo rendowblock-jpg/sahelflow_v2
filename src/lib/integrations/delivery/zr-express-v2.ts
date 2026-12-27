@@ -51,7 +51,10 @@
 import { env } from "@/lib/env";
 import "server-only";
 
+import { createHash } from "node:crypto";
 import wilayas from "../../../../data/wilayas.json";
+import { carrierWilayaName } from "@/lib/delivery/carrier-wilaya";
+import { SahelFlowError } from "@/types/errors";
 import { retryFetch } from "./retry";
 import { stripAccents } from "./zr-express-text";
 import { mapZrV2State } from "./zr-express-v2-status";
@@ -149,8 +152,18 @@ function v2Headers(credentials: DeliveryCredentials): Record<string, string> {
 }
 
 /** Resolve a wilaya name (FR/AR/code) to its 1–58 code from reference data. */
+function zrV2CachePrefix(credentials: DeliveryCredentials): string {
+  const tenant = zrV2CachePrefix(credentials);
+  const tokenHash = createHash("sha256")
+    .update(credentials.apiToken ?? "", "utf8")
+    .digest("hex")
+    .slice(0, 12);
+  return `${tenant}:${tokenHash}`;
+}
+
 export function resolveWilayaCode(value: string): number | null {
-  const normalized = value.trim().toLocaleLowerCase("fr");
+  const canonical = carrierWilayaName(value);
+  const normalized = canonical.trim().toLocaleLowerCase("fr");
   const match = wilayas.find(
     (item) =>
       item.name.toLocaleLowerCase("fr") === normalized ||
@@ -462,7 +475,7 @@ export async function zrV2CreateShipment(
     if (!isZrV2Credentials(credentials)) {
       return { success: false, trackingId: "", cost: 0, error: "Identifiants ZR Express manquants." };
     }
-    const tenant = credentials.tenant?.trim() ?? "";
+    const tenant = zrV2CachePrefix(credentials);
 
     try {
       const wilayaCode = resolveWilayaCode(request.customer.wilaya);
@@ -540,12 +553,20 @@ export async function zrV2CreateShipment(
           },
         ],
         ...(hubId ? { hubId } : {}),
+        ...(request.isExchange ? { isExchange: true } : {}),
       };
 
       const createResponse = await zrV2Fetch(credentials, "/parcels", {
         method: "POST",
         body: JSON.stringify(parcelPayload),
       });
+      if (createResponse.status >= 500) {
+        throw new SahelFlowError(
+          `ZR Express v2 returned HTTP ${createResponse.status} on parcel create — outcome ambiguous`,
+          "ZR_V2_OUTCOME_AMBIGUOUS",
+          502,
+        );
+      }
       const created = await zrV2Json<{ id?: string }>(createResponse, "parcel creation");
       if (!createResponse.ok) {
         return {
@@ -556,29 +577,36 @@ export async function zrV2CreateShipment(
         };
       }
       if (!created.id) {
-        return {
-          success: false,
-          trackingId: "",
-          cost: 0,
-          error: "ZR Express: parcel creation returned no ID",
-        };
+        throw new SahelFlowError(
+          "ZR Express v2 parcel create returned HTTP 2xx without an ID — outcome ambiguous",
+          "ZR_V2_OUTCOME_AMBIGUOUS",
+          502,
+        );
       }
 
       // Single create returns the UUID only — the tracking number arrives
-      // through the parcel GET (live-proven contract point).
-      const parcelResponse = await zrV2Fetch(credentials, `/parcels/${created.id}`);
+      // through the parcel GET (live-proven contract point). Because the parcel
+      // was ALREADY created, a failure here MUST be marked ambiguous, never rejected.
+      let parcelResponse: Response;
+      try {
+        parcelResponse = await zrV2Fetch(credentials, `/parcels/${created.id}`);
+      } catch (err) {
+        throw new SahelFlowError(
+          `ZR Express v2 parcel created (id=${created.id}) but tracking lookup failed: ${err instanceof Error ? err.message : "network error"}`,
+          "ZR_V2_OUTCOME_AMBIGUOUS",
+          502,
+        );
+      }
       const parcel = await zrV2Json<ZrParcelResponse>(parcelResponse, "parcel read");
       if (!parcelResponse.ok || !parcel.trackingNumber) {
-        return {
-          success: false,
-          trackingId: "",
-          cost: 0,
-          error: `ZR Express: parcel created (id=${created.id}) but tracking number not available yet`,
-        };
+        throw new SahelFlowError(
+          `ZR Express v2 parcel created (id=${created.id}) but tracking number unavailable (HTTP ${parcelResponse.status})`,
+          "ZR_V2_OUTCOME_AMBIGUOUS",
+          502,
+        );
       }
 
       const labelUrl = await fetchLabelUrl(credentials, parcel.trackingNumber);
-
       return {
         success: true,
         trackingId: parcel.trackingNumber,
@@ -586,12 +614,12 @@ export async function zrV2CreateShipment(
         cost: 0,
       };
     } catch (error) {
-      return {
-        success: false,
-        trackingId: "",
-        cost: 0,
-        error: error instanceof Error ? error.message : "Erreur de connexion ZR Express",
-      };
+      if (error instanceof SahelFlowError) throw error;
+      throw new SahelFlowError(
+        error instanceof Error ? error.message : "Erreur de connexion ZR Express",
+        "ZR_V2_OUTCOME_AMBIGUOUS",
+        502,
+      );
     }
 }
 

@@ -50,6 +50,8 @@ import type {
   DeliveryStatus,
   CancelShipmentResult,
 } from "./types";
+import { createHash } from "node:crypto";
+import { SahelFlowError } from "@/types/errors";
 import { retryFetch } from "./retry";
 import {
   isZrV2Credentials,
@@ -65,8 +67,16 @@ const ZR_BASE =
 
 const FETCH_TIMEOUT_MS = 15000;
 
-// In-memory wilaya pricing cache: wilayaId → { home: number, stopdesk: number }
+// In-memory wilaya pricing cache scoped by credential hash: scope:wilayaId → { home, stopdesk }
 const pricingCache = new Map<string, { home: number; stopdesk: number }>();
+const pricingLoadedScopes = new Set<string>();
+
+function zrCacheScope(creds: DeliveryCredentials): string {
+  return createHash("sha256")
+    .update(`${creds.apiId ?? ""}:${creds.apiKey ?? ""}`, "utf8")
+    .digest("hex")
+    .slice(0, 12);
+}
 
 function authHeaders(creds: DeliveryCredentials): Record<string, string> {
   return {
@@ -150,7 +160,8 @@ function getWilayaCode(wilaya: string): string | null {
 async function loadPricingTable(
   creds: DeliveryCredentials,
 ): Promise<void> {
-  if (pricingCache.size > 0) return; // already loaded
+  const scope = zrCacheScope(creds);
+  if (pricingLoadedScopes.has(scope)) return; // already loaded for these credentials
 
   try {
     const res = await retryFetch(
@@ -172,11 +183,12 @@ async function loadPricingTable(
     }>;
     for (const row of data) {
       const id = String(row.IDWilaya).padStart(2, "0");
-      pricingCache.set(id, {
+      pricingCache.set(`${scope}:${id}`, {
         home: row.TarifLivraison ?? row.tarif ?? row.price ?? 0,
         stopdesk: row.TarifStopDesk ?? row.tarif ?? row.price ?? 0,
       });
     }
+    pricingLoadedScopes.add(scope);
   } catch {
     // leave cache empty
   }
@@ -254,7 +266,7 @@ export const zrExpressAdapter: DeliveryAdapter = {
     }
 
     await loadPricingTable(creds);
-    const pricing = pricingCache.get(wilayaCode);
+    const pricing = pricingCache.get(`${zrCacheScope(creds)}:${wilayaCode}`);
     if (!pricing) {
       return {
         provider: "zrexpress",
@@ -332,6 +344,13 @@ export const zrExpressAdapter: DeliveryAdapter = {
         FETCH_TIMEOUT_MS,
       );
 
+      if (res.status >= 500) {
+        throw new SahelFlowError(
+          `ZR Express API returned HTTP ${res.status} on add_colis — outcome ambiguous`,
+          "ZR_OUTCOME_AMBIGUOUS",
+          502,
+        );
+      }
       if (!res.ok) {
         const errBody = await res.text().catch(() => "");
         return {
@@ -381,12 +400,12 @@ export const zrExpressAdapter: DeliveryAdapter = {
         cost: estimate.cost,
       };
     } catch (err) {
-      return {
-        success: false,
-        trackingId: "",
-        cost: 0,
-        error: err instanceof Error ? err.message : "Erreur de connexion",
-      };
+      if (err instanceof SahelFlowError) throw err;
+      throw new SahelFlowError(
+        err instanceof Error ? err.message : "Erreur de connexion ZR Express",
+        "ZR_OUTCOME_AMBIGUOUS",
+        502,
+      );
     }
   },
 

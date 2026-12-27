@@ -202,9 +202,10 @@ export const shopifyAdapter: EcommerceAdapter = {
         const retryAfter = Number.parseFloat(
           response.headers.get("Retry-After") ?? "1",
         );
-        await new Promise((resolve) =>
-          setTimeout(resolve, Math.max(0, retryAfter) * 1000),
-        );
+        const delayMs = Number.isFinite(retryAfter)
+          ? Math.min(30_000, Math.max(0, retryAfter * 1000))
+          : 1000;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
         continue;
       }
       if (!response.ok) {
@@ -275,9 +276,10 @@ export const shopifyAdapter: EcommerceAdapter = {
         const retryAfter = Number.parseFloat(
           response.headers.get("Retry-After") ?? "1",
         );
-        await new Promise((resolve) =>
-          setTimeout(resolve, Math.max(0, retryAfter) * 1000),
-        );
+        const delayMs = Number.isFinite(retryAfter)
+          ? Math.min(30_000, Math.max(0, retryAfter * 1000))
+          : 1000;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
         continue;
       }
       if (!response.ok) {

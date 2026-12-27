@@ -8,6 +8,7 @@ import {
   recordExtractionMetric,
 } from "@/lib/ai/extraction";
 import { geminiModelVersion } from "@/lib/ai/extraction/model-version";
+import { GROQ_API_KEY_SECRET } from "@/lib/ai/providers/groq/catalog";
 import { checkRateLimit } from "@/lib/ai/rate-limit";
 import { getCurrentUserKey, requireAuth } from "@/lib/auth/server";
 import { db, shopContext } from "@/lib/db";
@@ -194,14 +195,16 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     );
   }
 
-  const geminiApiKey =
-    (await getSecret({ prisma: db, shop: shopContext }, "gemini_api_key")) ??
-    undefined;
-
+  const [geminiRaw, groqRaw] = await Promise.all([
+    getSecret({ prisma: db, shop: shopContext }, "gemini_api_key"),
+    getSecret({ prisma: db, shop: shopContext }, GROQ_API_KEY_SECRET),
+  ]);
+  const geminiApiKey = geminiRaw ?? undefined;
+  const groqApiKey = groqRaw ?? undefined;
   const start = Date.now();
   const result = await extractOrderFromImage(
     { fileName, mimeType, bytes },
-    { geminiApiKey },
+    { geminiApiKey, groqApiKey },
   );
   // The bytes are consumed — drop the reference promptly; nothing about the
   // screenshot is persisted (only the extraction metric, without content).

@@ -13,7 +13,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const GET = withErrorHandler(async () => {
-  await requireAuth("orders.read");
+  await requireAuth(["orders.read", "customers.contact.read"]);
   const context = { prisma: db, shop: shopContext };
   const [playbooks, relanceQueue] = await Promise.all([
     listReturnKillerPlaybooks(context),
