@@ -517,11 +517,15 @@ export function ConfirmationQueueTable({
     router.refresh();
   }
 
+  const decisionInFlightRef = useRef(false);
+
   async function handleDecision(
     order: ConfirmationQueueItem,
     decision: QueueDecision,
     reason?: string,
   ): Promise<void> {
+    if (decisionInFlightRef.current) return;
+    decisionInFlightRef.current = true;
     setActingOrderId(order.id);
     const removeRow = (
       current: ConfirmationQueueResponse | undefined,
@@ -572,6 +576,7 @@ export function ConfirmationQueueTable({
           : t("orders.statusActions.updateFailed"),
       );
     } finally {
+      decisionInFlightRef.current = false;
       setActingOrderId(null);
     }
   }
@@ -581,7 +586,8 @@ export function ConfirmationQueueTable({
     decision: QueueDecision,
     reason?: string,
   ): Promise<void> {
-    if (targets.length === 0) return;
+    if (targets.length === 0 || decisionInFlightRef.current) return;
+    decisionInFlightRef.current = true;
     setBulkBusy(true);
     try {
       // Governed orders are confirmed in bulk through their own governed
@@ -608,6 +614,7 @@ export function ConfirmationQueueTable({
       }
       await refreshAfterDecisions();
     } finally {
+      decisionInFlightRef.current = false;
       setBulkBusy(false);
     }
   }

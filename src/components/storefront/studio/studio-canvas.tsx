@@ -221,7 +221,8 @@ export function StudioCanvas({
   // Guarded so a template switch never patches the incoming palette onto the outgoing template DOM.
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
-    if (!win || !html) return;
+    const targetOrigin = typeof window !== "undefined" ? window.location.origin : "";
+    if (!win || !html || !/^https?:\/\//i.test(targetOrigin)) return;
     if (lastRenderedTemplateRef.current !== draft.theme.template) return;
     const cssVars = storefrontThemeStyle(draft.theme) as Record<string, string>;
     win.postMessage(
@@ -239,7 +240,7 @@ export function StudioCanvas({
           announcement: draft.theme.announcement.text,
         },
       },
-      "*",
+      targetOrigin,
     );
   }, [
     draft.theme,
@@ -308,7 +309,8 @@ export function StudioCanvas({
   // Forward section selection / reveal from Host → Iframe without re-rendering HTML
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
-    if (!win) return;
+    const targetOrigin = typeof window !== "undefined" ? window.location.origin : "";
+    if (!win || !/^https?:\/\//i.test(targetOrigin)) return;
     win.postMessage(
       {
         type: "sf-studio:highlight",
@@ -316,7 +318,7 @@ export function StudioCanvas({
         sectionType: selectedSection?.type ?? null,
         scroll: Boolean(revealSectionId),
       },
-      "*",
+      targetOrigin,
     );
   }, [revealSectionId, selectedSection?.id, selectedSection?.type]);
 
@@ -590,6 +592,7 @@ export function StudioCanvas({
                 <iframe
                   ref={iframeRef}
                   data-studio-frame="true"
+                  sandbox="allow-scripts allow-same-origin"
                   title={t("storefront.studio.preview")}
                   srcDoc={srcDocHtml}
                   className="absolute top-0 start-0 border-0 bg-background"

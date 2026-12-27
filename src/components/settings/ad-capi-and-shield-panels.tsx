@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/hooks/use-i18n";
 
@@ -30,6 +31,7 @@ export function AdCapiPanel() {
   const [accessToken, setAccessToken] = useState("");
   const [stage, setStage] = useState<Stage>("confirmed");
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState<"tiktok" | "snapchat" | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const refresh = useCallback(async () => {
@@ -85,11 +87,25 @@ export function AdCapiPanel() {
 
   async function remove(platform: "tiktok" | "snapchat") {
     setBusy(platform);
+    setMessage(null);
     try {
-      await fetch(`/api/integrations/ad-capi?platform=${platform}`, { method: "DELETE" });
+      const res = await fetch(`/api/integrations/ad-capi?platform=${platform}`, { method: "DELETE" });
+      if (!res.ok) {
+        setMessage({
+          ok: false,
+          text: ui("تعذّر حذف بيانات الربط.", "Impossible de supprimer les identifiants.", "Failed to remove credentials."),
+        });
+        return;
+      }
       await refresh();
+    } catch {
+      setMessage({
+        ok: false,
+        text: ui("تعذّر الاتصال بالخادم.", "Erreur réseau lors de la suppression.", "Network error while removing credentials."),
+      });
     } finally {
       setBusy(null);
+      setConfirmRemove(null);
     }
   }
 
@@ -147,8 +163,15 @@ export function AdCapiPanel() {
                     </Button>
                   ) : null}
                   {item.configured && !isEditing ? (
-                    <Button type="button" size="sm" variant="outline" className="text-destructive" onClick={() => void remove(platform)}>
-                      <Trash2 className="size-4" />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="text-destructive"
+                      aria-label={ui(`حذف مفاتيح ${platform}`, `Supprimer les clés ${platform}`, `Remove ${platform} credentials`)}
+                      onClick={() => setConfirmRemove(platform)}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
                     </Button>
                   ) : null}
                 </div>
@@ -199,6 +222,20 @@ export function AdCapiPanel() {
           </div>
         ) : null}
       </CardContent>
+      <ConfirmDialog
+        open={confirmRemove !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmRemove(null);
+        }}
+        destructive
+        title={ui("حذف مفاتيح الإعلانات", "Supprimer les identifiants CAPI", "Remove ad platform credentials")}
+        description={ui(
+          "سيتم إيقاف إرسال أحداث التحويل لهذه المنصة حتى تعيد إدخال المفاتيح.",
+          "L'envoi d'événements de conversion pour cette plateforme s'arrêtera jusqu'à reconfiguration.",
+          "Server-side conversion events for this platform will stop until you reconnect it.",
+        )}
+        onConfirm={() => (confirmRemove ? remove(confirmRemove) : undefined)}
+      />
     </Card>
   );
 }
@@ -211,6 +248,7 @@ export function SahelShieldPanel({ canManage }: { canManage: boolean }) {
 
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [shieldError, setShieldError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -229,14 +267,27 @@ export function SahelShieldPanel({ canManage }: { canManage: boolean }) {
   }, [refresh]);
 
   async function toggle(next: boolean) {
+    const previous = enabled;
+    setEnabled(next);
     setBusy(true);
+    setShieldError(null);
     try {
       const res = await fetch("/api/risk/sahelshield", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ enabled: next }),
       });
-      if (res.ok) setEnabled(next);
+      if (!res.ok) {
+        setEnabled(previous);
+        setShieldError(
+          ui("تعذّر تحديث إعداد SahelShield.", "Impossible de mettre à jour SahelShield.", "Could not update SahelShield setting."),
+        );
+      }
+    } catch {
+      setEnabled(previous);
+      setShieldError(
+        ui("تعذّر الاتصال بالخادم.", "Erreur réseau lors de la mise à jour.", "Network error updating SahelShield."),
+      );
     } finally {
       setBusy(false);
     }
@@ -264,6 +315,11 @@ export function SahelShieldPanel({ canManage }: { canManage: boolean }) {
             "100% opt-in: warns you before shipping to repeat parcel refusers across Algeria, with zero customer names or real phone numbers ever shared.",
           )}
         </CardDescription>
+        {shieldError ? (
+          <div role="alert" className="mt-2 rounded-control bg-destructive-soft px-3 py-2 text-xs text-destructive-ink">
+            {shieldError}
+          </div>
+        ) : null}
       </CardHeader>
     </Card>
   );

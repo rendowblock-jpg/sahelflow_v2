@@ -975,6 +975,8 @@ function LandingPageVisualStudio({
                     onChange={(event) => setImageGap(Number(event.target.value))}
                     onMouseUp={() => void saveSpacing(imageGap)}
                     onTouchEnd={() => void saveSpacing(imageGap)}
+                    onKeyUp={() => void saveSpacing(imageGap)}
+                    onBlur={() => void saveSpacing(imageGap)}
                     aria-label={t("storefronts.landing.imageGap")}
                     className="w-28 accent-primary"
                   />
@@ -1089,6 +1091,7 @@ function LandingPageVisualStudio({
               <div className="relative h-[580px] w-full overflow-hidden bg-background">
                 <iframe
                   data-landing-studio-frame="true"
+                  sandbox="allow-scripts allow-same-origin"
                   title={page.name}
                   srcDoc={srcDocHtml}
                   className="absolute top-0 start-0 border-0 bg-background"
@@ -1096,7 +1099,7 @@ function LandingPageVisualStudio({
                     width: 390,
                     height: Math.round(580 / (344 / 390)),
                     transform: `scale(${(344 / 390).toFixed(4)})`,
-                    transformOrigin: "top left",
+                    transformOrigin: locale === "ar" ? "top right" : "top left",
                   }}
                 />
               </div>

@@ -54,15 +54,25 @@ export function ThemePanel({ draft, commit }: { draft: StorefrontStudioDraft; co
         <PanelHeader title={t("storefront.studio.templateTitle")} />
         <TemplateGallery
           value={theme.template}
-          onChange={(template) =>
+          onChange={(template) => {
+            const currentPreset = STOREFRONT_TEMPLATE_PRESETS[theme.template];
+            const nextPreset = STOREFRONT_TEMPLATE_PRESETS[template];
+            const keptCustomPrimary =
+              currentPreset &&
+              theme.primaryColor.toUpperCase() !== currentPreset.primaryColor.toUpperCase();
+            const keptCustomAccent =
+              currentPreset &&
+              theme.accentColor.toUpperCase() !== currentPreset.accentColor.toUpperCase();
             commit({
               ...draft,
               theme: {
                 ...switchStorefrontTemplate(theme, template),
-                ...STOREFRONT_TEMPLATE_PRESETS[template],
+                ...nextPreset,
+                ...(keptCustomPrimary ? { primaryColor: theme.primaryColor } : {}),
+                ...(keptCustomAccent ? { accentColor: theme.accentColor } : {}),
               },
-            })
-          }
+            });
+          }}
         />
         {isStorefrontStyleId(theme.template) ? (
           <div className="mt-4 space-y-1.5" data-storefront-mode={theme.mode ?? "landing"}>
@@ -120,7 +130,7 @@ export function ThemePanel({ draft, commit }: { draft: StorefrontStudioDraft; co
                   <span className="w-1/4" style={{ background: palette.surfaceColor }} />
                 </span>
                 <span className="mt-1 block truncate text-caption font-medium">
-                  {palette.fallbackLabel ?? t(`storefront.studio.palette.${palette.id}`)}
+                  {t(`storefront.studio.palette.${palette.id}`)}
                 </span>
                 {activePalette === palette.id ? (
                   <Check className="absolute end-1 top-1 size-3.5 rounded-full bg-primary p-0.5 text-primary-foreground" aria-hidden="true" />

@@ -12,11 +12,22 @@ export async function openBatchA6PrintSheet(
   if (uniqueIds.length === 0) {
     return { ok: false, error: "No deliveries selected for label printing." };
   }
-  const response = await fetch("/api/delivery/labels/batch", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ deliveryIds: uniqueIds }),
-  });
+  let response: Response;
+  try {
+    response = await fetch("/api/delivery/labels/batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ deliveryIds: uniqueIds }),
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error && error.message
+          ? error.message
+          : "Network error while generating A6 labels.",
+    };
+  }
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { error?: string };
     return { ok: false, error: body.error || "Failed to generate A6 labels." };

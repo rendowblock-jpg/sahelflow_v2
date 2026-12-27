@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   Download,
   FileArchive,
@@ -304,76 +304,63 @@ function InboxMediaLightbox({
 }) {
   const [zoomed, setZoomed] = useState(false);
 
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        onClose();
-      }
-    };
-    document.addEventListener("keydown", handleKey);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [onClose]);
-
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={alt}
-      data-inbox-lightbox="true"
-      className="fixed inset-0 z-[80] flex flex-col bg-black/90 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="flex items-center justify-end gap-2 p-3"
-        onClick={(event) => event.stopPropagation()}
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent
+        showCloseButton={false}
+        data-inbox-lightbox="true"
+        className="fixed inset-0 z-[80] flex h-screen w-screen max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-0 bg-black/90 p-0 backdrop-blur-sm"
       >
-        <DownloadButton
-          href={downloadHref}
-          fallbackName={fallbackName}
-          locale={locale}
-          onFailure={() => toast.error(getInboxMediaCopy(locale, "downloadFailed"))}
-          label={getInboxMediaCopy(locale, "download")}
-          compact
-        />
-        <button
-          type="button"
-          autoFocus
-          aria-label={getInboxWorkspaceCopy(locale, "closeFullscreen")}
-          onClick={onClose}
-          className="inline-flex size-9 max-sm:size-11 items-center justify-center rounded-full text-white/90 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70"
-        >
-          <X className="size-5" aria-hidden="true" />
-        </button>
-      </div>
-      <div
-        className={cn(
-          "flex min-h-0 flex-1 items-center justify-center p-4",
-          zoomed && "cursor-zoom-out items-start justify-start overflow-auto",
-        )}
-        onClick={(event) => event.stopPropagation()}
-      >
-        {/* The authenticated endpoint is dynamic and intentionally bypasses Next image optimization. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={src}
-          alt={alt}
-          onClick={() => setZoomed((current) => !current)}
+        <DialogTitle className="sr-only">{alt}</DialogTitle>
+        <div className="flex items-center justify-end gap-2 p-3">
+          <button
+            type="button"
+            aria-pressed={zoomed}
+            onClick={() => setZoomed((current) => !current)}
+            className="inline-flex h-9 items-center justify-center rounded-full px-3 text-xs font-medium text-white/90 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            {zoomed ? "100%" : "175%"}
+          </button>
+          <DownloadButton
+            href={downloadHref}
+            fallbackName={fallbackName}
+            locale={locale}
+            onFailure={() => toast.error(getInboxMediaCopy(locale, "downloadFailed"))}
+            label={getInboxMediaCopy(locale, "download")}
+            compact
+          />
+          <button
+            type="button"
+            autoFocus
+            aria-label={getInboxWorkspaceCopy(locale, "closeFullscreen")}
+            onClick={onClose}
+            className="inline-flex size-9 max-sm:size-11 items-center justify-center rounded-full text-white/90 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+        <div
           className={cn(
-            "max-h-full max-w-full object-contain transition-transform duration-200",
-            zoomed
-              ? "max-w-none origin-top-left cursor-zoom-out scale-[1.75]"
-              : "cursor-zoom-in",
+            "flex min-h-0 flex-1 items-center justify-center p-4",
+            zoomed && "cursor-zoom-out items-start justify-start overflow-auto",
           )}
-        />
-      </div>
-    </div>,
-    document.body,
+        >
+          {/* The authenticated endpoint is dynamic and intentionally bypasses Next image optimization. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt={alt}
+            onClick={() => setZoomed((current) => !current)}
+            className={cn(
+              "max-h-full max-w-full object-contain transition-transform duration-200",
+              zoomed
+                ? "max-w-none origin-top-left cursor-zoom-out scale-[1.75]"
+                : "cursor-zoom-in",
+            )}
+          />
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
