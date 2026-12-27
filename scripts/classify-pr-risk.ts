@@ -54,9 +54,18 @@ function isFastPhaseCheckpoint(path: string): boolean {
   );
 }
 
+function isMobileIsolatedPath(path: string): boolean {
+  return (
+    path.startsWith("mobile/") ||
+    path === ".github/workflows/mobile-ci.yml" ||
+    path === ".github/workflows/mobile-release.yml"
+  );
+}
+
 function isFastAuthorityOnly(path: string): boolean {
   return (
     isDocumentationOnly(path) ||
+    isMobileIsolatedPath(path) ||
     path === "scripts/sf-audit.ts" ||
     path === "scripts/verify-current-frontier.ts" ||
     isFastPhaseCheckpoint(path)

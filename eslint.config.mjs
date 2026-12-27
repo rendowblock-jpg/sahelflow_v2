@@ -65,6 +65,8 @@ const eslintConfig = [
       "**/*.cjs",
       // Static marketing site (sahelflow.com): plain build script + assets
       "marketing/**",
+      // Standalone SahelFlow Mobile Companion APK workspace (isolated CI & lint)
+      "mobile/**",
       // Agent tooling (standalone bun scripts, not app code)
       "sf-audit/**",
       "sf-browser/**",

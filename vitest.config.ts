@@ -44,7 +44,7 @@ export default defineConfig({
       // Not listed on purpose (OPS-01): protected-data-migration-cli,
       // verify-updater-artifact and verify-updater-contract spawn `bun`.
     ],
-    exclude: ["**/node_modules/**", "src-tauri", "playwright-report"],
+    exclude: ["**/node_modules/**", "src-tauri", "playwright-report", "mobile/**"],
     // Database-backed tests in src/lib/data/__tests__/ use a shared SQLite DB
     // and truncate tables in beforeEach — parallel file execution would cause
     // race conditions (file A's cleanDb deletes file B's in-flight test data).
