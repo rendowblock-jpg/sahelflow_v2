@@ -4,16 +4,21 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Mobile release version (e.g. 1.0.0)"
+        description: "Mobile release version (strict semver X.Y.Z, e.g. 1.1.0)"
         required: true
-        default: "1.0.0"
+        type: string
+      version_code:
+        description: "Monotonic Android versionCode positive integer (e.g. 2)"
+        required: true
+        type: string
       release_notes:
         description: "Release notes shown in GitHub Release & in-app updater"
         required: false
         default: "SahelFlow Mobile Companion — Autonomous COD Android APK"
+        type: string
   push:
     tags:
-      - "mobile-v*"
+      - "sahelflow-mobile-v*"
 
 permissions:
   contents: write
@@ -27,33 +32,98 @@ jobs:
     name: Build & Publish Signed Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 35
+
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 17
 
-      - name: Resolve release version
+      - name: Resolve & validate release metadata
         id: ver
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
-            V="${GITHUB_REF_NAME#mobile-v}"
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "push" ]; then
+            if [[ "${GITHUB_REF_NAME}" != sahelflow-mobile-v* ]]; then
+              echo "::error::Tag ${GITHUB_REF_NAME} must start with sahelflow-mobile-v"
+              exit 1
+            fi
+            V="${GITHUB_REF_NAME#sahelflow-mobile-v}"
+            VC="$(node -e '
+              const fs = require("node:fs");
+              const pkg = JSON.parse(fs.readFileSync("mobile/package.json", "utf8"));
+              if (pkg.version !== process.argv[1]) {
+                console.error("mobile/package.json version does not match tag version:", pkg.version, "vs", process.argv[1]);
+                process.exit(1);
+              }
+              const cfg = fs.readFileSync("mobile/app.config.ts", "utf8");
+              const m = cfg.match(/DEFAULT_ANDROID_VERSION_CODE\s*=\s*([1-9][0-9]*)/);
+              if (!m) {
+                console.error("Could not resolve DEFAULT_ANDROID_VERSION_CODE from mobile/app.config.ts");
+                process.exit(1);
+              }
+              process.stdout.write(m[1]);
+            ' "${V}")"
           else
-            V="${{ inputs.version }}"
+            V="${INPUT_VERSION}"
+            VC="${INPUT_VERSION_CODE}"
           fi
+
+          if [[ ! "${V}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid version '${V}' — expected strict semver X.Y.Z"
+            exit 1
+          fi
+          if [[ ! "${VC}" =~ ^[1-9][0-9]*$ ]] || [ "${VC}" -gt 2100000000 ]; then
+            echo "::error::Invalid version_code '${VC}' — expected positive integer <= 2100000000"
+            exit 1
+          fi
+
+          TAG="sahelflow-mobile-v${V}"
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "::error::Release ${TAG} already exists. Refusing to overwrite an existing tag."
+            exit 1
+          fi
+
+          # Enforce monotonic versionCode against previously published mobile releases
+          MAX_PREV_VC="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=50" --jq '
+            [ .[] | select(.tag_name | startswith("sahelflow-mobile-v")) | .assets[]? | select(.name == "latest-android.json") | .browser_download_url ] | .[]
+          ' | while IFS= read -r url; do
+            [ -z "${url}" ] && continue
+            curl -fsSL "${url}" | node -e '
+              let buf = "";
+              process.stdin.on("data", (d) => { buf += d; });
+              process.stdin.on("end", () => {
+                try {
+                  const j = JSON.parse(buf);
+                  if (Number.isInteger(j.versionCode) && j.versionCode > 0) console.log(j.versionCode);
+                } catch {}
+              });
+            ' || true
+          done | sort -n | tail -n 1)"
+          if [ -n "${MAX_PREV_VC}" ] && [ "${VC}" -le "${MAX_PREV_VC}" ]; then
+            echo "::error::version_code ${VC} must be strictly greater than previous max published versionCode (${MAX_PREV_VC})"
+            exit 1
+          fi
+
           echo "version=${V}" >> "$GITHUB_OUTPUT"
-          echo "tag=sahelflow-mobile-v${V}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VC}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Install mobile dependencies
         working-directory: mobile
@@ -62,15 +132,24 @@ jobs:
       - name: Verify TypeScript & unit tests before release
         working-directory: mobile
         run: |
+          set -euo pipefail
           npm run typecheck
           npm test
 
       - name: Expo Android Prebuild
         working-directory: mobile
-        run: npx expo prebuild --platform android --clean --no-install
+        env:
+          SF_MOBILE_VERSION: ${{ steps.ver.outputs.version }}
+          SF_MOBILE_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          npx expo prebuild --platform android --clean --no-install
+          grep -Eq "versionCode[[:space:]]+${SF_MOBILE_VERSION_CODE}\b" android/app/build.gradle
+          grep -Fq "versionName \"${SF_MOBILE_VERSION}\"" android/app/build.gradle
 
-      - name: Prepare Android Release Keystore
-        working-directory: mobile/android/app
+      - name: Assemble & Sign Release APK
+        working-directory: mobile/android
+        shell: bash
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -78,64 +157,159 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -n "${KEYSTORE_B64}" ]; then
-            echo "${KEYSTORE_B64}" | base64 --decode > sahelflow-release.keystore
-            echo "STORE_PASS=${STORE_PASS}" >> "$GITHUB_ENV"
-            echo "KEY_ALIAS=${KEY_ALIAS}" >> "$GITHUB_ENV"
-            echo "KEY_PASS=${KEY_PASS}" >> "$GITHUB_ENV"
-            echo "SIGNING_KIND=production-secret-keystore" >> "$GITHUB_ENV"
-          else
-            # Deterministic fallback signing key when production keystore secrets are not yet configured
-            keytool -genkeypair -v -storetype PKCS12 \
-              -keystore sahelflow-release.keystore \
-              -alias sahelflow-mobile \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass sahelflow2026 -keypass sahelflow2026 \
-              -dname "CN=SahelFlow Mobile, O=SahelFlow, C=DZ"
-            echo "STORE_PASS=sahelflow2026" >> "$GITHUB_ENV"
-            echo "KEY_ALIAS=sahelflow-mobile" >> "$GITHUB_ENV"
-            echo "KEY_PASS=sahelflow2026" >> "$GITHUB_ENV"
-            echo "SIGNING_KIND=ephemeral-internal-keystore" >> "$GITHUB_ENV"
+          umask 077
+
+          if [ -z "${KEYSTORE_B64}" ] || [ -z "${STORE_PASS}" ] || [ -z "${KEY_ALIAS}" ] || [ -z "${KEY_PASS}" ]; then
+            echo "::error::Missing required Android release signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Refusing to build with an ephemeral keystore."
+            exit 1
           fi
 
-      - name: Assemble & Sign Release APK
-        working-directory: mobile/android
-        run: |
-          set -euo pipefail
-          ./gradlew assembleRelease --no-daemon \
-            -Pandroid.injected.signing.store.file="$(pwd)/app/sahelflow-release.keystore" \
-            -Pandroid.injected.signing.store.password="${STORE_PASS}" \
-            -Pandroid.injected.signing.key.alias="${KEY_ALIAS}" \
-            -Pandroid.injected.signing.key.password="${KEY_PASS}"
+          SIGNING_DIR="$(mktemp -d "${RUNNER_TEMP}/sf-android-signing-XXXXXX")"
+          chmod 700 "${SIGNING_DIR}"
+          KEYSTORE_PATH="${SIGNING_DIR}/sahelflow-release.keystore"
+          SIGNING_PROPS="${SIGNING_DIR}/signing.properties"
+          GRADLE_USER_PROPS="${HOME}/.gradle/gradle.properties"
+          GRADLE_PROPS_BACKUP="${SIGNING_DIR}/gradle.properties.orig"
 
-      - name: Package APK & latest-android.json manifest
+          cleanup() {
+            if [ -f "${GRADLE_USER_PROPS}" ]; then
+              shred -u "${GRADLE_USER_PROPS}" 2>/dev/null || rm -f "${GRADLE_USER_PROPS}"
+            fi
+            if [ -f "${GRADLE_PROPS_BACKUP}" ]; then
+              cp "${GRADLE_PROPS_BACKUP}" "${GRADLE_USER_PROPS}"
+              chmod 600 "${GRADLE_USER_PROPS}"
+            fi
+            if [ -d "${SIGNING_DIR}" ]; then
+              find "${SIGNING_DIR}" -type f -exec shred -u {} + 2>/dev/null || true
+              rm -rf "${SIGNING_DIR}"
+            fi
+          }
+          trap cleanup EXIT
+
+          printf '%s' "${KEYSTORE_B64}" | base64 --decode > "${KEYSTORE_PATH}"
+          chmod 600 "${KEYSTORE_PATH}"
+          if [ ! -s "${KEYSTORE_PATH}" ]; then
+            echo "::error::Decoded Android keystore is empty."
+            exit 1
+          fi
+
+          keytool -list \
+            -keystore "${KEYSTORE_PATH}" \
+            -alias "${KEY_ALIAS}" \
+            -storepass:env STORE_PASS >/dev/null
+
+          mkdir -p "${HOME}/.gradle"
+          if [ -f "${GRADLE_USER_PROPS}" ]; then
+            cp "${GRADLE_USER_PROPS}" "${GRADLE_PROPS_BACKUP}"
+            chmod 600 "${GRADLE_PROPS_BACKUP}"
+          fi
+
+          KEYSTORE_PATH="${KEYSTORE_PATH}" SIGNING_PROPS="${SIGNING_PROPS}" GRADLE_PROPS_BACKUP="${GRADLE_PROPS_BACKUP}" node -e '
+            const fs = require("node:fs");
+            const escapeProp = (v) =>
+              String(v)
+                .replace(/\\/g, "\\\\")
+                .replace(/\r/g, "\\r")
+                .replace(/\n/g, "\\n")
+                .replace(/\t/g, "\\t")
+                .replace(/^ /g, "\\ ");
+            const existing = fs.existsSync(process.env.GRADLE_PROPS_BACKUP)
+              ? fs.readFileSync(process.env.GRADLE_PROPS_BACKUP, "utf8").trimEnd() + "\n"
+              : "";
+            const signingBlock = [
+              `android.injected.signing.store.file=${escapeProp(process.env.KEYSTORE_PATH)}`,
+              `android.injected.signing.store.password=${escapeProp(process.env.STORE_PASS)}`,
+              `android.injected.signing.key.alias=${escapeProp(process.env.KEY_ALIAS)}`,
+              `android.injected.signing.key.password=${escapeProp(process.env.KEY_PASS)}`,
+            ].join("\n") + "\n";
+            fs.writeFileSync(process.env.SIGNING_PROPS, existing + signingBlock, { encoding: "utf8", mode: 0o600 });
+            fs.chmodSync(process.env.SIGNING_PROPS, 0o600);
+          '
+
+          cp "${SIGNING_PROPS}" "${GRADLE_USER_PROPS}"
+          chmod 600 "${GRADLE_USER_PROPS}"
+
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Ensure signing material is shredded
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p mobile-release-out
-          APK_NAME="SahelFlow-Mobile-v${{ steps.ver.outputs.version }}.apk"
-          cp mobile/android/app/build/outputs/apk/release/app-release.apk "mobile-release-out/${APK_NAME}"
-          SHA=$(sha256sum "mobile-release-out/${APK_NAME}" | awk '{print $1}')
-          echo "${SHA}  ${APK_NAME}" > "mobile-release-out/${APK_NAME}.sha256"
-          cat > mobile-release-out/latest-android.json <<EOF
-          {
-            "version": "${{ steps.ver.outputs.version }}",
-            "versionCode": 1,
-            "apkUrl": "https://github.com/${{ github.repository }}/releases/download/${{ steps.ver.outputs.tag }}/${APK_NAME}",
-            "sha256": "${SHA}",
-            "signing": "${SIGNING_KIND}",
-            "notes": "${{ inputs.release_notes || 'SahelFlow Mobile Companion APK' }}"
-          }
-          EOF
+          find "${RUNNER_TEMP}" -maxdepth 2 -path "${RUNNER_TEMP}/sf-android-signing-*" -type f -exec shred -u {} + 2>/dev/null || true
+          rm -rf "${RUNNER_TEMP}"/sf-android-signing-* 2>/dev/null || true
+          if [ -f "${HOME}/.gradle/gradle.properties" ] && grep -q "android.injected.signing." "${HOME}/.gradle/gradle.properties"; then
+            shred -u "${HOME}/.gradle/gradle.properties" 2>/dev/null || rm -f "${HOME}/.gradle/gradle.properties"
+          fi
 
-      - name: Publish GitHub Release
+      - name: Package APK & latest-android.json manifest
+        shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ steps.ver.outputs.version }}
+          RELEASE_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          REPO_SLUG: ${{ github.repository }}
         run: |
           set -euo pipefail
-          TAG="${{ steps.ver.outputs.tag }}"
-          TITLE="SahelFlow Mobile v${{ steps.ver.outputs.version }} (Android APK)"
-          gh release delete "${TAG}" --yes 2>/dev/null || true
-          gh release create "${TAG}" mobile-release-out/* \
-            --title "${TITLE}" \
-            --notes "Signed Android APK (${SIGNING_KIND}). Install directly on Android or scan QR from SahelFlow Desktop."
+          mkdir -p mobile-release-out
+          APK_NAME="SahelFlow-Mobile-v${RELEASE_VERSION}.apk"
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk "mobile-release-out/${APK_NAME}"
+          SHA="$(sha256sum "mobile-release-out/${APK_NAME}" | awk '{print $1}')"
+          printf '%s  %s\n' "${SHA}" "${APK_NAME}" > "mobile-release-out/${APK_NAME}.sha256"
+          APK_NAME="${APK_NAME}" APK_SHA256="${SHA}" node -e '
+            const fs = require("node:fs");
+            const version = process.env.RELEASE_VERSION;
+            const versionCode = Number.parseInt(process.env.RELEASE_VERSION_CODE || "", 10);
+            const tag = process.env.RELEASE_TAG;
+            const repo = process.env.REPO_SLUG;
+            const apkName = process.env.APK_NAME;
+            const sha256 = process.env.APK_SHA256;
+            const rawNotes = (process.env.RELEASE_NOTES || "").trim();
+            const notes = rawNotes || "SahelFlow Mobile Companion APK";
+            if (!Number.isSafeInteger(versionCode) || versionCode < 1) {
+              throw new Error("Invalid RELEASE_VERSION_CODE");
+            }
+            const manifest = {
+              version,
+              versionCode,
+              apkUrl: `https://github.com/${repo}/releases/download/${tag}/${apkName}`,
+              sha256,
+              signing: "production-secret-keystore",
+              notes,
+            };
+            fs.writeFileSync("mobile-release-out/latest-android.json", JSON.stringify(manifest, null, 2) + "\n", "utf8");
+          '
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.ver.outputs.version }}
+          RELEASE_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "::error::Release ${RELEASE_TAG} already exists. Refusing to overwrite an existing tag."
+            exit 1
+          fi
+          NOTES_FILE="$(mktemp "${RUNNER_TEMP}/sf-mobile-notes-XXXXXX.md")"
+          trap 'rm -f "${NOTES_FILE}"' EXIT
+          node -e '
+            const fs = require("node:fs");
+            const notes = (process.env.RELEASE_NOTES || "").trim() || "SahelFlow Mobile Companion APK";
+            const body = [
+              notes,
+              "",
+              `- Version: \`${process.env.RELEASE_VERSION}\` (\`versionCode: ${process.env.RELEASE_VERSION_CODE}\`)`,
+              "- Signing: `production-secret-keystore`",
+              "- Install directly on Android or scan the pairing QR from SahelFlow Desktop.",
+            ].join("\n") + "\n";
+            fs.writeFileSync(process.argv[1], body, "utf8");
+          ' "${NOTES_FILE}"
+          gh release create "${RELEASE_TAG}" mobile-release-out/* --repo "${GITHUB_REPOSITORY}" \
+            --latest=false \
+            --title "SahelFlow Mobile v${RELEASE_VERSION} (Android APK)" \
+            --notes-file "${NOTES_FILE}"
