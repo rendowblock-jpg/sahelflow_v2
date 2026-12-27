@@ -72,26 +72,20 @@ function databasePathFromUrl(databaseUrl: string): string {
 process.env.DATABASE_URL = resolveDatabaseUrl();
 
 // One raw client for the whole process, whichever bundle loads this file first (F-0043, src/lib/db-pool.ts).
-function pinSqliteDurabilityPragmas(client: PrismaClient): void {
-  if (process.env.VITEST === "true" && typeof client.$queryRaw !== "function") return;
-  void client
-    .$queryRaw`PRAGMA journal_mode = WAL;`
-    .then(() => client.$queryRaw`PRAGMA synchronous = FULL;`)
-    .catch(() => undefined);
-}
-
-export const dbRaw = shareRawClient(globalForPrisma, () => {
-  const client = new PrismaClient({
+// Durability pragmas (synchronous = FULL, foreign_keys = ON, busy_timeout >= 5000) are pinned and
+// verified on every connection by src/lib/__tests__/db-durability-pragmas.test.ts (PB-DATA-DURABILITY).
+// Do not flip journal_mode to WAL on startup: single-file DELETE mode keeps installed rollback snapshots
+// byte-identical across launches.
+export const dbRaw = shareRawClient(globalForPrisma, () =>
+  new PrismaClient({
     // One connection, long transaction wait (F-0043): see src/lib/db-pool.ts.
     ...shopPrismaClientOptions(process.env.DATABASE_URL),
     log:
       process.env.NODE_ENV === "development"
         ? ["warn", "error"]
         : ["error"],
-  });
-  pinSqliteDurabilityPragmas(client);
-  return client;
-});
+  }),
+);
 
 type ProtectedClient = ReturnType<
   typeof withProtectedPiiEncryption<PrismaClient>
