@@ -10,6 +10,7 @@ import { DualBarChart } from "@/components/charts/dual-bar-chart";
 import { PageHeader } from "@/components/shared/page-header";
 import { StateSurface } from "@/components/shared/state-surface";
 import { StatCard } from "@/components/shared/stat-card";
+import { BdiValue } from "@/components/ui/bdi-value";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -252,7 +253,7 @@ export function AccountingView({
                           <TableCell className="text-end font-medium tabular-nums">
                             {/* Isolate the signed amount so the minus glyph never
                                 marries the surrounding RTL label direction. */}
-                            <span dir="ltr">−{formatDZD(expense.amount, locale)}</span>
+                            <BdiValue>−{formatDZD(expense.amount, locale)}</BdiValue>
                           </TableCell>
                           <TableCell className="max-w-xs text-muted-foreground">{expense.notes ?? "—"}</TableCell>
                           {canUpdate ? (

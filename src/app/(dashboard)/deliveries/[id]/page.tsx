@@ -19,7 +19,7 @@ import { assertTrustedAction, requireTrustedAction, trustedActionAllowed } from 
 import { isCanonicalOrderAuthority } from "@/lib/orders/manual-order-authority";
 import { CourierTestingChip } from "@/components/deliveries/courier-testing-note";
 import { deliveryProviderConfig, orderStatusStyles } from "@/lib/shared";
-import { deliveryStatusI18nKey, statusI18nKey } from "@/lib/shared/status-colors";
+import { deliveryStatusBadgeVariant, deliveryStatusI18nKey, statusI18nKey } from "@/lib/shared/status-colors";
 import { formatDZD, formatDate } from "@/lib/utils";
 import { displayWilaya } from "@/lib/wilaya-display";
 
@@ -113,7 +113,7 @@ export default async function DeliveryDetailPage({ params }: PageProps) {
           </span>
         }
         actions={
-          <Badge variant={delivery.status === "delivered" ? "success" : terminalFailure ? "danger" : needsDecision ? "warning" : "primary"}>
+          <Badge variant={needsDecision ? "warning" : deliveryStatusBadgeVariant(delivery.status)}>
             {needsDecision
               ? t("deliveries.reconcile.needsDecision")
               : t(deliveryStatusI18nKey(delivery.status))}

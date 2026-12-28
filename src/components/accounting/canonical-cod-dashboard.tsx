@@ -4,8 +4,8 @@ import { useMemo, useState, type ComponentType } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  Banknote,
   CheckCircle2,
-  CircleDollarSign,
   Clock3,
   Loader2,
   ReceiptText,
@@ -423,7 +423,7 @@ export function CanonicalCodDashboard({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard label={t("codReconciliation.expected")} hint={t("codReconciliation.def.expected")} value={summary.totals.expectedReceivable} icon={CircleDollarSign} locale={locale} />
+        <SummaryCard label={t("codReconciliation.expected")} hint={t("codReconciliation.def.expected")} value={summary.totals.expectedReceivable} icon={Banknote} locale={locale} />
         <SummaryCard label={t("codReconciliation.collectedTotal")} hint={t("codReconciliation.def.collected")} value={summary.totals.effectiveCollected} icon={CheckCircle2} locale={locale} />
         <SummaryCard label={t("codReconciliation.grossRemitted")} hint={t("codReconciliation.def.remitted")} value={summary.totals.grossRemitted} icon={ReceiptText} locale={locale} />
         <SummaryCard label={t("codReconciliation.net")} hint={t("codReconciliation.def.net")} value={summary.totals.netReceived} icon={Scale} locale={locale} />

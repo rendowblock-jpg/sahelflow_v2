@@ -37,6 +37,7 @@ export {
   type SegmentedOption,
 } from "@/components/system/segmented-control";
 export { EntryShell, type EntryPoint } from "@/components/system/entry-shell";
+export { BdiValue, type BdiValueProps } from "@/components/ui/bdi-value";
 
 /**
  * The canonical empty / loading / failure surface.
