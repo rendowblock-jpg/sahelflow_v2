@@ -1172,9 +1172,9 @@ describe("disabled primary button contrast contract (UX-P0-09)", () => {
 
   it("keeps disabled primary buttons >= 3:1 across every preset, dark fallback, and surface", () => {
     const button = source("../../ui/button.tsx");
-    const lightFillAlpha = Number(button.match(/disabled:bg-primary/(d+)/)?.[1] ?? 0) / 100;
-    const darkFillAlpha = Number(button.match(/dark:disabled:bg-primary/(d+)/)?.[1] ?? 0) / 100;
-    const darkTextAlpha = Number(button.match(/dark:disabled:text-foreground/(d+)/)?.[1] ?? 0) / 100;
+    const lightFillAlpha = Number(button.match(new RegExp("disabled:bg-primary/(\\d+)"))?.[1] ?? 0) / 100;
+    const darkFillAlpha = Number(button.match(new RegExp("dark:disabled:bg-primary/(\\d+)"))?.[1] ?? 0) / 100;
+    const darkTextAlpha = Number(button.match(new RegExp("dark:disabled:text-foreground/(\\d+)"))?.[1] ?? 0) / 100;
     expect(lightFillAlpha).toBeGreaterThan(0);
     expect(darkFillAlpha).toBeGreaterThan(0);
     expect(darkTextAlpha).toBeGreaterThan(0);
