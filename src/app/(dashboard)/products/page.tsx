@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { AlertTriangle, Boxes, DollarSign, Package } from "lucide-react";
+import { AlertTriangle, Banknote, Boxes, Package } from "lucide-react";
 
 import { ProductsDataTable } from "@/components/products/products-data-table";
 import { OfflineWriteGate } from "@/components/orders/offline-write-gate";
@@ -112,7 +112,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
         <StatCard
           label={t("products.inventoryValue")}
           value={formatDZD(summary.inventoryValue, locale)}
-          icon={<DollarSign />}
+          icon={<Banknote />}
         />
       </div>
 

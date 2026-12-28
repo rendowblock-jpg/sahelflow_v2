@@ -51,6 +51,8 @@ function logo(key: LogoKey) {
         src={LOGOS[key]}
         alt=""
         aria-hidden="true"
+        width={48}
+        height={48}
         draggable={false}
         decoding="async"
         className={cn("shrink-0 object-contain", className)}
@@ -162,6 +164,8 @@ export function BrandLogo({
         src={LOGOS[key]}
         alt=""
         aria-hidden="true"
+        width={48}
+        height={48}
         draggable={false}
         decoding="async"
         className="size-full object-contain"

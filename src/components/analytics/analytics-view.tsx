@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, ArrowDown, ArrowUp, BarChart3, Clock, DollarSign, MapPin, Minus, Package, RotateCcw, ShoppingCart, TrendingDown, TrendingUp, Truck, Users } from "lucide-react";
+import { Activity, ArrowDown, ArrowUp, Banknote, BarChart3, Clock, MapPin, Minus, Package, RotateCcw, ShoppingCart, TrendingDown, TrendingUp, Truck, Users } from "lucide-react";
 import { AnalyticsExportButton } from "@/components/analytics/analytics-export-button";
 import { AnalyticsRangeControls } from "@/components/analytics/analytics-range-controls";
 import { CourierPerformanceSection } from "@/components/analytics/courier-performance-section";
@@ -710,7 +710,7 @@ export function AnalyticsView({
       <Card data-analytics-section="sku-pnl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <DollarSign className="size-4" aria-hidden="true" />
+            <Banknote className="size-4" aria-hidden="true" />
             {t("analytics.skuPnl")}
           </CardTitle>
         </CardHeader>

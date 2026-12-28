@@ -35,3 +35,13 @@ export function statusI18nKey(status: string): string {
 export function deliveryStatusI18nKey(status: string): string {
   return `deliveries.status.${status.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())}`;
 }
+
+export type DeliveryStatusBadgeVariant = "success" | "danger" | "warning" | "primary";
+
+/** Canonical semantic badge variant for a courier delivery status (matches DeliveryStatusBadge). */
+export function deliveryStatusBadgeVariant(status: string): DeliveryStatusBadgeVariant {
+  if (status === "delivered") return "success";
+  if (status === "returned" || status === "refused" || status === "failed") return "danger";
+  if (status === "pending") return "warning";
+  return "primary";
+}

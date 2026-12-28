@@ -2,11 +2,11 @@ import type { LucideIcon } from "lucide-react";
 
 import type { Phase2Action } from "@/lib/identity/permissions";
 import {
+  Banknote,
   BarChart3,
   Bot,
   Calculator,
   Clock,
-  DollarSign,
   LayoutDashboard,
   MessageSquare,
   Package,
@@ -177,7 +177,7 @@ export const navigationDomains: readonly NavigationDomain[] = [
         "cod-reconciliation",
         "nav.codReconciliation",
         "/accounting/cod-reconciliation",
-        DollarSign,
+        Banknote,
         ["cod", "cash", "remittance", "reconcile"],
         true,
         ["accounting.read"],

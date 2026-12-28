@@ -14,6 +14,8 @@ const buttonVariants = cva(
           "shadow-[var(--shadow-btn-rested)] hover:bg-primary-hover hover:shadow-[var(--shadow-btn-hover)]",
           "active:bg-primary active:shadow-[var(--shadow-btn-active)] active:translate-y-px",
           "focus-visible:shadow-[var(--shadow-btn-focused)]",
+          "disabled:opacity-100 disabled:bg-primary/75 disabled:text-primary-foreground disabled:shadow-none",
+          "dark:disabled:bg-primary/25 dark:disabled:text-foreground/85 dark:disabled:ring-1 dark:disabled:ring-inset dark:disabled:ring-primary/30",
         ),
         destructive:
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",

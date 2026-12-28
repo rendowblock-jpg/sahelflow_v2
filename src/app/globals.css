@@ -763,9 +763,15 @@
    The helper below auto-flips directional icons in RTL contexts. */
 @layer utilities {
   /* Direction-aware icon flip — use on chevrons/arrows that must point
-     the "forward" direction. In RTL, forward = left. */
-  [dir="rtl"] .icon-rtl-flip {
+     the logical direction (forward = left and back = right in RTL).
+     Uses :dir(rtl)/:dir(ltr) so nested dir="ltr" islands stay unflipped. */
+  .icon-rtl-flip:dir(rtl) {
     transform: scaleX(-1);
+    transform-origin: center;
+  }
+
+  .icon-rtl-flip:dir(ltr) {
+    transform: none;
   }
 
   /* Force a specific direction for elements that must not flip

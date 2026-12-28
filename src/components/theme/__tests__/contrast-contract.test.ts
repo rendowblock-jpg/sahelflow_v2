@@ -1125,3 +1125,98 @@ describe("ink on a tint, part two: the primary ink and palette tints (F-0013)", 
     }
   });
 });
+
+/*
+ * UX-P0-09 (2026-12-28): Disabled primary buttons previously used bare
+ * `disabled:opacity-50`, dropping Light-mode buttons to ~2.1:1 on white cards
+ * and rendering Dark-mode emerald buttons as dark charcoal on murky dark green.
+ * Pin explicit disabled primary tokens in button.tsx and verify >= 3:1 legibility
+ * in both Light and Dark themes across every preset and surface.
+ */
+describe("disabled primary button contrast contract (UX-P0-09)", () => {
+  const DISABLED_PRIMARY_MIN_CONTRAST = 3.0;
+
+  function contrastAlphaTextOnTint(
+    text: Oklch,
+    textAlpha: number,
+    tint: Oklch,
+    tintAlpha: number,
+    base: Oklch,
+  ): number {
+    const ratioWith = (toChannels: (color: Oklch) => [number, number, number]): number => {
+      const tintRgb = toChannels(tint);
+      const baseRgb = toChannels(base);
+      const surface = tintRgb.map((channel, index) =>
+        Math.round(channel * tintAlpha + (baseRgb[index] ?? 0) * (1 - tintAlpha)),
+      );
+      const rawText = toChannels(text);
+      const textRgb =
+        textAlpha < 1
+          ? rawText.map((channel, index) =>
+              Math.round(channel * textAlpha + (surface[index] ?? 0) * (1 - textAlpha)),
+            )
+          : rawText;
+      return ratioBetweenLuminances(relativeLuminance(textRgb), relativeLuminance(surface));
+    };
+    return Math.min(ratioWith(naiveSrgbChannels), ratioWith(gamutMappedSrgbChannels));
+  }
+
+  it("pins explicit high-contrast disabled tokens on the default Button variant", () => {
+    const button = source("../../ui/button.tsx");
+    expect(button, "default variant overrides opacity-50 when disabled").toContain("disabled:opacity-100");
+    expect(button, "light disabled primary uses explicit alpha fill").toContain("disabled:bg-primary/75");
+    expect(button, "light disabled primary keeps primary-foreground text").toContain("disabled:text-primary-foreground");
+    expect(button, "dark disabled primary uses tinted primary fill").toContain("dark:disabled:bg-primary/25");
+    expect(button, "dark disabled primary flips to high-contrast light text").toContain("dark:disabled:text-foreground/85");
+  });
+
+  it("keeps disabled primary buttons >= 3:1 across every preset, dark fallback, and surface", () => {
+    const button = source("../../ui/button.tsx");
+    const lightFillAlpha = Number(button.match(new RegExp("disabled:bg-primary/(\\d+)"))?.[1] ?? 0) / 100;
+    const darkFillAlpha = Number(button.match(new RegExp("dark:disabled:bg-primary/(\\d+)"))?.[1] ?? 0) / 100;
+    const darkTextAlpha = Number(button.match(new RegExp("dark:disabled:text-foreground/(\\d+)"))?.[1] ?? 0) / 100;
+    expect(lightFillAlpha).toBeGreaterThan(0);
+    expect(darkFillAlpha).toBeGreaterThan(0);
+    expect(darkTextAlpha).toBeGreaterThan(0);
+
+    const failures: string[] = [];
+
+    for (const preset of PRESETS) {
+      const light = lightCascade(preset);
+      const primary = colorToken(light, "--primary");
+      const primaryFg = colorToken(light, "--primary-foreground");
+      for (const surfaceToken of ["--background", "--card"] as const) {
+        const ratio = contrastAlphaTextOnTint(
+          primaryFg,
+          1,
+          primary,
+          lightFillAlpha,
+          colorToken(light, surfaceToken),
+        );
+        if (ratio < DISABLED_PRIMARY_MIN_CONTRAST) {
+          failures.push(`${preset} light on ${surfaceToken}: ${ratio.toFixed(2)}:1`);
+        }
+      }
+    }
+
+    for (const preset of [...PRESETS, "fallback"] as const) {
+      const dark = darkCascade(preset);
+      const primary = colorToken(dark, "--primary");
+      const foreground = colorToken(dark, "--foreground");
+      for (const surfaceToken of ["--background", "--card", "--surface-2"] as const) {
+        const ratio = contrastAlphaTextOnTint(
+          foreground,
+          darkTextAlpha,
+          primary,
+          darkFillAlpha,
+          colorToken(dark, surfaceToken),
+        );
+        if (ratio < DISABLED_PRIMARY_MIN_CONTRAST) {
+          failures.push(`${preset} dark on ${surfaceToken}: ${ratio.toFixed(2)}:1`);
+        }
+      }
+    }
+
+    expect(failures).toEqual([]);
+  });
+});

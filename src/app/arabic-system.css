@@ -116,9 +116,16 @@ html[dir="rtl"] [data-sahelflow-shell="desktop"] th {
 }
 
 /* Directional control glyphs are explicitly logical; neutral icons are left
- * untouched. */
-html[dir="rtl"] .icon-rtl-flip {
+ * untouched. Respects nested dir="ltr" islands via :dir(rtl)/:dir(ltr) so back
+ * arrows point right and forward arrows point left in RTL without mis-flipping
+ * LTR subtrees. */
+:is(.icon-rtl-flip):dir(rtl) {
   transform: scaleX(-1);
+  transform-origin: center;
+}
+
+:is(.icon-rtl-flip):dir(ltr) {
+  transform: none;
 }
 
 /*
