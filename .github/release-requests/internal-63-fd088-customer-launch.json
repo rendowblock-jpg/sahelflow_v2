@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "request": "Internal.63 FD-088 customer launch publication",
+  "sourcePolicy": "exact-protected-main",
+  "version": "1.0.0-internal.63",
+  "windowsMsiVersion": "1.0.0.63",
+  "channel": "internal",
+  "releaseMode": "customer-online",
+  "ownedHostSuffix": "sahelflow.com",
+  "authorityDecision": "FD-088",
+  "licenseServiceUrl": "https://license.sahelflow.com|https://activate.sahelflow.com",
+  "certification": {
+    "productSha": "7a6c38396a4f034639ee43d8ed86692e012c42bd",
+    "phase5RunId": 52183556210,
+    "phase67RunId": 52183556301,
+    "ciRunId": 52183556300
+  },
+  "reason": "Signed customer launch successor 1.0.0-internal.63 / MSI 1.0.0.63 under FD-088 (mode customer-online, owned host sahelflow.com): Complete Principal Engineering Audit remediation wave (Packages A-G1 merged in #743 and #744; Mobile v1.1 Package G2 merged in #745) — hardened Tauri native shell, updater SHA-256 staging, standalone integrity checks, sidecars, backend auth/rate-limiting/uploads/PII cache, Algerian COD courier ambiguity & SSRF guards, WhatsApp Cloud webhook & anti-ban durability, Store Studio iframe sandboxing & reduced motion, Cloudflare Workers auth/indexes/mobile receipts, and Connected Protocol v2 (x25519+aes-256-gcm-v2) with direct delivery reconciliation."
+}
