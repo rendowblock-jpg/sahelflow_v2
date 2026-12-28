@@ -34,6 +34,12 @@
     "documentation/operations/TRANSFORMATION_REGISTER.md": {
       "maxBytes": 66200
     },
+    "documentation/operations/UX_POLISH_EXECUTION_PLAN_2026_12_28.md": {
+      "maxBytes": 24000
+    },
+    "documentation/operations/VISUAL_UX_ARABIC_AUDIT_2026_12_28.md": {
+      "maxBytes": 30000
+    },
     "documentation/operations/WHATSAPP_INBOX_CAPABILITY_LEDGER.md": {
       "maxBytes": 36600
     },
@@ -92,6 +98,8 @@
     "documentation/operations/MCP_AGENT_SURFACE_LEDGER.md",
     "documentation/operations/PRINCIPAL_AUDIT_2026_12_27.md",
     "documentation/operations/TRANSFORMATION_REGISTER.md",
+    "documentation/operations/UX_POLISH_EXECUTION_PLAN_2026_12_28.md",
+    "documentation/operations/VISUAL_UX_ARABIC_AUDIT_2026_12_28.md",
     "documentation/operations/WHATSAPP_INBOX_CAPABILITY_LEDGER.md",
     "documentation/product/DECISIONS.md",
     "documentation/product/PRODUCT.md",
