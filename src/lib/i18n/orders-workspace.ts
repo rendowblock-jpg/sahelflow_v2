@@ -366,10 +366,10 @@ const translations: Record<Locale, Record<string, string>> = {
       "La politique de liste noire du client a été appliquée.",
   },
   ar: {
-    "orders.workspace.entity": "طلبية",
-    "orders.workspace.entityNumber": "الطلبية {{number}}",
+    "orders.workspace.entity": "طلب",
+    "orders.workspace.entityNumber": "الطلب {{number}}",
     "orders.workspace.bulkGovernedBlocked":
-      "يتضمن هذا التحديد طلبيات تتطلب مراجعة فردية قبل تغيير حالتها.",
+      "يتضمن هذا التحديد طلبات تتطلب مراجعة فردية قبل تغيير حالتها.",
     "orders.workspace.bulk.cancelTitle":
       "إلغاء الطلبات المحددة؟",
     "orders.workspace.bulk.cancelBody":
@@ -409,33 +409,33 @@ const translations: Record<Locale, Record<string, string>> = {
     "orders.workspace.confirmation.review": "مراجعة",
     "orders.workspace.confirmation.title": "مراجعة التأكيد",
     "orders.workspace.confirmation.description":
-      "راجع العميل ومؤشرات المخاطر وقيمة الطلبية وتفاصيل التوصيل قبل أن تقرر.",
+      "راجع العميل ومؤشرات المخاطر وقيمة الطلب وتفاصيل التوصيل قبل أن تقرر.",
     "orders.workspace.confirmation.backToQueue": "العودة إلى قائمة التأكيد",
     "orders.workspace.decision.authority": "تتبّع كامل",
     "orders.workspace.decision.importAuthority":
       "مستوردة — بانتظار ربط المنتجات",
     "orders.workspace.decision.importAuthorityHint":
-      "اربط كل منتج مستورد بأحد منتجاتك ليتمكن SahelFlow من حجز المخزون وتأكيد الطلبية.",
-    "orders.workspace.decision.confirm": "تأكيد الطلبية",
-    "orders.workspace.decision.reject": "رفض الطلبية",
+      "اربط كل منتج مستورد بأحد منتجاتك ليتمكن SahelFlow من حجز المخزون وتأكيد الطلب.",
+    "orders.workspace.decision.confirm": "تأكيد الطلب",
+    "orders.workspace.decision.reject": "رفض الطلب",
     "orders.workspace.decision.submitDraft": "إرسال المسودة إلى قائمة التأكيد",
     "orders.workspace.decision.submitDraftCommitted":
       "أصبحت مسودة الذكاء الاصطناعي ضمن قائمة التأكيد.",
     "orders.workspace.decision.submitDraftReplayed":
       "سبق إرسال هذه المسودة إلى قائمة التأكيد.",
-    "orders.workspace.decision.confirmTitle": "تأكيد هذه الطلبية؟",
+    "orders.workspace.decision.confirmTitle": "تأكيد هذا الطلب؟",
     "orders.workspace.decision.confirmBody":
       "تُحجز المنتجات المطلوبة فورًا من مخزونك المتاح.",
-    "orders.workspace.decision.rejectTitle": "رفض هذه الطلبية؟",
-    "orders.workspace.decision.rejectBody": "اختر سبب رفض هذه الطلبية.",
+    "orders.workspace.decision.rejectTitle": "رفض هذا الطلب؟",
+    "orders.workspace.decision.rejectBody": "اختر سبب رفض هذا الطلب.",
     "orders.workspace.decision.reasonLabel": "سبب الرفض",
-    "orders.workspace.decision.reasonPlaceholder": "سبب رفض هذه الطلبية",
+    "orders.workspace.decision.reasonPlaceholder": "سبب رفض هذا الطلب",
     "orders.workspace.decision.commit": "حفظ القرار",
     "orders.workspace.decision.committed": "تم حفظ القرار.",
     "orders.workspace.decision.replayed":
       "سبق حفظ هذا القرار.",
     "orders.workspace.decision.versionMissing":
-      "حدّث الطلبية قبل اتخاذ القرار.",
+      "حدّث الطلب قبل اتخاذ القرار.",
     "orders.workspace.decision.importBlocked":
       "اربط كل منتج مستورد بمنتج ومتغيّر من كتالوجك قبل التأكيد.",
     "orders.workspace.fulfillment.authority": "تتبّع كامل",
@@ -449,30 +449,30 @@ const translations: Record<Locale, Record<string, string>> = {
     "orders.workspace.fulfillment.action.ship": "إرسالها يدويًا",
     "orders.workspace.fulfillment.action.deliver": "تعليمها كمسلّمة",
     "orders.workspace.fulfillment.confirm.pack.title":
-      "هل تم تجهيز هذه الطلبية؟",
+      "هل تم تجهيز هذا الطلب؟",
     "orders.workspace.fulfillment.confirm.pack.body":
-      "تبقى المنتجات محجوزة وتصبح الطلبية جاهزة للإرسال.",
+      "تبقى المنتجات محجوزة ويصبح الطلب جاهزًا للإرسال.",
     "orders.workspace.fulfillment.confirm.ship.title":
-      "هل تريد إرسال هذه الطلبية يدويًا؟",
+      "هل تريد إرسال هذا الطلب يدويًا؟",
     "orders.workspace.fulfillment.confirm.ship.body":
       "تخرج المنتجات المحجوزة من مخزونك دون التواصل مع أي شركة توصيل. لحجز شركة توصيل استخدم قسم التوصيل.",
     "orders.workspace.fulfillment.confirm.deliver.title":
-      "هل تم تسليم هذه الطلبية؟",
+      "هل تم تسليم هذا الطلب؟",
     "orders.workspace.fulfillment.confirm.deliver.body":
-      "تُغلق الطلبية ويصبح المبلغ الذي تحصّله شركة التوصيل مستحقًا. يُسجَّل التحصيل والتحويل كلٌّ على حدة.",
-    "orders.workspace.fulfillment.commit": "تحديث الطلبية",
-    "orders.workspace.fulfillment.committed": "تم تحديث الطلبية.",
+      "يُغلق الطلب ويصبح المبلغ الذي تحصّله شركة التوصيل مستحقًا. يُسجَّل التحصيل والتحويل كلٌّ على حدة.",
+    "orders.workspace.fulfillment.commit": "تحديث الطلب",
+    "orders.workspace.fulfillment.committed": "تم تحديث الطلب.",
     "orders.workspace.fulfillment.replayed":
       "سبق حفظ هذا التحديث.",
     "orders.workspace.fulfillment.noAction":
-      "لا يوجد إجراء متاح على هذه الطلبية حاليًا.",
+      "لا يوجد إجراء متاح على هذا الطلب حاليًا.",
     "orders.workspace.fulfillment.error.failed":
-      "لم يتم تحديث الطلبية. حدّث الصفحة ثم أعد المحاولة.",
+      "لم يتم تحديث الطلب. حدّث الصفحة ثم أعد المحاولة.",
     "orders.workspace.fulfillment.error.conflict":
-      "تغيّرت هذه الطلبية في الأثناء أو أن مخزونها غير مضبوط بالكامل. حدّث الصفحة ثم أعد المحاولة.",
+      "تغيّر هذا الطلب في الأثناء أو أن مخزونه غير مضبوط بالكامل. حدّث الصفحة ثم أعد المحاولة.",
     "orders.workspace.fulfillment.error.invalid":
-      "هذه الخطوة غير ممكنة من حالة الطلبية الحالية.",
-    "orders.workspace.fulfillment.error.notFound": "لم تعد هذه الطلبية متاحة.",
+      "هذه الخطوة غير ممكنة من حالة الطلب الحالية.",
+    "orders.workspace.fulfillment.error.notFound": "لم يعد هذا الطلب متاحًا.",
     "orders.workspace.fulfillment.state.unfulfilled": "غير مجهّزة",
     "orders.workspace.fulfillment.state.ready": "مجهّزة وجاهزة",
     "orders.workspace.fulfillment.state.shipped": "مشحونة",
@@ -524,17 +524,17 @@ const translations: Record<Locale, Record<string, string>> = {
     "orders.workspace.risk.factor.wilayaRisk":
       "تصنيف مخاطر ولاية الوجهة هو {{level}} من 5 وفق الملف الحالي.",
     "orders.workspace.risk.factor.orderValueRisk":
-      "تضيف قيمة الطلبية {{points}} نقطة إلى المخاطر.",
+      "تضيف قيمة الطلب {{points}} نقطة إلى المخاطر.",
     "orders.workspace.risk.factor.orderValueClear":
-      "لا تضيف قيمة الطلبية نقاط مخاطر وفق الحدود الحالية.",
+      "لا تضيف قيمة الطلب نقاط مخاطر وفق الحدود الحالية.",
     "orders.workspace.risk.factor.contactRisk":
       "تضيف جودة بيانات الاتصال أو العنوان {{points}} نقطة إلى المخاطر.",
     "orders.workspace.risk.factor.contactClear":
       "بيانات الهاتف والعنوان المتاحة تستوفي فحوص جودة الاتصال الحالية.",
     "orders.workspace.risk.factor.newCustomer":
-      "هذه أول طلبية للعميل، لذلك لا يتوفر بعد سجل توصيل يمكن الاعتماد عليه.",
+      "هذا أول طلب للعميل، لذلك لا يتوفر بعد سجل توصيل يمكن الاعتماد عليه.",
     "orders.workspace.risk.factor.orderFrequency":
-      "تفصل {{hours}} ساعة فقط عن الطلبية السابقة، وقد يشير ذلك إلى طلب مكرر أو نمط غير معتاد.",
+      "تفصل {{hours}} ساعة فقط عن الطلب السابق، وقد يشير ذلك إلى طلب مكرر أو نمط غير معتاد.",
     "orders.workspace.risk.factor.genericRisk":
       "يضيف هذا المؤشر {{points}} نقطة إلى المخاطر.",
     "orders.workspace.risk.factor.genericProtective":

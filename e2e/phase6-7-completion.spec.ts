@@ -690,7 +690,7 @@ const GOVERNED_REVIEW_EXPECTATIONS = {
   ar: {
     dir: "rtl",
     title: "مراجعة التأكيد",
-    confirm: "تأكيد الطلبية",
+    confirm: "تأكيد الطلب",
   },
 } as const;
 

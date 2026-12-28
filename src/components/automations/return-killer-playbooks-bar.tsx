@@ -79,12 +79,12 @@ export function ReturnKillerPlaybooksBar({
   };
 
   return (
-    <section className="space-y-3" aria-label={ui("أتمتة جاهزة بنقرة واحدة للـ COD", "Automatisations COD en 1 clic", "1-Click COD Playbooks")}>
+    <section className="space-y-3" aria-label={ui("قواعد جاهزة بنقرة واحدة للدفع عند الاستلام", "Automatisations COD en 1 clic", "1-Click COD Playbooks")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Sparkles className="size-4 text-primary" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-foreground">
-            {ui("أتمتة تقليل الروتور (تفعيل بنقرة واحدة)", "Playbooks anti-retour COD (1 clic)", "1-Click Return-Killer Playbooks")}
+            {ui("قواعد تقليل المرتجعات (تفعيل بنقرة واحدة)", "Playbooks anti-retour COD (1 clic)", "1-Click Return-Killer Playbooks")}
           </h2>
         </div>
         {relanceCount > 0 ? (

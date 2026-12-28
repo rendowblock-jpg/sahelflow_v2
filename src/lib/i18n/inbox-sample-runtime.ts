@@ -45,7 +45,7 @@ const translations: Record<Locale, Record<string, string>> = {
   },
   ar: {
     "inbox.sample.badge": "مثال",
-    "inbox.sample.badgeHint": "بيانات مثال وليست زبونًا حقيقيًا",
+    "inbox.sample.badgeHint": "بيانات مثال وليست عميلًا حقيقيًا",
     "inbox.sample.mixed": "بيانات المثال مختلطة ببياناتك الحقيقية.",
     "inbox.sample.only": "هذه المحادثات بيانات مثال.",
     "inbox.sample.remove": "حذف بيانات المثال",
@@ -53,8 +53,8 @@ const translations: Record<Locale, Record<string, string>> = {
     "inbox.sample.confirmIntro":
       "سيُحذف نهائيًا فقط ما هو معلَّم «مثال». بياناتك الحقيقية لن تُمَسّ.",
     "inbox.sample.count.conversations": "المحادثات: {{count}}",
-    "inbox.sample.count.orders": "الطلبيات: {{count}}",
-    "inbox.sample.count.customers": "الزبائن: {{count}}",
+    "inbox.sample.count.orders": "الطلبات: {{count}}",
+    "inbox.sample.count.customers": "العملاء: {{count}}",
     "inbox.sample.count.products": "المنتجات: {{count}}",
     "inbox.sample.removed": "تم حذف بيانات المثال.",
     "inbox.sample.blocked":

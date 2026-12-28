@@ -53,7 +53,7 @@ const BASE_PLAYBOOKS: ReadonlyArray<Omit<ReturnKillerPlaybook, "enabled">> = [
     titleFr: "Récupération paniers abandonnés (WhatsApp)",
     titleEn: "Abandoned Cart WhatsApp Recovery",
     descriptionAr:
-      "متابعة الزبائن الذين أدخلوا رقم هاتفهم في صفحة الهبوط ولم يُكملوا الطلب بعد 30 دقيقة.",
+      "متابعة العملاء الذين أدخلوا رقم هاتفهم في صفحة الهبوط ولم يُكملوا الطلب بعد 30 دقيقة.",
     descriptionFr:
       "Relance les clients ayant saisi leur téléphone sur la landing page sans valider après 30 min.",
     descriptionEn:
@@ -69,7 +69,7 @@ const BASE_PLAYBOOKS: ReadonlyArray<Omit<ReturnKillerPlaybook, "enabled">> = [
     titleFr: "Rappel colis en attente Stop Desk (+36h)",
     titleEn: "Stop-Desk Waiting Reminder (+36h)",
     descriptionAr:
-      "يرصد الطرود المتوقفة في مكتب التوصيل قبل إرجاعها تلقائياً وينبّه فريق التأكيد للاتصال بالزبون.",
+      "يرصد الطرود المتوقفة في مكتب التوصيل قبل إرجاعها تلقائياً وينبّه فريق التأكيد للاتصال بالعميل.",
     descriptionFr:
       "Détecte les colis bloqués en agence Stop Desk avant le retour automatique et déclenche la relance.",
     descriptionEn:
@@ -81,11 +81,11 @@ const BASE_PLAYBOOKS: ReadonlyArray<Omit<ReturnKillerPlaybook, "enabled">> = [
   },
   {
     id: "failed_attempt_relance",
-    titleAr: "متابعة محاولات التوصيل الفاشلة (Relance)",
+    titleAr: "إعادة متابعة محاولات التوصيل الفاشلة",
     titleFr: "Relance tentatives de livraison échouées",
     titleEn: "Failed Delivery Attempt Relance",
     descriptionAr:
-      "ينقل الطلبات ذات محاولة التوصيل الفاشلة مباشرة لقائمة المتابعة لإعادة برمجة التوصيل وتجنب الروتور.",
+      "ينقل الطلبات ذات محاولة التوصيل الفاشلة مباشرة لقائمة المتابعة لإعادة برمجة التوصيل وتجنب المرتجعات.",
     descriptionFr:
       "Remonte immédiatement les tentatives échouées en file de relance pour éviter le retour.",
     descriptionEn:

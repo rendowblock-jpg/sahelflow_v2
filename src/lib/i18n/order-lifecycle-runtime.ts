@@ -46,16 +46,16 @@ const translations: Record<Locale, Record<string, string>> = {
     "orderLifecycle.aux.heading": "Transporteur, retours et COD",
   },
   ar: {
-    "orderLifecycle.stepsLabel": "مسار الطلبية",
+    "orderLifecycle.stepsLabel": "مسار الطلب",
     "orderLifecycle.nextActions": "الإجراءات التالية",
     "orderLifecycle.authority.legacy": "تتبّع أساسي",
     "orderLifecycle.authority.legacyHint":
-      "أُنشئت هذه الطلبية قبل إضافة التتبّع الكامل. لا يزال بإمكانك نقلها بين الحالات؛ لكن بعض التفاصيل، مثل أسباب الرفض، لا تُسجَّل.",
+      "أُنشئ هذا الطلب قبل إضافة التتبّع الكامل. لا يزال بإمكانك نقله بين الحالات؛ لكن بعض التفاصيل، مثل أسباب الرفض، لا تُسجَّل.",
     "orderLifecycle.moreActions": "إجراءات أخرى",
     "orderLifecycle.viewTimeline": "عرض المسار",
     "orderLifecycle.substate.updated": "آخر تحديث {{time}}",
     "orderLifecycle.cancel.popoverTitle": "إلغاء {{number}}",
-    "orderLifecycle.cancel.submit": "إلغاء الطلبية",
+    "orderLifecycle.cancel.submit": "إلغاء الطلب",
     "orderLifecycle.aux.heading": "الناقل والإرجاع والدفع عند الاستلام",
   },
 };

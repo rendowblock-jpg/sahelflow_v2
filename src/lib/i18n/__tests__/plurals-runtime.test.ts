@@ -142,37 +142,37 @@ describe("plurals-runtime dictionary — Arabic completeness", () => {
 describe("plurals-runtime dictionary — Arabic agreement samples", () => {
   it("uses real Arabic plural agreement for the confirmation queue badge", () => {
     expect(translate("ar", "confirmationQueue.header.pendingCount", { count: 0 })).toBe(
-      "لا طلبيات قيد الانتظار",
+      "لا طلبات قيد الانتظار",
     );
     expect(translate("ar", "confirmationQueue.header.pendingCount", { count: 1 })).toBe(
-      "طلبية واحدة قيد الانتظار",
+      "طلب واحد قيد الانتظار",
     );
     expect(translate("ar", "confirmationQueue.header.pendingCount", { count: 2 })).toBe(
-      "طلبيتان قيد الانتظار",
+      "طلبان قيد الانتظار",
     );
     expect(translate("ar", "confirmationQueue.header.pendingCount", { count: 5 })).toBe(
-      "5 طلبيات قيد الانتظار",
+      "5 طلبات قيد الانتظار",
     );
     expect(translate("ar", "confirmationQueue.header.pendingCount", { count: 11 })).toBe(
-      "11 طلبية قيد الانتظار",
+      "11 طلبًا قيد الانتظار",
     );
     expect(
       translate("ar", "confirmationQueue.header.pendingCount", { count: 100 }),
-    ).toBe("100 طلبية قيد الانتظار");
+    ).toBe("100 طلب قيد الانتظار");
   });
 
   it("agrees the bulk success toast that migrated from {{n}} to {count}", () => {
     expect(translate("ar", "orders.bulkSuccess", { count: 1 })).toBe(
-      "تم تحديث طلبية واحدة بنجاح",
+      "تم تحديث طلب واحد بنجاح",
     );
     expect(translate("ar", "orders.bulkSuccess", { count: 2 })).toBe(
-      "تم تحديث طلبيتين بنجاح",
+      "تم تحديث طلبين بنجاح",
     );
     expect(translate("ar", "orders.bulkSuccess", { count: 5 })).toBe(
-      "تم تحديث 5 طلبيات بنجاح",
+      "تم تحديث 5 طلبات بنجاح",
     );
     expect(translate("ar", "orders.bulkSuccess", { count: 11 })).toBe(
-      "تم تحديث 11 طلبية بنجاح",
+      "تم تحديث 11 طلبًا بنجاح",
     );
   });
 
@@ -279,7 +279,7 @@ describe("plurals-runtime dictionary — precedence against the locale JSON", ()
   it("is reachable through the shared runtime chain (getRuntimeTranslation)", () => {
     expect(
       getRuntimeTranslation("ar", "confirmationQueue.header.pendingCount_two"),
-    ).toBe("طلبيتان قيد الانتظار");
+    ).toBe("طلبان قيد الانتظار");
     expect(
       getRuntimeTranslation("fr", "dataTable.selected_one"),
     ).toBe("{{count}} sélectionné");
