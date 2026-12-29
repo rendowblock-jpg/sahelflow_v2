@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Database,
   ExternalLink,
   Loader2,
   MessageSquare,
@@ -34,7 +33,6 @@ import {
   type SettingsWorkspaceCopyKey,
   type SettingsWorkspaceLocale,
 } from "@/lib/i18n/settings-workspace";
-import { IconTile } from "@/components/system";
 import { localizeServerMessage } from "@/lib/i18n/localize-server-message";
 
 type DemoCounts = {
@@ -219,18 +217,15 @@ export function DemoDataPanel() {
     <div className="space-y-4">
       <Card className="shadow-none">
         <CardHeader className="border-b">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-2">
-              <Badge variant="outline" className="gap-1.5">
-                <Sparkles className="size-3.5" aria-hidden="true" />
-                {copy("demoData.eyebrow")}
-              </Badge>
-              <CardTitle className="text-xl">{copy("demoData.title")}</CardTitle>
-              <CardDescription className="max-w-2xl text-sm leading-6">
-                {copy("demoData.description")}
-              </CardDescription>
-            </div>
-            <IconTile icon={Database} size="lg" bordered />
+          <div className="space-y-2">
+            <Badge variant="outline" className="gap-1.5">
+              <Sparkles className="size-3.5" aria-hidden="true" />
+              {copy("demoData.eyebrow")}
+            </Badge>
+            <CardTitle className="text-xl">{copy("demoData.title")}</CardTitle>
+            <CardDescription className="max-w-2xl text-sm leading-6">
+              {copy("demoData.description")}
+            </CardDescription>
           </div>
         </CardHeader>
 

@@ -386,7 +386,7 @@ export function SettingsWorkspace({
               ) : null}
             </div>
           </div>
-          <div className={cn(!mobile && "min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-1")}>
+          <div className={cn(!mobile && "min-h-0 flex-1 overflow-y-auto px-3 pb-8 pt-1")}>
             <SettingsDirectory
               pages={visiblePages}
               active={effectiveActive}

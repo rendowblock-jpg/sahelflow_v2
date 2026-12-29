@@ -3,7 +3,7 @@
 import { ReauthFailureMessage } from "@/components/auth/reauth-failure-message";
 import { reauthenticateWithPin, type ReauthFailure } from "@/lib/auth/reauthenticate-client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, KeyRound, LogOut, MonitorSmartphone, RefreshCw, ShieldCheck } from "lucide-react";
+import { ChevronDown, ChevronUp, KeyRound, LogOut, MonitorSmartphone, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -274,32 +274,9 @@ export function SecurityAuthorityPanel() {
 
   return (
     <section className="space-y-5" aria-labelledby="security-authority-title">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
-            <h3 id="security-authority-title" className="text-base font-semibold">
-              {t("settings.security.title")}
-            </h3>
-          </div>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            {t("settings.security.description")}
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void loadAuthority()}
-          disabled={loading}
-        >
-          <RefreshCw
-            className={`me-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}
-            aria-hidden="true"
-          />
-          {loading ? t("settings.security.refreshing") : t("settings.security.refresh")}
-        </Button>
-      </div>
+      <h3 id="security-authority-title" className="sr-only">
+        {t("settings.security.title")}
+      </h3>
 
       {loading && !authority ? (
         <div className="rounded-surface border p-5 text-sm text-muted-foreground">
@@ -315,45 +292,6 @@ export function SecurityAuthorityPanel() {
 
       {authority ? (
         <>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-surface border p-4">
-              <p className="text-sm font-medium">{t("settings.security.workspace")}</p>
-              <dl className="mt-3 space-y-2 text-sm">
-                <div className="flex justify-between gap-4">
-                  <dt className="text-muted-foreground">ID</dt>
-                  <dd dir="ltr" className="min-w-0 font-mono [overflow-wrap:anywhere] text-xs">
-                    {shortId(authority.workspace.id)}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-muted-foreground">{t("settings.security.policy")}</dt>
-                  <dd>{authority.workspace.policyVersion}</dd>
-                </div>
-              </dl>
-            </div>
-
-            <div className="rounded-surface border p-4">
-              <div className="flex items-center gap-2">
-                <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />
-                <p className="text-sm font-medium">{t("settings.security.device")}</p>
-              </div>
-              {authority.devices.map((device) => (
-                <dl key={device.id} className="mt-3 space-y-2 text-sm">
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-muted-foreground">ID</dt>
-                    <dd dir="ltr" className="min-w-0 font-mono [overflow-wrap:anywhere] text-xs">
-                      {shortId(device.id)}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-muted-foreground">{t("settings.security.lastSeen")}</dt>
-                    <dd>{formatDate(device.lastSeenAt)}</dd>
-                  </div>
-                </dl>
-              ))}
-            </div>
-          </div>
-
           <div className="overflow-hidden rounded-surface border bg-card">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
               <div className="flex items-center gap-2">
@@ -362,25 +300,40 @@ export function SecurityAuthorityPanel() {
                   {activeSessions.length}
                 </span>
               </div>
-              {otherActiveSessions.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={revokingAll || busySessionId !== null}
-                  onClick={() =>
-                    void revokeAllOtherSessions(
-                      otherActiveSessions.map((session) => session.sessionId),
-                    )
-                  }
-                  className="text-destructive hover:text-destructive"
+                  onClick={() => void loadAuthority()}
+                  disabled={loading}
                 >
-                  <LogOut className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  {revokingAll
-                    ? t("settings.security.revokingAll")
-                    : t("settings.security.revokeAllOthers")}
+                  <RefreshCw
+                    className={`me-1.5 h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  {loading ? t("settings.security.refreshing") : t("settings.security.refresh")}
                 </Button>
-              ) : null}
+                {otherActiveSessions.length > 0 ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={revokingAll || busySessionId !== null}
+                    onClick={() =>
+                      void revokeAllOtherSessions(
+                        otherActiveSessions.map((session) => session.sessionId),
+                      )
+                    }
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <LogOut className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    {revokingAll
+                      ? t("settings.security.revokingAll")
+                      : t("settings.security.revokeAllOthers")}
+                  </Button>
+                ) : null}
+              </div>
             </div>
             {activeSessions.length === 0 ? (
               <p className="p-4 text-sm text-muted-foreground">{t("settings.security.noSessions")}</p>
@@ -519,6 +472,63 @@ export function SecurityAuthorityPanel() {
               </div>
             ) : null}
           </div>
+
+          <details
+            data-security-support-details="true"
+            className="group rounded-surface border border-border/70 bg-muted/20"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-medium text-muted-foreground select-none hover:text-foreground">
+              <span className="flex items-center gap-2">
+                <MonitorSmartphone className="size-4" aria-hidden="true" />
+                <span>
+                  {locale === "ar"
+                    ? "تفاصيل تقنية للدعم (معرّف المساحة والجهاز)"
+                    : locale === "fr"
+                      ? "Détails techniques pour le support (espace et appareil)"
+                      : "Technical support details (workspace & device IDs)"}
+                </span>
+              </span>
+              <ChevronDown
+                className="size-4 transition-transform group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="grid gap-4 border-t border-border/60 p-4 md:grid-cols-2">
+              <div className="rounded-surface border bg-card p-3.5">
+                <p className="text-xs font-semibold">{t("settings.security.workspace")}</p>
+                <dl className="mt-2.5 space-y-2 text-xs">
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">ID</dt>
+                    <dd dir="ltr" className="min-w-0 font-mono [overflow-wrap:anywhere]">
+                      {shortId(authority.workspace.id)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">{t("settings.security.policy")}</dt>
+                    <dd className="tabular-nums">{authority.workspace.policyVersion}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="rounded-surface border bg-card p-3.5">
+                <p className="text-xs font-semibold">{t("settings.security.device")}</p>
+                {authority.devices.map((device) => (
+                  <dl key={device.id} className="mt-2.5 space-y-2 text-xs">
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-muted-foreground">ID</dt>
+                      <dd dir="ltr" className="min-w-0 font-mono [overflow-wrap:anywhere]">
+                        {shortId(device.id)}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-muted-foreground">{t("settings.security.lastSeen")}</dt>
+                      <dd>{formatDate(device.lastSeenAt)}</dd>
+                    </div>
+                  </dl>
+                ))}
+              </div>
+            </div>
+          </details>
         </>
       ) : null}
 

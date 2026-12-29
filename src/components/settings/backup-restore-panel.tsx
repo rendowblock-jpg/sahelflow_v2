@@ -340,7 +340,7 @@ export function BackupRestorePanel({
         );
 
   return (
-    <div dir={resolvedLocale === "ar" ? "rtl" : "ltr"}>
+    <div dir={resolvedLocale === "ar" ? "rtl" : "ltr"} data-settings-leadless-wrapper="true">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">

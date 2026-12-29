@@ -188,29 +188,30 @@ export function ShopsPanel() {
 
   return (
     <section className="space-y-5" aria-labelledby="shops-panel-title">
-      <div>
-        <div className="flex items-center gap-2">
-          <Store className="h-5 w-5 text-primary" aria-hidden="true" />
-          <h3 id="shops-panel-title" className="text-base font-semibold">
-            {t("shops.manageTitle")}
-          </h3>
-        </div>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          {t("shops.manageDescription")}
-        </p>
-      </div>
+      <h3 id="shops-panel-title" className="sr-only">
+        {t("shops.manageTitle")}
+      </h3>
 
       <ul className="space-y-2">
         {shops.map((shop) => {
           const active = shop.id === activeShopId;
+          const rawIcon = shop.icon?.trim();
+          const useStoreGlyph = !rawIcon || rawIcon.toLowerCase() === "store";
           return (
             <li
               key={shop.id}
               className="flex flex-col gap-3 rounded-surface border p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <span className="text-lg" aria-hidden="true">
-                  {shop.icon ?? "🏪"}
+                <span
+                  className="flex size-8 shrink-0 items-center justify-center rounded-control border border-border/70 bg-muted/40 text-primary"
+                  aria-hidden="true"
+                >
+                  {useStoreGlyph ? (
+                    <Store className="size-4" aria-hidden="true" />
+                  ) : (
+                    <span className="text-base leading-none">{rawIcon}</span>
+                  )}
                 </span>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{shop.name}</p>
