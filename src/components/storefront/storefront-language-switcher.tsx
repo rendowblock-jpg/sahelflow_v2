@@ -3,7 +3,7 @@
 /**
  * Buyer-facing language switcher (R4-c).
  *
- * Compact segmented control ("FR | عربية | EN") rendered in the storefront
+ * Compact segmented control ("FR | العربية | EN") rendered in the storefront
  * utility strip. Switching is a pure client transaction: set the
  * storefront-only cookie, commit the live locale, reconcile the RSC tree —
  * no page reload, no dashboard locale touched.
@@ -23,7 +23,7 @@ const SWITCHER_ENTRIES: ReadonlyArray<{
   label: string;
 }> = [
   { locale: "fr", label: "FR" },
-  { locale: "ar", label: "عربية" },
+  { locale: "ar", label: "العربية" },
   { locale: "en", label: "EN" },
 ];
 

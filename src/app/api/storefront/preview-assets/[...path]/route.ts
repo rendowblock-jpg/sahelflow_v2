@@ -34,7 +34,7 @@ const STUDIO_BRIDGE_JS = `(function(){
   if (window.__sfStudioBridge) return;
   window.__sfStudioBridge = true;
   var rawOrigin = (document.body.getAttribute("data-sf-host-origin") || "").trim();
-  if (!rawOrigin || !/^https?:\/\/[^\s]+$/i.test(rawOrigin)) return;
+  if (!rawOrigin || !/^https?:\\/\\/[^\\s]+$/i.test(rawOrigin)) return;
   var ORIGIN = rawOrigin;
 
   // Inject studio overlay styles (hover/select rings & floating label pills)

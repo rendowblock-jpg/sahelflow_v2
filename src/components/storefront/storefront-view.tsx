@@ -423,10 +423,21 @@ function StorefrontViewBody({
     setForm((current) => ({ ...current, [key]: value }));
   }
 
+  function resolveSelectedVariant(product: StorefrontProduct) {
+    const activeVariants = product.productVariants.filter((variant) => variant.isActive);
+    if (activeVariants.length === 0) return null;
+    const explicitId = selectedVariants[product.id];
+    return (
+      activeVariants.find((entry) => entry.id === explicitId) ??
+      activeVariants.find((entry) => entry.stock > 0) ??
+      activeVariants[0] ??
+      null
+    );
+  }
+
   function addToCart(product: StorefrontProduct): void {
     const activeVariants = product.productVariants.filter((variant) => variant.isActive);
-    const selectedVariantId = selectedVariants[product.id] ?? "";
-    const variant = activeVariants.find((entry) => entry.id === selectedVariantId) ?? null;
+    const variant = resolveSelectedVariant(product);
     if (activeVariants.length > 0 && !variant) return;
 
     invalidateSubmission();
@@ -929,8 +940,9 @@ function StorefrontViewBody({
         const product = productById.get(renderedProduct.id);
         if (!product) return null;
         const variants = product.productVariants.filter((variant) => variant.isActive);
-        const selectedVariant = variants.find((variant) => variant.id === selectedVariants[product.id]);
+        const selectedVariant = resolveSelectedVariant(product);
         const key = cartKey(product.id, selectedVariant?.id ?? null);
+        const availableStock = selectedVariant ? selectedVariant.stock : renderedProduct.stock;
         return (
           <div className="space-y-2">
             {variants.length > 0 ? (
@@ -938,14 +950,13 @@ function StorefrontViewBody({
                 <Label htmlFor={`storefront-variant-${product.id}`}>{t("products.variant")}</Label>
                 <select
                   id={`storefront-variant-${product.id}`}
-                  value={selectedVariants[product.id] ?? ""}
+                  value={selectedVariant?.id ?? ""}
                   onChange={(event) => {
                     invalidateSubmission();
                     setSelectedVariants((current) => ({ ...current, [product.id]: event.target.value }));
                   }}
-                  className="h-11 w-full rounded-control border bg-background px-3 text-sm max-sm:text-base"
+                  className="h-11 w-full rounded-control border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 max-sm:text-base"
                 >
-                  <option value="">—</option>
                   {variants.map((variant) => (
                     <option key={variant.id} value={variant.id}>
                       {variant.name} · {formatDZD(variant.price ?? product.price, locale)}
@@ -956,7 +967,7 @@ function StorefrontViewBody({
             ) : null}
             <Button
               onClick={() => addToCart(product)}
-              disabled={(variants.length > 0 && !selectedVariant) || renderedProduct.stock <= 0}
+              disabled={(variants.length > 0 && !selectedVariant) || availableStock <= 0}
               size="sm"
               className="w-full"
              

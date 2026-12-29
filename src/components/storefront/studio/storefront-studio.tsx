@@ -632,25 +632,25 @@ export function StorefrontStudio({
                   <p className="text-[11px] font-semibold text-foreground">
                     {ui("إطلاق سريع لمتجرك (3 خطوات)", "Lancement rapide (3 étapes)", "Quick Launch (3 steps)")}
                   </p>
-                  <div className="grid grid-cols-3 gap-1">
+                  <div className="grid grid-cols-3 gap-1" data-studio-quick-launch="true">
                     <button
                       type="button"
                       onClick={() => setPanel("theme")}
                       className={cn(
-                        "flex items-center justify-center gap-1 rounded-control border px-1.5 py-1.5 text-[11px] font-medium transition-colors",
+                        "flex flex-col items-center justify-center gap-1 rounded-control border px-1 py-1.5 text-[11px] font-medium leading-tight transition-colors",
                         panel === "theme"
                           ? "border-primary bg-background text-foreground"
                           : "border-transparent bg-background/70 text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      <CheckCircle2 className="size-3 shrink-0 text-success" aria-hidden="true" />
-                      <span className="truncate">{ui("التصميم", "Style", "Style")}</span>
+                      <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-hidden="true" />
+                      <span className="whitespace-nowrap">{ui("التصميم", "Style", "Style")}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setPanel("products")}
                       className={cn(
-                        "flex items-center justify-center gap-1 rounded-control border px-1.5 py-1.5 text-[11px] font-medium transition-colors",
+                        "flex flex-col items-center justify-center gap-1 rounded-control border px-1 py-1.5 text-[11px] font-medium leading-tight transition-colors",
                         panel === "products"
                           ? "border-primary bg-background text-foreground"
                           : "border-transparent bg-background/70 text-muted-foreground hover:text-foreground",
@@ -658,18 +658,18 @@ export function StorefrontStudio({
                     >
                       <CheckCircle2
                         className={cn(
-                          "size-3 shrink-0",
+                          "size-3.5 shrink-0",
                           draft.selectedProductIds.length > 0 ? "text-success" : "text-muted-foreground/40",
                         )}
                         aria-hidden="true"
                       />
-                      <span className="truncate">{ui("المنتجات", "Produits", "Products")}</span>
+                      <span className="whitespace-nowrap">{ui("المنتجات", "Produits", "Products")}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setPanel("checkout")}
                       className={cn(
-                        "flex items-center justify-center gap-1 rounded-control border px-1.5 py-1.5 text-[11px] font-medium transition-colors",
+                        "flex flex-col items-center justify-center gap-1 rounded-control border px-1 py-1.5 text-[11px] font-medium leading-tight transition-colors",
                         panel === "checkout"
                           ? "border-primary bg-background text-foreground"
                           : "border-transparent bg-background/70 text-muted-foreground hover:text-foreground",
@@ -677,12 +677,12 @@ export function StorefrontStudio({
                     >
                       <CheckCircle2
                         className={cn(
-                          "size-3 shrink-0",
+                          "size-3.5 shrink-0",
                           !shippingMissing ? "text-success" : "text-muted-foreground/40",
                         )}
                         aria-hidden="true"
                       />
-                      <span className="truncate">{ui("التوصيل", "Livraison", "Shipping")}</span>
+                      <span className="whitespace-nowrap">{ui("التوصيل", "Livraison", "Shipping")}</span>
                     </button>
                   </div>
                 </div>

@@ -91,32 +91,35 @@ export function StorefrontCard({
             className="absolute inset-0"
           />
         ) : null}
-        <span
-          className={cn(
-            "absolute start-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-semibold shadow-(--elevation-1)",
-            config.isActive
-              ? "bg-success text-success-foreground"
-              : "bg-background text-muted-foreground",
-          )}
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-1.5 rounded-full",
-              config.isActive ? "bg-current" : "bg-muted-foreground",
-            )}
-          />
-          {config.isActive
-            ? t("storefront.list.live")
-            : t("storefront.list.offline")}
-        </span>
       </div>
 
       <div className="flex flex-1 flex-col gap-4 p-4">
         <div className="min-w-0">
-          <h2 dir="auto" className="truncate text-title-3 font-semibold">
-            <UserText text={config.name} />
-          </h2>
+          <div className="flex items-start justify-between gap-2">
+            <h2 dir="auto" className="min-w-0 flex-1 truncate text-title-3 font-semibold">
+              <UserText text={config.name} />
+            </h2>
+            <span
+              data-storefront-status-pill="true"
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-caption font-semibold",
+                config.isActive
+                  ? "bg-success text-success-foreground"
+                  : "border bg-muted text-muted-foreground",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-1.5 rounded-full",
+                  config.isActive ? "bg-current" : "bg-muted-foreground",
+                )}
+              />
+              {config.isActive
+                ? t("storefront.list.live")
+                : t("storefront.list.offline")}
+            </span>
+          </div>
           <div className="mt-1 flex min-w-0 items-center gap-1.5 text-body-sm text-muted-foreground">
             <Globe className="size-3.5 shrink-0" aria-hidden="true" />
             <bdi dir="ltr" className="truncate font-mono text-caption">

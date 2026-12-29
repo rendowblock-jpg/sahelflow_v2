@@ -68,7 +68,6 @@ const WILAYA_CODES = (wilayasData as Array<{ code: number }>).map((wilaya) =>
   String(wilaya.code).padStart(2, "0"),
 );
 const MAX_FEE = 100000;
-const CURRENCY = "DZD";
 
 function slugify(value: string): string {
   return value
@@ -406,7 +405,7 @@ export function StorefrontStudioBootstrap({ products }: Props) {
                     </label>
                     <div className="flex h-(--control-height) items-center rounded-control border border-input bg-background focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25">
                       <span dir="ltr" className="shrink-0 border-e bg-muted/40 px-3 text-caption leading-[calc(var(--control-height)-2px)] text-muted-foreground">
-                        /storefront/
+                        shop.sahelflow.com/
                       </span>
                       <input
                         id="wizard-slug"
@@ -508,6 +507,7 @@ export function StorefrontStudioBootstrap({ products }: Props) {
                       <FeeField
                         id="wizard-home-fee"
                         label={t("storefront.studio.option.home")}
+                        currencyLabel={lang === "ar" ? "دج" : "DA"}
                         value={homeFee}
                         onChange={(value) => {
                           setActiveTariffPreset(null);
@@ -517,6 +517,7 @@ export function StorefrontStudioBootstrap({ products }: Props) {
                       <FeeField
                         id="wizard-desk-fee"
                         label={t("storefront.studio.option.desk")}
+                        currencyLabel={lang === "ar" ? "دج" : "DA"}
                         value={deskFee}
                         onChange={(value) => {
                           setActiveTariffPreset(null);
@@ -665,11 +666,13 @@ function PaletteSwatch({
 function FeeField({
   id,
   label,
+  currencyLabel,
   value,
   onChange,
 }: {
   id: string;
   label: string;
+  currencyLabel: string;
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -685,8 +688,8 @@ function FeeField({
           onChange={(event) => onChange(event.target.value.replace(/\D/g, "").slice(0, 6))}
           className="pe-12 tabular-nums"
         />
-        <span dir="ltr" className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-caption text-muted-foreground">
-          {CURRENCY}
+        <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-caption text-muted-foreground">
+          {currencyLabel}
         </span>
       </div>
     </div>
