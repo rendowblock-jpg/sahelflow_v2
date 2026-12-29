@@ -152,15 +152,16 @@ describe("Risk control panel does not promise actions the engine never takes", (
     return panel.slice(start, end);
   }
 
-  it("shows the recommendation-only note on each of the three automatic toggles", () => {
+  it("shows the recommendation-only note for the three automatic toggles and wires aria-describedby", () => {
     const panel = source("../risk-control-panel.tsx");
     const toggles = section(panel, "{/* Auto-actions */}", "{/* Auto-blacklist threshold */}");
 
     expect(toggles).toContain('t("risk.control.recommendationOnlyNote")');
     expect(toggles).toContain('data-risk-control-note="recommendation-only"');
-    // The note sits inside the per-toggle row, so every toggle gets it.
+    expect(toggles).toContain('id="risk-control-recommendations-note"');
+    // Every toggle switch references the single calm section-level recommendation note.
     const row = section(toggles, ".map(({ key, labelKey }) => (", "))}");
-    expect(row).toContain("risk.control.recommendationOnlyNote");
+    expect(row).toContain('aria-describedby="risk-control-recommendations-note"');
   });
 
   it("says the return-rate threshold and the behavior weight are not used yet", () => {

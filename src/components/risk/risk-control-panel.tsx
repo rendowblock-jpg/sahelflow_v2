@@ -250,7 +250,7 @@ export function RiskControlPanel({ config: initialConfig }: Props) {
             })}
           </div>
 
-          {/* Auto-recommendations & alerts */}
+          {/* Auto-actions */}
           <div className="space-y-3">
             <div className="space-y-1.5">
               <h3 className="text-sm font-semibold">{t("risk.control.autoActions")}</h3>
