@@ -86,6 +86,7 @@
  * opening header (a restated title) is not shown twice. Multi-panel pages
  * keep every panel header as a section heading.
  */
-.stack.leadless > :global([data-slot="card"]):first-child > :global([data-slot="card-header"]):first-child {
+.stack.leadless > :global([data-slot="card"]):first-child > :global([data-slot="card-header"]):first-child,
+.stack.leadless > [data-settings-leadless-wrapper="true"]:first-child > :global([data-slot="card"]):first-child > :global([data-slot="card-header"]):first-child {
   display: none;
 }
