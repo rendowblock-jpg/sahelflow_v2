@@ -156,6 +156,7 @@ export function DeliveryRowActions({
                 <DropdownMenuItem
                   onClick={handleCancel}
                   disabled={offline}
+                  title={offline ? reason : undefined}
                   className="text-destructive focus:text-destructive"
                 >
                   <Ban className="me-2 size-4" aria-hidden="true" />

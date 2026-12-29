@@ -31,21 +31,35 @@ beforeEach(() => {
 });
 
 describe("DeliveryRowActions offline", () => {
-  it("online: sync and cancel work", () => {
+  function openOverflowMenu() {
+    const trigger = screen.getByRole("button", { name: "common.actions" });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "Enter" });
+  }
+
+  it("online: sync and overflow cancel action work", async () => {
     render(<DeliveryRowActions deliveryId="d1" provider="zrexpress" trackingNumber="ZR-1234567" canManage />);
     expect(screen.getByRole("button", { name: "deliveries.sync" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "deliveries.cancel" })).toBeEnabled();
+    openOverflowMenu();
+    const cancel = await screen.findByRole("menuitem", { name: "deliveries.cancel" });
+    expect(cancel).not.toHaveAttribute("aria-disabled", "true");
   });
 
-  it("offline: sync and cancel are off and describe the reason; the tracking link stays", () => {
+  it("offline: sync and cancel are off and describe the reason; the tracking link stays", async () => {
     online = false;
     render(<DeliveryRowActions deliveryId="d1" provider="zrexpress" trackingNumber="ZR-1234567" canManage />);
-    for (const name of ["deliveries.sync", "deliveries.cancel"]) {
-      const button = screen.getByRole("button", { name });
-      expect(button).toBeDisabled();
-      expect(button).toHaveAccessibleDescription(REASON);
-    }
-    expect(screen.getByRole("link", { name: "deliveries.track" })).toBeInTheDocument();
+    const syncButton = screen.getByRole("button", { name: "deliveries.sync" });
+    expect(syncButton).toBeDisabled();
+    expect(syncButton).toHaveAccessibleDescription(REASON);
+
+    openOverflowMenu();
+    const cancel = await screen.findByRole("menuitem", { name: "deliveries.cancel" });
+    expect(cancel).toHaveAttribute("aria-disabled", "true");
+    expect(cancel).toHaveAttribute("title", REASON);
+
+    const track = await screen.findByRole("menuitem", { name: "deliveries.track" });
+    expect(track).toHaveAttribute("href", "https://zrexpress.com/");
+    expect(track).not.toHaveAttribute("aria-disabled", "true");
   });
 });
 
