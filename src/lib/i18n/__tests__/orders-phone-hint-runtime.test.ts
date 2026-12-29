@@ -9,7 +9,7 @@ const BUDGET = { en: 26, fr: 30, ar: 24 } as const;
 const TEXT = {
   en: "Search order or customer",
   fr: "Rechercher commande ou client",
-  ar: "ابحث عن طلبية أو زبون",
+  ar: "ابحث عن طلب أو عميل",
 } as const;
 
 describe("orders search hint on a phone", () => {
