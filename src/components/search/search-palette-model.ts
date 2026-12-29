@@ -117,11 +117,11 @@ export const CREATE_ACTIONS: readonly PaletteCreateAction[] = [
  */
 export const NAVIGATION_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   home: ["accueil", "tableau", "aujourd'hui", "الرئيسية", "اليوم", "لوحة"],
-  sell: ["commandes", "ventes", "طلبيات", "طلبات", "مبيعات"],
+  sell: ["commandes", "ventes", "الطلبيات", "طلبيات", "طلبات", "مبيعات"],
   "confirmation-queue": ["confirmer", "appel", "appeler", "à confirmer", "تأكيد", "اتصال", "مكالمة"],
   products: ["stock", "inventaire", "catalogue", "article", "articles", "مخزون", "منتجات", "سلع", "كتالوج"],
   imports: ["importer", "exporter", "excel", "استيراد", "تصدير"],
-  customers: ["acheteurs", "زبائن", "عملاء", "زبون"],
+  customers: ["acheteurs", "الزبائن", "زبائن", "عملاء", "زبون"],
   risk: ["risque", "liste noire", "blacklist", "réputation", "retours", "مخاطر", "قائمة سوداء", "سمعة"],
   fulfill: ["livraison", "expédition", "colis", "livreur", "transporteur", "suivi", "توصيل", "شحن", "طرود", "طرد", "شركة التوصيل", "تتبع"],
   returns: ["retour", "retours", "échange", "remboursement", "مرتجعات", "إرجاع", "استبدال"],

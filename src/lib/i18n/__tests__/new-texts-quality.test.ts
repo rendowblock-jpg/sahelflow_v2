@@ -107,10 +107,10 @@ describe("wording fixes found by the texts review", () => {
     }
   });
 
-  it("the Arabic sample-count line says الطلبيات (glossary), not الطلبات", () => {
+  it("the Arabic sample-count line says الطلبات (canonical), not الطلبيات", () => {
     const line = getInboxSampleRuntimeTranslation("ar", "inbox.sample.count.orders") ?? "";
-    expect(line).toContain("الطلبيات");
-    expect(line).not.toContain("الطلبات");
+    expect(line).toContain("الطلبات");
+    expect(line).not.toContain("الطلبيات");
   });
 });
 
@@ -205,8 +205,8 @@ describe.each(FILES)("%s: en / fr / ar agree", (file) => {
     expect([...fr].filter(([, v]) => TUTOIEMENT.test(v)).map(([k]) => k)).toEqual([]);
   });
 
-  it("uses the glossary word for an order in Arabic (الطلبية, not الطلب / الطلبات)", () => {
-    expect([...ar].filter(([, v]) => /طلبات|الطلب(?![\u0600-\u06FF])/.test(v)).map(([k]) => k)).toEqual([]);
+  it("uses the canonical word for an order in Arabic (الطلب / الطلبات, not الطلبية / الطلبيات)", () => {
+    expect([...ar].filter(([, v]) => /طلبية|طلبيات/.test(v)).map(([k]) => k)).toEqual([]);
   });
 });
 
@@ -236,7 +236,7 @@ describe("the 13 dictionary keys added after Internal.47 exist and agree in en /
       }
       const words = (ar[k] ?? "").replace(/\{\{\s*[\w.]+\s*\}\}/g, "").match(/[A-Za-z][A-Za-z0-9_-]*/g) ?? [];
       for (const w of words) if (!LATIN_IN_AR_OK.has(w)) bad.push(`ar latin ${w}:${k}`);
-      if (/طلبات|الطلب(?![\u0600-\u06FF])/.test(ar[k] ?? "")) bad.push(`ar order word:${k}`);
+      if (/طلبية|طلبيات/.test(ar[k] ?? "")) bad.push(`ar retired order word:${k}`);
     }
     expect(bad).toEqual([]);
   });

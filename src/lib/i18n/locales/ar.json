@@ -247,7 +247,7 @@
   "analytics.range": "الفترة",
   "analytics.returnRate": "نسبة الإرجاع",
   "analytics.returnRateByWilaya": "معدل الإرجاع حسب الولاية",
-  "analytics.returnRateHint": "المقياس الأول للدفع عند الاستلام. متوسط القطاع ⁦25–40%⁩، والأفضل ⁦8–15%⁩.",
+  "analytics.returnRateHint": "المقياس الأول للدفع عند الاستلام. متوسط القطاع 25-40%، والأفضل 8-15%.",
   "analytics.returnRateLabel": "نسبة الإرجاع %",
   "analytics.returned": "مرتجع",
   "analytics.revenueLabel": "الإيراد",
