@@ -113,8 +113,8 @@ const translations: Record<Locale, Record<string, string>> = {
     "onboarding.status.todo": "متبقٍ",
     "onboarding.summary.partialTitle": "مساحة عملك مفتوحة",
     "onboarding.summary.partialBody": "تبقّى {{left}} من {{total}} ربط. يمكنك البيع الآن وإكمالها متى شئت — كل ربط يرفع عنك جزءاً من العمل.",
-    "onboarding.summary.allDoneBody": "المتجر وواتساب وشركات التوصيل والذكاء الاصطناعي جاهزة للعمل. تقرأ رسالة كل طلبية وتؤكدها بنفسك، ويجهّز التطبيق بيانات الشحنة لشركة التوصيل.",
-    "onboarding.preview.title": "هكذا تظهر على بون التوصيل",
+    "onboarding.summary.allDoneBody": "المتجر وواتساب وشركات التوصيل والذكاء الاصطناعي جاهزة للعمل. تقرأ رسالة كل طلب وتؤكده بنفسك، ويجهّز التطبيق بيانات الشحنة لشركة التوصيل.",
+    "onboarding.preview.title": "هكذا تظهر على بوليصة الشحن",
     "onboarding.preview.sender": "المرسل",
     "onboarding.preview.namePlaceholder": "اسم متجرك",
     "onboarding.checklist.title": "قائمة الإعداد",
@@ -123,7 +123,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "onboarding.checklist.stepDone": "{{step}} — مكتملة",
     "onboarding.shop.title": "أساسيات المتجر",
     "onboarding.shop.description":
-      "الاسم والولاية والهاتف — تُستخدم في الطلبيات وبون التوصيل.",
+      "الاسم والولاية والهاتف — تُستخدم في الطلبات وبوليصة الشحن.",
     "onboarding.couriers.title": "شركات التوصيل",
     "onboarding.couriers.description":
       "اربط شركة توصيل — Yalidine أو Maystro أو ZR Express أو أي شركة عبر EcoTrack — واختبر الاتصال قبل أول شحنة.",
@@ -133,7 +133,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "onboarding.summary.openInbox": "افتح صندوق الوارد",
     "onboarding.loop.title": "كيف يعمل SahelFlow",
     "onboarding.loop.subtitle":
-      "حلقتك اليومية: رسالة واتساب واحدة تصبح طلبية دفع عند الاستلام مشحونة.",
+      "حلقتك اليومية: رسالة واتساب واحدة تصبح طلب دفع عند الاستلام مشحونًا.",
     "onboarding.loop.beat1.title": "استلم رسالة واتساب",
     "onboarding.loop.beat1.body":
       "يكتب عميلك على واتساب — تصل الرسالة إلى صندوق SahelFlow المباشر.",
@@ -142,7 +142,7 @@ const translations: Record<Locale, Record<string, string>> = {
       "يستخرج اسم العميل وهاتفه وولايته والمنتجات من المحادثة، جاهزة للمراجعة.",
     "onboarding.loop.beat3.title": "أكِّد واشحن",
     "onboarding.loop.beat3.body":
-      "تؤكد طلبية الدفع عند الاستلام بنقرة واحدة، ويجهّز التطبيق بيانات الشحنة لشركة التوصيل.",
+      "تؤكد طلب الدفع عند الاستلام بنقرة واحدة، ويجهّز التطبيق بيانات الشحنة لشركة التوصيل.",
     "onboarding.phone.invalid": "أدخل رقم هاتف جزائري صالح (05 أو 06 أو 07).",
     "onboarding.skipHint":
       "قابلة للتخطي — تتذكر القائمة ما تبقى؛ أكملها في أي وقت.",

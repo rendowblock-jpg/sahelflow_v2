@@ -13,7 +13,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "orders.searchHintPhone": "Rechercher commande ou client",
   },
   ar: {
-    "orders.searchHintPhone": "ابحث عن طلبية أو زبون",
+    "orders.searchHintPhone": "ابحث عن طلب أو عميل",
   },
 };
 

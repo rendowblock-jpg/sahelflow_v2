@@ -62,7 +62,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "orders.shippingList.title": "قائمة الشحن",
     "orders.shippingList.printedOn": "طُبعت في {{date}}",
     "orders.shippingList.col.number": "الطلب",
-    "orders.shippingList.col.customer": "الزبون",
+    "orders.shippingList.col.customer": "العميل",
     "orders.shippingList.col.phone": "الهاتف",
     "orders.shippingList.col.area": "الولاية / البلدية",
     "orders.shippingList.col.address": "العنوان",

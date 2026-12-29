@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { silentNoteText } from "@/lib/inbox/silent-note-text";
 
-const AR = "آخر رسالة من زبون: قبل ";
+const AR = "آخر رسالة من عميل: قبل ";
 
 describe("Arabic hours (the note appears from 6 h up to 47 h)", () => {
   const cases: Array<[number, string]> = [

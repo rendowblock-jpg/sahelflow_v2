@@ -51,7 +51,7 @@ export const ordersAr: Catalog = {
   "orders.outcome.notconfirmable": "أكّد هذا الطلب على حاسوبك",
   "orders.busy": "ما زال إجراء آخر على هذا الطلب قيد التنفيذ. انتظر حتى ينتهي.",
   "cmd.reason.customerCancelled": "ألغاها العميل",
-  "cmd.reason.fakeOrder": "طلبية وهمية",
+  "cmd.reason.fakeOrder": "طلب وهمي",
   "cmd.reason.unreachable": "لا يمكن الوصول إليه",
   "cmd.reason.postponed": "مؤجلة",
   "notes.title": "ملاحظات",

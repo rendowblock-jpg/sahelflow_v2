@@ -136,7 +136,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "inbox.thread.failed.label": "لم تُرسل",
     "inbox.thread.state.loading": "جارٍ تحميل الرسائل",
     "inbox.thread.state.empty.title": "لا رسائل بعد",
-    "inbox.thread.state.empty.lead": "هذه الصفحة فارغة. تظهر الرسائل هنا عندما يكتب الزبون أو عندما ترسل رسالة.",
+    "inbox.thread.state.empty.lead": "هذه الصفحة فارغة. تظهر الرسائل هنا عندما يكتب العميل أو عندما ترسل رسالة.",
     "inbox.thread.state.error.title": "تعذر تحميل الرسائل",
     "inbox.thread.state.error.lead": "لم يتم تحميل سجل المحادثة.",
     "inbox.thread.state.error.retry": "حاول مرة أخرى",

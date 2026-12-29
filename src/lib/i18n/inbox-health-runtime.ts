@@ -135,7 +135,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "inboxHealth.lost.one": "تعذّر استلام رسالة واحدة",
     "inboxHealth.lost.other": "رسائل تعذّر استلامها: {{count}}",
     "inboxHealth.lost.hint":
-      "العدد منذ تشغيل التطبيق. لم تصل هذه الرسائل إلى صندوق الوارد: افتح واتساب على هاتفك لقراءتها، واطلب من الزبون أن يكتب مجدداً إن كان الأمر مهماً.",
+      "العدد منذ تشغيل التطبيق. لم تصل هذه الرسائل إلى صندوق الوارد: افتح واتساب على هاتفك لقراءتها، واطلب من العميل أن يكتب مجدداً إن كان الأمر مهماً.",
     "inboxHealth.unsupported.one": "تم تخطي رسالة واحدة من مجموعة أو قائمة بث",
     "inboxHealth.unsupported.other": "رسائل من مجموعات أو قوائم بث تم تخطيها: {{count}}",
     "inboxHealth.unsupported.hint":

@@ -75,11 +75,11 @@ const translations: Record<Locale, Record<string, string>> = {
   ar: {
     "license.lockout.data.title": "بياناتك ملكك",
     "license.lockout.data.description":
-      "طلبياتك وزبائنك تبقى على هذا الحاسوب. حتى بدون رخصة يمكنك تنزيلها أو حفظ نسخة احتياطية.",
+      "طلباتك وعملاؤك يبقون على هذا الحاسوب. حتى بدون رخصة يمكنك تنزيلها أو حفظ نسخة احتياطية.",
     "license.lockout.data.downloadTitle": "تنزيل بياناتي",
     "license.lockout.data.downloadHint": "ملف لكل قائمة. يُفتح في Excel أو Google Sheets.",
-    "license.lockout.data.entity.orders": "الطلبيات",
-    "license.lockout.data.entity.customers": "الزبائن",
+    "license.lockout.data.entity.orders": "الطلبات",
+    "license.lockout.data.entity.customers": "العملاء",
     "license.lockout.data.entity.products": "المنتجات",
     "license.lockout.data.entity.deliveries": "التوصيلات",
     "license.lockout.data.entity.returns": "المرتجعات",

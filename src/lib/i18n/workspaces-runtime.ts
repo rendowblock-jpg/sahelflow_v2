@@ -72,7 +72,7 @@ const translations: Record<Locale, Record<string, string>> = {
     "common.clearFilters": "مسح عوامل التصفية",
     "common.clearSearch": "مسح البحث",
     "orders.filters.searchPlaceholder":
-      "ابحث في الطلبيات: الرقم، العميل، الهاتف…",
+      "ابحث في الطلبات: الرقم، العميل، الهاتف…",
     "orders.filters.wilayaAll": "كل الولايات",
     "orders.filters.dateRange": "الفترة",
     "orders.filters.dateAll": "كل التواريخ",
@@ -85,9 +85,9 @@ const translations: Record<Locale, Record<string, string>> = {
     "orders.filters.clearAll": "مسح الكل",
     "orders.filters.active": "عوامل التصفية النشطة",
     "orders.filters.removeFilter": "إزالة عامل التصفية {{name}}",
-    "orders.filteredEmpty.title": "لا توجد طلبيات مطابقة",
+    "orders.filteredEmpty.title": "لا توجد طلبات مطابقة",
     "orders.filteredEmpty.description":
-      "لا توجد طلبيات تطابق البحث وعوامل التصفية الحالية. عدّلها أو امسحها.",
+      "لا توجد طلبات تطابق البحث وعوامل التصفية الحالية. عدّلها أو امسحها.",
     "products.filteredEmpty.title": "لا توجد منتجات مطابقة",
     "products.filteredEmpty.description":
       "لا توجد منتجات تطابق البحث الحالي. عدّله أو امسحه.",

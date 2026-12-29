@@ -64,18 +64,18 @@ const translations: Record<Locale, Record<string, string>> = {
       "Bonjour {{name}}, merci pour votre confiance. N’hésitez pas à nous écrire au sujet de vos commandes.",
   },
   ar: {
-    "orders.slip.title": "وصل التسليم",
-    "orders.slip.print": "طباعة وصل التسليم",
+    "orders.slip.title": "بوليصة الشحن",
+    "orders.slip.print": "طباعة بوليصة الشحن",
     "orders.slip.printSelected": "طباعة وصول التسليم",
     "orders.slip.item": "المنتج",
     "orders.slip.unitPrice": "سعر الوحدة",
     "orders.slip.codTotal": "المجموع المطلوب عند الاستلام",
-    "orders.slip.signature": "توقيع الزبون",
+    "orders.slip.signature": "توقيع العميل",
     "orders.slip.courier": "شركة التوصيل",
     "orders.slip.trackingNumber": "رقم التتبع",
-    "orders.slip.printFailed": "تعذّر تحميل بيانات الطلبيات للطباعة.",
+    "orders.slip.printFailed": "تعذّر تحميل بيانات الطلبات للطباعة.",
     "orders.slip.partialLoad":
-      "تم تحميل {{ok}} من {{total}} وصل — تعذّر جلب بعض الطلبيات.",
+      "تم تحميل {{ok}} من {{total}} بوليصة — تعذّر جلب بعض الطلبات.",
     "orders.whatsapp.action": "واتساب",
     "orders.whatsapp.confirm": "إرسال التأكيد عبر واتساب",
     "orders.templates.whatsappConfirm":

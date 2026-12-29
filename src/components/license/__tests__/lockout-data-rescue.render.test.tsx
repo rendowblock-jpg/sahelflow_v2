@@ -177,7 +177,7 @@ describe("the lockout data section in Arabic (right to left)", () => {
     const section = screen.getByRole("region", { name: "بياناتك ملكك" });
     expect(within(section).getByRole("group", { name: "تنزيل بياناتي" })).toBeInTheDocument();
     const names = within(section).getAllByRole("button").map((button) => button.textContent);
-    expect(names).toEqual(["الطلبيات", "الزبائن", "المنتجات", "التوصيلات", "المرتجعات", "المصاريف", "أنشئ نسخة احتياطية الآن"]);
+    expect(names).toEqual(["الطلبات", "العملاء", "المنتجات", "التوصيلات", "المرتجعات", "المصاريف", "أنشئ نسخة احتياطية الآن"]);
     expect(container.textContent).not.toContain("license.lockout");
     expect(container.innerHTML).not.toMatch(/\b(?:ml|mr|pl|pr|left|right|text-left|text-right|rounded-l|rounded-r|border-l|border-r)-/);
     expect(container.innerHTML).not.toMatch(/class="[^"]*\b(?:text-left|text-right)\b/);
@@ -186,11 +186,11 @@ describe("the lockout data section in Arabic (right to left)", () => {
   it("downloads and reports in Arabic", async () => {
     fetchMock.mockResolvedValue(file("orders.csv"));
     render(<div dir="rtl"><LockoutDataRescue /></div>);
-    fireEvent.click(screen.getByRole("button", { name: "الطلبيات" }));
+    fireEvent.click(screen.getByRole("button", { name: "الطلبات" }));
     // The Arabic renderer wraps inserted values in invisible bidi isolates.
     await waitFor(() =>
       expect(screen.getAllByRole("status")[0]?.textContent?.replace(/[\u2066-\u2069]/g, "")).toContain(
-        "ملف «الطلبيات» قيد التنزيل",
+        "ملف «الطلبات» قيد التنزيل",
       ),
     );
   });
@@ -198,7 +198,7 @@ describe("the lockout data section in Arabic (right to left)", () => {
   it("shows the Arabic sign-in prompt", async () => {
     fetchMock.mockResolvedValue(new Response("{}", { status: 401 }));
     render(<div dir="rtl"><LockoutDataRescue /></div>);
-    fireEvent.click(screen.getByRole("button", { name: "الزبائن" }));
+    fireEvent.click(screen.getByRole("button", { name: "العملاء" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("سجّل الدخول أولاً");
     expect(within(alert).getByRole("link", { name: "تسجيل الدخول" })).toHaveAttribute("href", "/login");
