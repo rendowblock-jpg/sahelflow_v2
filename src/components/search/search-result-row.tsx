@@ -99,30 +99,30 @@ export function SearchResultRow({
       )}
     >
       <IconTile icon={row.icon} tone={KIND_TONE[row.kind]} size="sm" />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 text-start">
         {hasTechnicalLabel(row.kind) ? (
-          <TechnicalValue className="block truncate text-start text-body-sm font-medium text-foreground">
-            {labelNode}
-          </TechnicalValue>
+          <span className="block truncate text-start text-body-sm font-medium text-foreground">
+            <TechnicalValue className="inline">{labelNode}</TechnicalValue>
+          </span>
         ) : (
           <bdi
             dir="auto"
             data-sf-seller-label="true"
-            className="block truncate text-body-sm font-medium text-foreground"
+            className="block truncate text-start text-body-sm font-medium text-foreground"
           >
             {labelNode}
           </bdi>
         )}
         {row.sublabel ? (
           hasTechnicalSublabel(row.kind, row.sublabel) ? (
-            <TechnicalValue className="block truncate text-start text-caption text-muted-foreground">
-              {sublabelNode}
-            </TechnicalValue>
+            <span className="block truncate text-start text-caption text-muted-foreground">
+              <TechnicalValue className="inline">{sublabelNode}</TechnicalValue>
+            </span>
           ) : (
             <bdi
               dir="auto"
               data-sf-seller-label="true"
-              className="block truncate text-caption text-muted-foreground"
+              className="block truncate text-start text-caption text-muted-foreground"
             >
               {sublabelNode}
             </bdi>

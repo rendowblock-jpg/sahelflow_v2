@@ -13,7 +13,10 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { db } from "@/lib/db";
 import {
   getDeliveryWorkbenchPage,
+  IN_TRANSIT_DELIVERY_STATUSES,
+  PENDING_DELIVERY_STATUSES,
   resolveDeliveryWorkbenchAccess,
+  RETURN_DELIVERY_STATUSES,
 } from "@/lib/deliveries/delivery-workbench";
 import { getI18n } from "@/lib/i18n-server";
 import { requireTrustedAction } from "@/lib/identity/authorization";
@@ -32,9 +35,10 @@ const FILTER_I18N: Record<string, string> = {
   delivered: "deliveries.filter.delivered",
   returned: "deliveries.filter.returned",
 };
-const FILTERS = new Set(Object.keys(FILTER_I18N));
-const ACTIVE_STATUSES = ["pending", "created", "picked_up", "in_transit", "at_hub", "out_for_delivery"];
-const RETURN_STATUSES = ["returned", "refused", "failed"];
+const EXTRA_FILTER_I18N: Record<string, string> = {
+  reconciliation_required: "deliveries.reconcile.needsDecision",
+};
+const FILTERS = new Set([...Object.keys(FILTER_I18N), ...Object.keys(EXTRA_FILTER_I18N)]);
 
 export default async function DeliveriesPage({
   searchParams,
@@ -73,39 +77,56 @@ export default async function DeliveriesPage({
     redirect(`/deliveries?${query.toString()}`);
   }
 
-  const counts: Record<string, number> = {};
+  // Keep raw DB status counts separate from grouped tab buckets so every
+  // sub-status is counted once and "All" always reconciles with the tabs.
+  const rawCounts: Record<string, number> = {};
   let allCount = 0;
   for (const group of statusCounts) {
-    counts[group.status] = group._count._all;
+    rawCounts[group.status] = group._count._all;
     allCount += group._count._all;
   }
-  counts.all = allCount;
-  counts.pending = (counts.pending ?? 0) + (counts.created ?? 0);
-  const activeCount = ACTIVE_STATUSES.reduce(
-    (sum, current) => sum + (counts[current] ?? 0),
+  const pendingCount = PENDING_DELIVERY_STATUSES.reduce(
+    (sum, current) => sum + (rawCounts[current] ?? 0),
     0,
   );
-  const deliveredCount = counts.delivered ?? 0;
-  const returnedCount = RETURN_STATUSES.reduce(
-    (sum, current) => sum + (counts[current] ?? 0),
+  const inTransitCount = IN_TRANSIT_DELIVERY_STATUSES.reduce(
+    (sum, current) => sum + (rawCounts[current] ?? 0),
     0,
   );
+  const deliveredCount = rawCounts.delivered ?? 0;
+  const returnedCount = RETURN_DELIVERY_STATUSES.reduce(
+    (sum, current) => sum + (rawCounts[current] ?? 0),
+    0,
+  );
+  const reconcileCount = rawCounts.reconciliation_required ?? 0;
+  const activeCount = pendingCount + inTransitCount;
+  const counts: Record<string, number> = {
+    all: allCount,
+    pending: pendingCount,
+    in_transit: inTransitCount,
+    delivered: deliveredCount,
+    returned: returnedCount,
+    reconciliation_required: reconcileCount,
+  };
   const totalCost = access.financials ? (costAggregate?._sum.cost ?? 0) : null;
-  const filters = Object.entries(FILTER_I18N).map(([value, key]) => ({
-    value,
-    label: t(key),
-  }));
+  const filters = [
+    ...Object.entries(FILTER_I18N).map(([value, key]) => ({
+      value,
+      label: t(key),
+    })),
+    ...(reconcileCount > 0 || status === "reconciliation_required"
+      ? Object.entries(EXTRA_FILTER_I18N).map(([value, key]) => ({
+          value,
+          label: t(key),
+        }))
+      : []),
+  ];
 
   return (
     <div className="app-content page-sections">
       <PageHeader
         title={t("nav.delivery")}
         description={t("deliveries.subtitle")}
-        actions={
-          access.export ? (
-            <ImportExportButtons exportRoute="/api/export/deliveries" />
-          ) : undefined
-        }
       />
 
       <div className="card-grid-4">
@@ -168,13 +189,18 @@ export default async function DeliveriesPage({
           </TabsList>
         </Tabs>
 
-        {/* R3-d: manual bulk tracking sync — client-side batching over the
-            permission-governed list API + per-delivery sync route. */}
-        <DeliveriesBulkSyncToolbar
-          canManage={access.manage}
-          locale={locale}
-          printableDeliveryIds={fallback.deliveries.map((d) => d.id)}
-        />
+        {/* Operational toolbar: Export + Print A6 + Sync All grouped together
+            so primary delivery controls live on one unified bar. */}
+        <div className="flex flex-wrap items-center gap-2">
+          {access.export ? (
+            <ImportExportButtons exportRoute="/api/export/deliveries" />
+          ) : null}
+          <DeliveriesBulkSyncToolbar
+            canManage={access.manage}
+            locale={locale}
+            printableDeliveryIds={fallback.deliveries.map((d) => d.id)}
+          />
+        </div>
       </div>
 
       <DeliveriesDataTable

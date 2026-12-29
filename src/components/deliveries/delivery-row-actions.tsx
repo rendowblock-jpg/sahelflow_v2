@@ -3,10 +3,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Ban, ExternalLink, Eye, RefreshCw } from "lucide-react";
+import { Ban, ExternalLink, Eye, MoreVertical, RefreshCw } from "lucide-react";
 
 import { useOfflineWrites } from "@/components/orders/offline-write-gate";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/hooks/use-i18n";
 import { mutatePrefix } from "@/lib/swr/mutate";
 import { toast } from "@/lib/toast";
@@ -84,11 +91,17 @@ export function DeliveryRowActions({
   }
 
   const trackUrl = trackingNumber ? getTrackingUrl(provider) : null;
-  // Actions that a row cannot offer keep their slot, so every row's icons
-  // line up in the same columns instead of shifting with the courier.
-  const emptySlot = <span className="size-8 shrink-0 [@media(pointer:coarse)]:min-h-(--sf-touch-target) [@media(pointer:coarse)]:min-w-(--sf-touch-target)" aria-hidden="true" />;
+  const hasSecondaryActions = Boolean(
+    trackUrl || (canManage && dashboardUrl) || (canManage && canViewDetail),
+  );
+
+  // Unified row-actions geometry matching Orders/Customers/Products:
+  // one primary size-8 icon button + one size-8 MoreVertical (⋮) overflow menu.
   return (
-    <div className="flex items-center justify-end gap-1">
+    <div
+      className="flex items-center justify-end gap-1"
+      onClick={(event) => event.stopPropagation()}
+    >
       {canManage ? (
         <Button
           variant="ghost"
@@ -100,32 +113,58 @@ export function DeliveryRowActions({
         >
           <RefreshCw className={`size-4 ${syncing ? "animate-spin" : ""}`} aria-hidden="true" />
         </Button>
-      ) : null}
-      {trackUrl ? (
-        <Button variant="ghost" size="icon-sm" asChild title={t("deliveries.track")}>
-          <Link href={trackUrl} target="_blank" rel="noopener noreferrer" aria-label={t("deliveries.track")}>
-            <ExternalLink className="size-4" aria-hidden="true" />
-          </Link>
-        </Button>
-      ) : emptySlot}
-      {canManage && dashboardUrl ? (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={handleCancel}
-          disabled={offline}
-          title={offline ? reason : t("deliveries.cancel")}
-          aria-label={t("deliveries.cancel")}
-        >
-          <Ban className="size-4" aria-hidden="true" />
-        </Button>
-      ) : canManage ? emptySlot : null}
-      {canViewDetail ? (
+      ) : canViewDetail ? (
         <Button variant="ghost" size="icon-sm" asChild title={t("common.view")}>
           <Link href={`/deliveries/${deliveryId}`} aria-label={t("common.view")}>
             <Eye className="size-4" aria-hidden="true" />
           </Link>
         </Button>
+      ) : null}
+
+      {hasSecondaryActions ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("common.actions")}
+              title={t("common.actions")}
+            >
+              <MoreVertical className="size-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {canViewDetail ? (
+              <DropdownMenuItem asChild>
+                <Link href={`/deliveries/${deliveryId}`}>
+                  <Eye className="me-2 size-4" aria-hidden="true" />
+                  {t("common.view")}
+                </Link>
+              </DropdownMenuItem>
+            ) : null}
+            {trackUrl ? (
+              <DropdownMenuItem asChild>
+                <Link href={trackUrl} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="me-2 size-4" aria-hidden="true" />
+                  {t("deliveries.track")}
+                </Link>
+              </DropdownMenuItem>
+            ) : null}
+            {canManage && dashboardUrl ? (
+              <>
+                {canViewDetail || trackUrl ? <DropdownMenuSeparator /> : null}
+                <DropdownMenuItem
+                  onClick={handleCancel}
+                  disabled={offline}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <Ban className="me-2 size-4" aria-hidden="true" />
+                  {t("deliveries.cancel")}
+                </DropdownMenuItem>
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
       ) : null}
     </div>
   );

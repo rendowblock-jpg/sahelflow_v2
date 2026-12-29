@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Eye } from "lucide-react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import { TechnicalValue } from "@/components/i18n/technical-value";
@@ -122,13 +123,28 @@ export function ReturnsDataTable({ fallback, locale }: ReturnsDataTableProps) {
       ? [
           {
             id: "actions",
-            header: () => t("returns.table.action"),
+            header: () => t("common.actions"),
             cell: ({ row }: { row: { original: ReturnListItem } }) => (
-              <Button variant="ghost" size="sm" asChild>
-                <Link href={`/returns/${row.original.id}`}>{t("returns.view")}</Link>
-              </Button>
+              <div
+                className="flex items-center justify-end"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  asChild
+                  title={t("returns.view")}
+                >
+                  <Link
+                    href={`/returns/${row.original.id}`}
+                    aria-label={t("returns.view")}
+                  >
+                    <Eye className="size-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              </div>
             ),
-            meta: { align: "end" as const, width: "w-20", mobile: { slot: "actions" as const } },
+            meta: { align: "end" as const, width: "w-14", mobile: { slot: "actions" as const } },
             enableSorting: false,
           } satisfies ColumnDef<ReturnListItem, unknown>,
         ]

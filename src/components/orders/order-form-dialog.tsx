@@ -428,7 +428,8 @@ export function OrderFormDialog({
             </DialogTitle>
           </DialogHeader>
 
-          <DialogBody className="px-6 pt-5 pb-7">
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <DialogBody className="px-6 pt-5 pb-10">
             <form id="order-create-form" onSubmit={handleSubmit} className="space-y-6">
             {/* Customer selection */}
             <div className="space-y-2">
@@ -610,6 +611,13 @@ export function OrderFormDialog({
               <p className="text-base font-medium">{t("orders.form.delivery")}</p>
               <WilayaCommuneSelect
                 search
+                searchLabel={
+                  locale === "ar"
+                    ? "ابحث عن بلدية العميل"
+                    : locale === "fr"
+                      ? "Rechercher la commune du client"
+                      : "Search customer commune"
+                }
                 wilaya={watchValues.wilaya}
                 commune={watchValues.commune}
                 // A wilaya change clears the commune; only flag the empty
@@ -713,6 +721,11 @@ export function OrderFormDialog({
             )}
             </form>
           </DialogBody>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-card via-card/70 to-transparent"
+            />
+          </div>
 
           <DialogFooter className="shrink-0 border-t border-border/70 bg-card px-6 py-4">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>

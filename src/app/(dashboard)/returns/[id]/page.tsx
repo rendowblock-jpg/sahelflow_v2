@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Clock, FileText, Package, RotateCcw, Tag, User } from "lucide-react";
 
-import { DetailOfflineBanner } from "@/components/orders/offline-write-gate";
+import { DetailOfflineBanner, OfflineWriteGate } from "@/components/orders/offline-write-gate";
+import { ReturnDetailActions } from "@/components/returns/return-detail-actions";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
@@ -15,6 +16,7 @@ import { getI18n } from "@/lib/i18n-server";
 import {
   assertTrustedAction,
   requireTrustedAction,
+  trustedActionAllowed,
 } from "@/lib/identity/authorization";
 import { orderStatusStyles } from "@/lib/shared";
 import { statusI18nKey } from "@/lib/shared/status-colors";
@@ -60,6 +62,7 @@ export default async function ReturnDetailPage({ params }: PageProps) {
 
   const orderStatus = ret.order.status;
   const orderStyle = orderStatusStyles[orderStatus as keyof typeof orderStatusStyles];
+  const canManageReturns = trustedActionAllowed(actorContext, "orders.update");
 
   return (
     <div className="app-content page-sections">
@@ -86,9 +89,22 @@ export default async function ReturnDetailPage({ params }: PageProps) {
           </span>
         }
         actions={
-          <Badge variant={RETURN_STATUS_VARIANT[ret.status] ?? "neutral"}>
-            {t(`returns.status.${ret.status}`)}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={RETURN_STATUS_VARIANT[ret.status] ?? "neutral"}>
+              {t(`returns.status.${ret.status}`)}
+            </Badge>
+            {canManageReturns ? (
+              <OfflineWriteGate>
+                <ReturnDetailActions
+                  returnId={ret.id}
+                  orderId={ret.order.id}
+                  status={ret.status}
+                  returnType={ret.type}
+                  orderStatus={orderStatus}
+                />
+              </OfflineWriteGate>
+            ) : null}
+          </div>
         }
       />
 
@@ -97,7 +113,7 @@ export default async function ReturnDetailPage({ params }: PageProps) {
         <StatCard label={t("returns.type")} value={t(`returns.type.${ret.type}`)} icon={<RotateCcw />} />
       </div>
 
-      <div className="card-grid-2">
+      <div className="card-grid-2 items-start">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">

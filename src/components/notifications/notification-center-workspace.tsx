@@ -227,25 +227,15 @@ export function NotificationCenterWorkspace() {
       title={t("notifications.title")}
       description={t("notifications.description")}
       icon={Bell}
-      actions={
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={feed.unreadCount === 0}
-          onClick={() => void readAll()}
-        >
-          <CheckCheck className="size-4" aria-hidden="true" />
-          {t("notifications.markAllRead")}
-        </Button>
-      }
     >
       <div className="flex min-w-0 flex-col gap-8 xl:flex-row xl:items-start">
         <div className="min-w-0 flex-1 space-y-4">
-          <div
-            className="flex max-w-full items-center gap-1 overflow-x-auto border-b border-border"
-            role="group"
-            aria-label={t("notifications.filterLabel")}
-          >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border">
+            <div
+              className="flex max-w-full items-center gap-1 overflow-x-auto"
+              role="group"
+              aria-label={t("notifications.filterLabel")}
+            >
             {filters.map((value) => {
               const active = filter === value;
               return (
@@ -273,6 +263,17 @@ export function NotificationCenterWorkspace() {
                 </button>
               );
             })}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mb-1.5 shrink-0"
+              disabled={feed.unreadCount === 0}
+              onClick={() => void readAll()}
+            >
+              <CheckCheck className="me-1.5 size-4" aria-hidden="true" />
+              {t("notifications.markAllRead")}
+            </Button>
           </div>
 
           {feed.error ? (

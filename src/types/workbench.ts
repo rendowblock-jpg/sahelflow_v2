@@ -174,7 +174,12 @@ export interface ProductsWorkbenchResponse {
   products: ProductWorkbenchItem[];
   fieldAccess: ProductWorkbenchFieldAccess;
   /** Echo of the free-text search actually applied server-side. */
-  appliedFilters?: { q?: string | null; lowStock?: boolean };
+  appliedFilters?: {
+    q?: string | null;
+    lowStock?: boolean;
+    stock?: "low" | "out" | null;
+    categoryId?: string | null;
+  };
   total: number;
   hasNextPage: boolean;
   page: number;

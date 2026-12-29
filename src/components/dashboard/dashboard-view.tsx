@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { StateSurface } from "@/components/shared/state-surface";
 import { StatCard } from "@/components/shared/stat-card";
 import { Badge } from "@/components/ui/badge";
+import { BdiValue } from "@/components/ui/bdi-value";
 import { Button } from "@/components/ui/button";
 import { formatPositiveRiskPoints, getRiskWorkspaceCopy } from "@/lib/i18n/risk-workspace";
 import { orderStatusStyles } from "@/lib/shared";
@@ -364,7 +365,7 @@ export function DashboardView({
                 {t("dashboard.profitClarity.netRevenue")}
               </p>
               <p className="mt-1 text-lg font-semibold tabular-nums text-foreground" data-money>
-                {formatDZD(profitability.netRevenue, locale)}
+                <BdiValue>{formatDZD(profitability.netRevenue, locale).replace(/[\u200E\u200F\u061C]/g, "")}</BdiValue>
               </p>
             </div>
             <div className="bg-card px-4 py-3.5">
@@ -372,9 +373,12 @@ export function DashboardView({
                 {t("dashboard.profitClarity.cogs")}
               </p>
               <p className="mt-1 text-base font-medium tabular-nums text-muted-foreground" data-money>
-                {profitability.cogs > 0
-                  ? formatDZD(-profitability.cogs, locale)
-                  : formatDZD(0, locale)}
+                <BdiValue>
+                  {(profitability.cogs > 0
+                    ? formatDZD(-profitability.cogs, locale)
+                    : formatDZD(0, locale)
+                  ).replace(/[\u200E\u200F\u061C]/g, "")}
+                </BdiValue>
               </p>
             </div>
             <div className="bg-card px-4 py-3.5">
@@ -382,9 +386,12 @@ export function DashboardView({
                 {t("dashboard.profitClarity.courierFees")}
               </p>
               <p className="mt-1 text-base font-medium tabular-nums text-muted-foreground" data-money>
-                {profitability.courierFees > 0
-                  ? formatDZD(-profitability.courierFees, locale)
-                  : formatDZD(0, locale)}
+                <BdiValue>
+                  {(profitability.courierFees > 0
+                    ? formatDZD(-profitability.courierFees, locale)
+                    : formatDZD(0, locale)
+                  ).replace(/[\u200E\u200F\u061C]/g, "")}
+                </BdiValue>
               </p>
             </div>
             <div className="bg-card px-4 py-3.5">
@@ -392,9 +399,12 @@ export function DashboardView({
                 {t("dashboard.profitClarity.operatingExpenses")}
               </p>
               <p className="mt-1 text-base font-medium tabular-nums text-muted-foreground" data-money>
-                {profitability.operatingExpenses > 0
-                  ? formatDZD(-profitability.operatingExpenses, locale)
-                  : formatDZD(0, locale)}
+                <BdiValue>
+                  {(profitability.operatingExpenses > 0
+                    ? formatDZD(-profitability.operatingExpenses, locale)
+                    : formatDZD(0, locale)
+                  ).replace(/[\u200E\u200F\u061C]/g, "")}
+                </BdiValue>
               </p>
             </div>
             <div
@@ -415,7 +425,7 @@ export function DashboardView({
                 }
                 data-money
               >
-                {formatDZD(profitability.netProfit, locale)}
+                <BdiValue>{formatDZD(profitability.netProfit, locale).replace(/[\u200E\u200F\u061C]/g, "")}</BdiValue>
               </p>
             </div>
           </div>

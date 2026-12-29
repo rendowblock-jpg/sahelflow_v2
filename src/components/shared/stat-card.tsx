@@ -225,7 +225,9 @@ export function StatCard({
             minimumFractionDigits: 1,
             maximumFractionDigits: 1,
           },
-        ).format(trend / 100)
+        )
+          .format(trend / 100)
+          .replace(/[\u200E\u200F\u061C]/g, "")
       : null;
 
   return (
@@ -418,16 +420,16 @@ export function StatCard({
                   abstract dot-and-line glyph. */}
               <span
                 className="inline-flex shrink-0 items-center gap-1 tabular-nums"
-                dir="ltr"
+                dir={locale === "ar" ? undefined : "ltr"}
                 data-stat-sparkline-direction="oldest-to-latest"
               >
                 {sparkDated ? (
                   <>
-                    {/* Each date is its own bidi isolate: inside this LTR
-                        axis an Arabic "3 أكتوبر" must not merge with its
-                        neighbour into a scrambled run. */}
+                    {/* Each date is its own bidi isolate so Arabic dates never
+                        merge with neighbouring tokens; in Arabic RTL the axis
+                        reads naturally right-to-left (oldest ← latest). */}
                     <bdi>{formatDay(spark[0]?.date, rangeFormatter)}</bdi>
-                    <span aria-hidden="true">→</span>
+                    <span aria-hidden="true">{locale === "ar" ? "←" : "→"}</span>
                     <bdi>{formatDay(spark.at(-1)?.date, rangeFormatter)}</bdi>
                   </>
                 ) : null}

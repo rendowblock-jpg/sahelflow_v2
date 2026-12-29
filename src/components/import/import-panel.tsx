@@ -50,8 +50,35 @@ interface CommitResult {
   totalRows: number;
 }
 
+const CSV_TEMPLATES: Record<
+  ImportPanelProps["entity"],
+  { filename: string; content: string }
+> = {
+  orders: {
+    filename: "sahelflow-orders-template.csv",
+    content: [
+      "customer_name,phone,wilaya,commune,product,quantity,price,delivery_cost,notes",
+      "أمين بن علي,0555123456,Alger,Bab Ezzouar,حذاء رياضي,1,4500,600,توصيل صباحي",
+    ].join("\n"),
+  },
+  products: {
+    filename: "sahelflow-products-template.csv",
+    content: [
+      "name,sku,price,cost,stock,low_stock_threshold,category",
+      "عطر عود فاخر,PERF-001,6800,3200,25,5,عطور",
+    ].join("\n"),
+  },
+  customers: {
+    filename: "sahelflow-customers-template.csv",
+    content: [
+      "name,phone,phone2,wilaya,commune,address,notes",
+      "سارة منصوري,0661234567,,Oran,Bir El Djir,حي السلام,",
+    ].join("\n"),
+  },
+};
+
 export function ImportPanel({ entity, title, description }: ImportPanelProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewing, setPreviewing] = useState(false);
@@ -71,6 +98,21 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     selectFile(event.target.files?.[0]);
+  }
+
+  function handleDownloadTemplate() {
+    const template = CSV_TEMPLATES[entity];
+    const blob = new Blob(["\uFEFF" + template.content], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = template.filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   }
 
   async function handlePreview() {
@@ -128,12 +170,28 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
 
   return (
     <Card id={`import-${entity}`}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Upload className="size-4" aria-hidden="true" />
-          {title}
-        </CardTitle>
-        <CardDescription>{description}</CardDescription>
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Upload className="size-4" aria-hidden="true" />
+            {title}
+          </CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleDownloadTemplate}
+          className="shrink-0"
+        >
+          <Download className="me-1.5 size-4" aria-hidden="true" />
+          {locale === "ar"
+            ? "تحميل قالب CSV"
+            : locale === "fr"
+              ? "Télécharger le modèle CSV"
+              : "Download CSV template"}
+        </Button>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
@@ -163,11 +221,13 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
                 selectFile(event.dataTransfer.files?.[0]);
               }}
               className={cn(
-                "flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-surface border border-dashed bg-surface-2/30 px-4 py-2.5 text-sm transition-colors hover:border-primary/50 hover:bg-surface-2/60 focus-within:ring-2 focus-within:ring-ring",
+                "flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3.5 rounded-surface border-2 border-dashed border-border/80 bg-surface-2/30 px-4 py-3 text-sm transition-colors hover:border-primary/55 hover:bg-surface-2/60 focus-within:ring-2 focus-within:ring-ring",
                 dragging && "border-primary bg-primary-subtle",
               )}
             >
-              <Upload className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-control border border-border/70 bg-card text-muted-foreground">
+                <Upload className="size-4" aria-hidden="true" />
+              </span>
               <div className="min-w-0 flex-1">
                 <span className="font-medium text-foreground">{t("import.chooseFile")}</span>
                 <p className="truncate text-xs text-muted-foreground" dir="auto">
@@ -175,7 +235,7 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
                 </p>
               </div>
             </label>
-            <Button onClick={handlePreview} disabled={!file || previewing}>
+            <Button onClick={handlePreview} disabled={!file || previewing} className="shrink-0">
               {previewing ? (
                 <Loader2 className="me-1.5 size-4 animate-spin" aria-hidden="true" />
               ) : (
@@ -184,11 +244,6 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
               {previewing ? t("import.analyzing") : t("import.analyze")}
             </Button>
           </div>
-          {file ? (
-            <p className="text-xs text-muted-foreground">
-              {file.name} ({(file.size / 1024).toFixed(1)} KB)
-            </p>
-          ) : null}
         </div>
 
         {preview ? (
@@ -230,7 +285,9 @@ export function ImportPanel({ entity, title, description }: ImportPanelProps) {
                 {Object.entries(preview.mapping).map(([sourceCol, targetField]) => (
                   <Badge key={sourceCol} variant="outline" className="gap-1 font-normal">
                     <span dir="auto">{sourceCol}</span>
-                    <span aria-hidden="true" className="text-muted-foreground">→</span>
+                    <span aria-hidden="true" className="text-muted-foreground">
+                      {locale === "ar" ? "←" : "→"}
+                    </span>
                     <span className="font-mono text-[11px]">{targetField}</span>
                   </Badge>
                 ))}

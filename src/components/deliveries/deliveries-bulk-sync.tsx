@@ -218,9 +218,9 @@ export function DeliveriesBulkSyncToolbar({
               <Printer className="size-4 me-1.5" aria-hidden="true" />
             )}
             {ui(
-              `طباعة A6 (${printableDeliveryIds.length})`,
-              `Bordereaux A6 (${printableDeliveryIds.length})`,
-              `Print A6 (${printableDeliveryIds.length})`,
+              `طباعة ${printableDeliveryIds.length} بوليصة A6`,
+              `Imprimer ${printableDeliveryIds.length} bordereaux A6`,
+              `Print ${printableDeliveryIds.length} A6 labels`,
             )}
           </Button>
         ) : null}

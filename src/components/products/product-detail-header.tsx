@@ -16,7 +16,7 @@ export function ProductDetailHeader({
   actions,
 }: {
   name: string;
-  description: string;
+  description: ReactNode;
   /** The low-stock badge text, or null when stock is fine. */
   lowStockLabel: string | null;
   actions: ReactNode | null;

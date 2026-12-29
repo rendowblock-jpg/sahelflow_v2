@@ -107,11 +107,11 @@ export function CustomerRiskCard({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className={cn("grid gap-5", showEngine && "md:grid-cols-2")}>
-        {/* Scale 1 — the governed order risk engine (0-100), latest-order verdict. */}
+        {/* Scale 1 — authoritative governed order risk engine (0-100), latest-order verdict. */}
         {showEngine ? (
           <section
             data-customer-risk-engine="0-100"
-            className="space-y-2 rounded-control border border-border/65 bg-surface-2/30 p-3.5"
+            className="space-y-2.5 rounded-control border border-border bg-card p-4 shadow-xs"
             aria-label={labels.engineLabel}
           >
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -177,10 +177,16 @@ export function CustomerRiskCard({
           </section>
         ) : null}
 
-        {/* Scale 2 — the separate customer signals index (~0-10). */}
+        {/* Scale 2 — secondary customer signals breakdown (~0-10). Visually
+            subordinated when the authoritative 0-100 engine verdict is shown. */}
         <section
           data-customer-risk-signals="0-10"
-          className="space-y-2 rounded-control border border-border/65 bg-surface-2/30 p-3.5"
+          className={cn(
+            "space-y-2 rounded-control border p-3.5",
+            showEngine && engineAssessment
+              ? "border-border/50 bg-muted/20"
+              : "border-border/65 bg-surface-2/30",
+          )}
           aria-label={labels.signalsLabel}
         >
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -190,22 +196,30 @@ export function CustomerRiskCard({
             <p className="text-sm text-muted-foreground">{labels.signalsNoScore}</p>
           ) : (
             <>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold tabular-nums">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span
+                  className={cn(
+                    "font-bold tabular-nums",
+                    showEngine && engineAssessment
+                      ? "text-xl text-foreground/85"
+                      : "text-3xl",
+                  )}
+                >
                   {signalsScore}
                 </span>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   / {CUSTOMER_SIGNALS_SCALE.max}
                 </span>
                 <span
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-xs font-medium",
-                    signalsLevel === "high" &&
-                      "border-destructive/25 bg-destructive-soft text-destructive-ink",
-                    signalsLevel === "medium" &&
-                      "border-warning/25 bg-warning-soft text-warning-ink",
-                    signalsLevel === "low" &&
-                      "border-success/25 bg-success-soft text-success-ink",
+                    showEngine && engineAssessment
+                      ? "border-border/70 bg-background/80 text-muted-foreground"
+                      : signalsLevel === "high"
+                        ? "border-destructive/25 bg-destructive-soft text-destructive-ink"
+                        : signalsLevel === "medium"
+                          ? "border-warning/25 bg-warning-soft text-warning-ink"
+                          : "border-success/25 bg-success-soft text-success-ink",
                   )}
                 >
                   <span className="size-1.5 rounded-full bg-current opacity-70" />

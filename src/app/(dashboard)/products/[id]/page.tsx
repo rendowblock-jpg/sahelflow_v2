@@ -12,6 +12,7 @@ import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { RecentRecordTracker } from "@/components/shared/recent-record-tracker";
 import { StatCard } from "@/components/shared/stat-card";
 import { Badge } from "@/components/ui/badge";
+import { BdiValue } from "@/components/ui/bdi-value";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -134,11 +135,26 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
       <ProductDetailHeader
         name={product.name}
-        description={[
-          product.sku && `${t("products.sku")}: ${product.sku}`,
-          product.category?.name,
-          formatDate(product.createdAt, locale),
-        ].filter(Boolean).join(" · ")}
+        description={
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            {product.sku ? (
+              <span className="inline-flex items-center gap-1">
+                <span>{t("products.sku")}:</span>
+                <BdiValue className="font-mono text-xs">{product.sku}</BdiValue>
+              </span>
+            ) : null}
+            {product.sku && product.category?.name ? (
+              <span aria-hidden="true" className="text-border">·</span>
+            ) : null}
+            {product.category?.name ? (
+              <bdi dir="auto">{product.category.name}</bdi>
+            ) : null}
+            {(product.sku || product.category?.name) ? (
+              <span aria-hidden="true" className="text-border">·</span>
+            ) : null}
+            <BdiValue>{formatDate(product.createdAt, locale)}</BdiValue>
+          </span>
+        }
         lowStockLabel={isLowStock ? t("products.lowStock") : null}
         actions={canManage ? <ProductDetailActions product={product} categories={categories} /> : null}
       />

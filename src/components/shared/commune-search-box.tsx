@@ -65,12 +65,15 @@ export function CommuneSearchBox({
   disabled,
   wilayaName,
   onPick,
+  label,
 }: {
   locale: Locale;
   disabled?: boolean;
   /** The Latin wilaya name for a two-digit code (what the form stores). */
   wilayaName: (code: string) => string;
   onPick: (wilaya: string, commune: string) => void;
+  /** Optional label override (e.g., seller-voiced label in the dashboard order dialog). */
+  label?: string;
 }) {
   const t = createStorefrontTranslator(locale);
   const id = useId();
@@ -162,7 +165,7 @@ export function CommuneSearchBox({
   return (
     <div className="space-y-1.5">
       <Label className="text-xs" htmlFor={`${id}-box`}>
-        {t("storefront.shop.communeSearch")}
+        {label ?? t("storefront.shop.communeSearch")}
       </Label>
       <Input
         id={`${id}-box`}

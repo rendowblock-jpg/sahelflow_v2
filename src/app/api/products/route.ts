@@ -28,18 +28,23 @@ export const GET = withErrorHandler(async (req: NextRequest) => {
   const activeOnly = searchParams.get("activeOnly") === "true";
   const pageParam = searchParams.get("page");
   const q = searchParams.get("q") ?? undefined;
-  const lowStock = searchParams.get("stock") === "low";
+  const rawStock = searchParams.get("stock");
+  const stock = rawStock === "low" || rawStock === "out" ? rawStock : null;
+  const lowStock = stock === "low";
+  const categoryId = searchParams.get("category")?.trim() || undefined;
   const page = pageParam ? Number.parseInt(pageParam, 10) : 1;
 
-  // The paginated contract now also serves the scoped-catalog search (q); the
+  // The paginated contract serves the scoped-catalog search & filters; the
   // legacy limit/offset slice stays reserved for existing pickers.
-  if (pageParam || q) {
+  if (pageParam || q || stock || categoryId) {
     const result = await getProductsWorkbenchPage(actorContext, {
       page: Number.isSafeInteger(page) && page > 0 ? page : 1,
       pageSize: Number.parseInt(searchParams.get("pageSize") ?? "25", 10),
       activeOnly,
       q,
       lowStock,
+      stock,
+      categoryId,
     });
     return NextResponse.json(result);
   }

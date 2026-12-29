@@ -8,6 +8,7 @@ import { OfflineWriteGate } from "@/components/orders/offline-write-gate";
 import { OrderWhatsAppButton } from "@/components/orders/order-whatsapp-button";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
+import { BdiValue } from "@/components/ui/bdi-value";
 import { Button } from "@/components/ui/button";
 
 export interface CustomerDetailHeaderProps {
@@ -22,7 +23,12 @@ export interface CustomerDetailHeaderProps {
   /** "Customer since 12 Jan 2026", already formatted by the page. */
   sinceLabel: string;
   askAi: { href: string; label: string } | null;
-  risk: { variant: "secondary" | "outline" | "destructive" | "success" | "warning" | "danger"; label: string; score: number } | null;
+  risk: {
+    variant: "secondary" | "outline" | "destructive" | "success" | "warning" | "danger";
+    label: string;
+    score: number;
+    maxScore?: number;
+  } | null;
   /** Present only for sellers who may manage risk. */
   blacklist: { customerId: string; isBlacklisted: boolean } | null;
   /** The stored values for the Edit button; null/absent when the seller may not edit this customer. */
@@ -54,7 +60,10 @@ export function CustomerDetailHeader({
           {risk ? (
             <Badge variant={risk.variant}>
               <AlertTriangle className="size-3.5" aria-hidden="true" />
-              {risk.label} · {risk.score}
+              <span>{risk.label} · </span>
+              <BdiValue>
+                {risk.maxScore ? `${risk.score}/${risk.maxScore}` : risk.score}
+              </BdiValue>
             </Badge>
           ) : null}
           {phone ? (
