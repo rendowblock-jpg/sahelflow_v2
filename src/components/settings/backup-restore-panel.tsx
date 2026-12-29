@@ -341,7 +341,7 @@ export function BackupRestorePanel({
 
   return (
     <>
-      <Card dir={resolvedLocale === "ar" ? "rtl" : "ltr"}>
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <IconTile icon={DatabaseBackup} tone="primary" size="sm" />

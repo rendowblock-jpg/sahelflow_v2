@@ -246,7 +246,7 @@ export function DailyReportPanel() {
               id="report-time"
               type="time"
               dir="ltr"
-              className="font-mono tabular-nums"
+              className="tabular-nums"
               value={settings.daily_report_time}
               onChange={(event) =>
                 setSettings((current) => ({
