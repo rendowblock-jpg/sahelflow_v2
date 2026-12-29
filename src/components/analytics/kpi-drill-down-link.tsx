@@ -2,10 +2,9 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 /**
- * KPI drill-down control (R4-d). Rendered through StatCard's `action` slot so
- * the card itself stays a non-interactive section (no nested links) while the
- * metric becomes clickable into the filtered orders list — the anti-vanity
- * device: every tile clicks through to the records behind it.
+ * Drill-down link for chart and section headers. Shows a concise readable
+ * label alongside a directional arrow so the affordance is self-explanatory
+ * instead of floating as an orphaned icon.
  */
 export function KpiDrillDownLink({
   href,
@@ -19,9 +18,10 @@ export function KpiDrillDownLink({
       href={href}
       aria-label={label}
       title={label}
-      className="inline-flex size-8 max-sm:size-10 shrink-0 items-center justify-center rounded-control text-muted-foreground/80 transition-colors outline-none hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex min-h-8 max-sm:min-h-10 shrink-0 items-center gap-1 rounded-control px-2 text-xs font-medium text-muted-foreground transition-colors outline-none hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+      <span>{label}</span>
+      <ArrowUpRight className="size-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
     </Link>
   );
 }

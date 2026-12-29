@@ -26,6 +26,23 @@ import { intlLocale, numberFormatter } from "@/lib/utils";
 import { localizeServerMessage } from "@/lib/i18n/localize-server-message";
 import { confidenceDisplay } from "@/lib/ai/extraction/confidence-display";
 
+function formatExtractionMethod(method: string, locale: string): string {
+  const key = method.trim().toLowerCase();
+  const labels: Record<string, { ar: string; fr: string; en: string }> = {
+    regex: { ar: "قواعد ذكية (Regex)", fr: "Règles (Regex)", en: "Pattern rules (Regex)" },
+    gemini: { ar: "Gemini", fr: "Gemini", en: "Gemini" },
+    groq: { ar: "Groq", fr: "Groq", en: "Groq" },
+    openai: { ar: "ChatGPT", fr: "ChatGPT", en: "ChatGPT" },
+    hybrid: { ar: "هجين (قواعد + ذكاء اصطناعي)", fr: "Hybride", en: "Hybrid" },
+    manual: { ar: "يدوي", fr: "Manuel", en: "Manual" },
+    fallback: { ar: "احتياطي", fr: "Secours", en: "Fallback" },
+    none: { ar: "بدون استخراج", fr: "Aucune", en: "None" },
+  };
+  const entry = labels[key];
+  if (!entry) return method;
+  return locale === "ar" ? entry.ar : locale === "fr" ? entry.fr : entry.en;
+}
+
 /** A confidence number is shown only when it was measured; a model's own claim is labelled. */
 function ConfidenceText({ value, basis, format, notMeasured, selfReported }: {
   value: number | null | undefined;
@@ -179,13 +196,17 @@ export function ExtractionAnalytics() {
                 <TableHead>{t("analytics.extraction.methods")}</TableHead>
                 <TableHead className="text-end">{t("analytics.extraction.total")}</TableHead>
                 <TableHead className="text-end">{t("analytics.extraction.avgConfidence")}</TableHead>
-                <TableHead className="text-end">ms</TableHead>
+                <TableHead className="text-end">
+                  {locale === "ar" ? "المدة (مللي ثانية)" : locale === "fr" ? "Latence (ms)" : "Latency (ms)"}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.byMethod.map((method) => (
                 <TableRow key={method.method}>
-                  <TableCell className="font-medium">{method.method}</TableCell>
+                  <TableCell className="font-medium">
+                    {formatExtractionMethod(method.method, locale)}
+                  </TableCell>
                   <TableCell className="text-end tabular-nums">{method.count}</TableCell>
                   <TableCell className="text-end tabular-nums">
                     <ConfidenceText value={method.avgConfidence} basis={method.confidenceBasis} format={(n) => percentCompactFormatter.format(n)} notMeasured={t("analytics.extraction.notMeasured")} selfReported={t("analytics.extraction.selfReported")} />

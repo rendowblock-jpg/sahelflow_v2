@@ -1,5 +1,5 @@
 import {
-  CircleDollarSign,
+  Banknote,
   ClipboardCheck,
   PackageSearch,
   RotateCcw,
@@ -62,7 +62,7 @@ export function buildAiQuickJobs(
       title: copy("launchRevenueTitle"),
       description: copy("launchRevenueDescription"),
       prompt: copy("launchRevenuePrompt"),
-      icon: CircleDollarSign,
+      icon: Banknote,
     },
     {
       id: "products",

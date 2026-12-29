@@ -39,13 +39,13 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
               />
             )}
             {isLast || !item.href ? (
-              <span className="max-w-[200px] truncate font-medium text-foreground">
+              <span className="max-w-[260px] sm:max-w-[380px] truncate font-medium text-foreground">
                 {item.label}
               </span>
             ) : (
               <Link
                 href={item.href}
-                className="max-w-[200px] truncate text-muted-foreground transition-colors hover:text-foreground"
+                className="max-w-[260px] sm:max-w-[380px] truncate text-muted-foreground transition-colors hover:text-foreground"
               >
                 {item.label}
               </Link>

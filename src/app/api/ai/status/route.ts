@@ -6,6 +6,7 @@ import { db, shopContext } from "@/lib/db";
 import { hasSecret } from "@/lib/secrets";
 import { getBool, getSetting, SETTING_KEYS } from "@/lib/settings";
 import { GROQ_API_KEY_SECRET } from "@/lib/ai/providers/groq/catalog";
+import { getOpenAiRuntime } from "@/lib/ai/providers/openai-chatgpt/runtime";
 import { AI_PROVIDER_ORDER_SETTING, parseProviderOrderSetting } from "@/lib/ai/providers/provider-order";
 import { readRequestsToday } from "@/lib/ai/providers/quota-counter";
 import { readGeminiFreeKeyEvidence } from "@/lib/ai/providers/quota-evidence";
@@ -52,13 +53,14 @@ async function quotaFields(
 export const GET = withErrorHandler(async () => {
   await requireAuth("ai.use");
   const context = { prisma: db, shop: shopContext };
-  const [consentAccepted, keyConfigured, groqConfigured, orderValue] = await Promise.all([
+  const [consentAccepted, keyConfigured, groqConfigured, openaiAccounts, orderValue] = await Promise.all([
     getBool(context, SETTING_KEYS.geminiConsentAccepted, false),
     hasSecret(context, "gemini_api_key"),
     hasSecret(context, GROQ_API_KEY_SECRET),
+    getOpenAiRuntime().store.list().catch(() => []),
     getSetting(context, AI_PROVIDER_ORDER_SETTING),
   ]);
-
+  const openaiConfigured = openaiAccounts.some((account) => account.signedIn && account.planUsageEnabled);
   const order = parseProviderOrderSetting(orderValue);
   const quota = await quotaFields(context, { gemini: keyConfigured, groq: groqConfigured }, order);
 
@@ -66,12 +68,16 @@ export const GET = withErrorHandler(async () => {
     provider: "gemini",
     consentAccepted,
     keyConfigured,
-    // `ready` means the chat assistant: it runs on a Gemini key or a free Groq key.
+    // `ready` means the chat assistant: it runs on a free Groq key, a signed-in ChatGPT plan, or a Gemini key.
     // `keyConfigured` still means only "the Gemini key exists".
-    ready: consentAccepted && (keyConfigured || groqConfigured),
-    // Order reading works with either key.
-    extractionReady: consentAccepted && (keyConfigured || groqConfigured),
-    providers: { groq: { configured: groqConfigured }, gemini: { configured: keyConfigured } },
+    ready: consentAccepted && (keyConfigured || groqConfigured || openaiConfigured),
+    // Order reading works with any configured provider.
+    extractionReady: consentAccepted && (keyConfigured || groqConfigured || openaiConfigured),
+    providers: {
+      groq: { configured: groqConfigured },
+      openai: { configured: openaiConfigured },
+      gemini: { configured: keyConfigured },
+    },
     order,
     ...quota,
   });
