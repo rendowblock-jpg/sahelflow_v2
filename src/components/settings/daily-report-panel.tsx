@@ -245,6 +245,8 @@ export function DailyReportPanel() {
             <Input
               id="report-time"
               type="time"
+              dir="ltr"
+              className="font-mono tabular-nums"
               value={settings.daily_report_time}
               onChange={(event) =>
                 setSettings((current) => ({
@@ -286,17 +288,9 @@ export function DailyReportPanel() {
           />
         </div>
 
-        <details className="rounded-control border border-border/50 text-xs text-muted-foreground">
-          <summary className="cursor-pointer select-none px-3 py-2 font-medium transition-colors hover:bg-muted/30">
-            {t("reports.advancedConfig")}
-          </summary>
-          <div className="space-y-2 px-3 pb-3">
-            <p>{t("reports.cronHelp")}</p>
-            <pre className="overflow-x-auto rounded-control bg-muted/50 p-2 font-mono">
-              0 9 * * * curl -X POST -H &quot;x-cron-secret: $SECRET&quot; http://localhost:3000/api/reports/daily
-            </pre>
-          </div>
-        </details>
+        <p className="text-xs leading-5 text-muted-foreground">
+          {t("reports.cronHelp")}
+        </p>
       </CardContent>
     </Card>
   );

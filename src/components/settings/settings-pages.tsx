@@ -180,10 +180,10 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     keywords: "phone téléphone هاتف reputation réputation سمعة risk risque fraud fraude",
     visible: (access) => access.phone,
     render: ({ access }) => (
-      <div className="space-y-6">
+      <>
         <PhoneReputationPanel canManage={access.phoneManage} />
         <SahelShieldPanel canManage={access.phoneManage} />
-      </div>
+      </>
     ),
   },
   {

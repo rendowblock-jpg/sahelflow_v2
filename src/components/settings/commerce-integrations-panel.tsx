@@ -16,7 +16,7 @@ import { BrandLogo } from "@/components/brand/brand-icons";
 import { TestingBadge } from "@/components/integrations/testing-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -258,29 +258,23 @@ export function CommerceIntegrationsPanel({
 
   return (
     <Card>
-      <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <CardTitle className="text-base">{copy("commerce")}</CardTitle>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {copy("commerceDescription")}
-          </p>
-        </div>
-        {canSync ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void handleSyncNow()}
-            disabled={syncing}
-          >
-            {syncing ? (
-              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-            ) : null}
-            {syncing ? t("integrations.syncing") : t("integrations.syncNow")}
-          </Button>
-        ) : null}
-      </CardHeader>
       <CardContent className="space-y-4">
+        {canSync ? (
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void handleSyncNow()}
+              disabled={syncing}
+            >
+              {syncing ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : null}
+              {syncing ? t("integrations.syncing") : t("integrations.syncNow")}
+            </Button>
+          </div>
+        ) : null}
         <div className="grid gap-3 md:grid-cols-3">
           {definitions.map((definition) => {
             const isConnected = connected(definition.id);

@@ -579,6 +579,7 @@ export function AiKeyPanel({
                       id={`${provider}-key`}
                       type="password"
                       dir="ltr"
+                      className="font-mono"
                       placeholder={isGroq ? "gsk_..." : "AIza..."}
                       value={keyInput}
                       onChange={(event) => setKeyInput(event.target.value)}

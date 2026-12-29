@@ -340,8 +340,8 @@ export function BackupRestorePanel({
         );
 
   return (
-    <div dir={resolvedLocale === "ar" ? "rtl" : "ltr"}>
-      <Card>
+    <>
+      <Card dir={resolvedLocale === "ar" ? "rtl" : "ltr"}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <IconTile icon={DatabaseBackup} tone="primary" size="sm" />
@@ -773,6 +773,6 @@ export function BackupRestorePanel({
           onConfirm={() => deleteBackup()}
         />
       ) : null}
-    </div>
+    </>
   );
 }
