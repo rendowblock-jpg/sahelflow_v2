@@ -21,19 +21,25 @@ export function useProducts(
     shallow: true,
   });
   const [q] = useQueryState("q", { defaultValue: "", shallow: true });
-  // `?stock=low` — the Low stock card's filter (server-rendered, so not shallow).
-  const [stock] = useQueryState("stock", { defaultValue: "" });
-  const lowStock = stock === "low";
+  const [stock] = useQueryState("stock", { defaultValue: "", shallow: true });
+  const [category] = useQueryState("category", { defaultValue: "", shallow: true });
+  const normalizedStock = stock === "low" || stock === "out" ? stock : null;
+  const normalizedCategory = category.trim() || null;
   const currentPage = Number.parseInt(page, 10) || 1;
   const pageSize = opts.pageSize ?? 25;
   const trimmedQ = q.trim();
   const qParam = trimmedQ ? `&q=${encodeURIComponent(trimmedQ)}` : "";
-  const stockParam = lowStock ? "&stock=low" : "";
-  const key = `/api/products?page=${currentPage}&pageSize=${pageSize}${qParam}${stockParam}`;
+  const stockParam = normalizedStock ? `&stock=${normalizedStock}` : "";
+  const categoryParam = normalizedCategory
+    ? `&category=${encodeURIComponent(normalizedCategory)}`
+    : "";
+  const key = `/api/products?page=${currentPage}&pageSize=${pageSize}${qParam}${stockParam}${categoryParam}`;
   const applied = opts.fallback?.appliedFilters;
+  const appliedStock = applied?.stock ?? (applied?.lowStock ? "low" : null);
   const filtersMatch =
     (applied?.q ?? null) === (trimmedQ || null) &&
-    (applied?.lowStock ?? false) === lowStock;
+    appliedStock === normalizedStock &&
+    (applied?.categoryId ?? null) === normalizedCategory;
   const fallbackData =
     opts.fallback &&
     filtersMatch &&
@@ -59,15 +65,16 @@ export function useProducts(
     }
   }, [currentPage, knownTotal, lastPage, setPage]);
 
-  // A new search scope must restart from the first page.
-  const prevQRef = useRef(trimmedQ);
+  // A new search or filter scope must restart from the first page.
+  const filterKey = `${trimmedQ}|${normalizedStock ?? ""}|${normalizedCategory ?? ""}`;
+  const prevFilterKeyRef = useRef(filterKey);
   useEffect(() => {
-    if (prevQRef.current === trimmedQ) return;
-    prevQRef.current = trimmedQ;
+    if (prevFilterKeyRef.current === filterKey) return;
+    prevFilterKeyRef.current = filterKey;
     if (currentPage !== 1) {
       void setPage("1");
     }
-  }, [trimmedQ, currentPage, setPage]);
+  }, [filterKey, currentPage, setPage]);
 
   return {
     data: response,

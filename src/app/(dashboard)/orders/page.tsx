@@ -53,6 +53,13 @@ const STATUS_FILTERS: Array<{ value: "all" | OrderStatus; labelKey: string }> = 
   { value: "cancelled", labelKey: "orders.status.cancelled" },
 ];
 
+// Secondary statuses included dynamically whenever they hold orders (or are
+// actively selected) so the "All" tab always equals the sum of visible tabs.
+const EXTRA_STATUS_FILTERS: Array<{ value: OrderStatus; labelKey: string }> = [
+  { value: "draft", labelKey: "orders.status.draft" },
+  { value: "refused", labelKey: "orders.status.refused" },
+];
+
 /**
  * Status tabs are real links so the scope stays shareable: switching a tab
  * keeps the active search/wilaya/date/sort context and restarts at page 1.
@@ -343,44 +350,37 @@ export default async function OrdersPage({
         />
       </OrdersKpiStrip>
 
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 lg:flex-nowrap">
-        <Tabs key={statusFilter ?? "all"} defaultValue={statusFilter ?? "all"} className="min-w-0 flex-1">
-          <OrdersStatusTabsList className="w-fit max-w-full min-w-0 justify-start">
-            {STATUS_FILTERS.map((filter) => (
-              // The tabs are links to a re-rendered page, so no panel with the
-              // generated id exists; see TabsTrigger for why this is a prop.
-              <TabsTrigger
-                key={filter.value}
-                value={filter.value}
-                linksToPage
-                asChild
+      <Tabs key={statusFilter ?? "all"} defaultValue={statusFilter ?? "all"} className="min-w-0">
+        <OrdersStatusTabsList className="w-fit max-w-full min-w-0 justify-start">
+          {[
+            ...STATUS_FILTERS,
+            ...EXTRA_STATUS_FILTERS.filter(
+              (filter) => (tabCounts[filter.value] ?? 0) > 0 || statusFilter === filter.value,
+            ),
+          ].map((filter) => (
+            // The tabs are links to a re-rendered page, so no panel with the
+            // generated id exists; see TabsTrigger for why this is a prop.
+            <TabsTrigger
+              key={filter.value}
+              value={filter.value}
+              linksToPage
+              asChild
+            >
+              <Link
+                href={statusTabHref(filter.value)}
+                className="flex max-w-full !flex-none items-center gap-1.5"
               >
-                <Link
-                  href={statusTabHref(filter.value)}
-                  className="flex max-w-full !flex-none items-center gap-1.5"
-                >
-                  {t(filter.labelKey)}
-                  {tabCounts[filter.value] !== undefined ? (
-                    <Badge variant="secondary" className="px-1.5 py-0 text-xs">
-                      {tabCounts[filter.value]}
-                    </Badge>
-                  ) : null}
-                </Link>
-              </TabsTrigger>
-            ))}
-          </OrdersStatusTabsList>
-        </Tabs>
-
-        {fallback.fieldAccess.risk ? (
-          <Link
-            href="/risk"
-            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-control px-2 text-sm max-sm:min-h-10 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ShieldAlert className="size-4" aria-hidden="true" />
-            {t("nav.risk")}
-          </Link>
-        ) : null}
-      </div>
+                {t(filter.labelKey)}
+                {tabCounts[filter.value] !== undefined ? (
+                  <Badge variant="secondary" className="px-1.5 py-0 text-xs">
+                    {tabCounts[filter.value]}
+                  </Badge>
+                ) : null}
+              </Link>
+            </TabsTrigger>
+          ))}
+        </OrdersStatusTabsList>
+      </Tabs>
 
       <OrdersDataTable
         fallback={fallback}
@@ -389,6 +389,16 @@ export default async function OrdersPage({
         canCreateOrder={canCreateOrder}
         customers={canCreateOrder ? customers : undefined}
         products={canCreateOrder ? products : undefined}
+        extraActions={
+          fallback.fieldAccess.risk ? (
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/risk">
+                <ShieldAlert className="me-1.5 size-4" aria-hidden="true" />
+                {t("nav.risk")}
+              </Link>
+            </Button>
+          ) : null
+        }
       />
     </div>
   );

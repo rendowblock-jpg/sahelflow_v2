@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Eye } from "lucide-react";
+import { AlertTriangle, Eye, X } from "lucide-react";
+import { useQueryState } from "nuqs";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/data-table/data-table";
@@ -21,6 +22,13 @@ import { resolveState } from "@/components/shared/resolve-state";
 import { StateView } from "@/components/shared/state-view";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   useProducts,
   type ProductListItem,
@@ -43,7 +51,22 @@ export function ProductsDataTable({
 }: ProductsDataTableProps) {
   const { t, locale } = useI18n();
   const router = useRouter();
-  const { hasActiveFilters, clearFilters } = useListSearchScope();
+  const { hasActiveFilters: hasSearchFilter, clearFilters: clearSearch } = useListSearchScope();
+  const [stockFilter, setStockFilter] = useQueryState("stock", {
+    defaultValue: "",
+    shallow: true,
+  });
+  const [categoryFilter, setCategoryFilter] = useQueryState("category", {
+    defaultValue: "",
+    shallow: true,
+  });
+  const hasActiveFilters =
+    hasSearchFilter || Boolean(stockFilter) || Boolean(categoryFilter);
+  const clearFilters = () => {
+    clearSearch();
+    void setStockFilter(null);
+    void setCategoryFilter(null);
+  };
   const { data, error, isLoading, mutate, pagination } = useProducts({ fallback });
   // Rows we hold are kept when a refresh fails (partial); a retry in flight shows the skeleton, not the old error.
   const state = resolveState({ loading: isLoading, error, data });
@@ -280,10 +303,83 @@ export function ProductsDataTable({
 
   return (
     <div className="space-y-3">
-      <ListSearchInput
-        className="max-w-sm"
-        placeholder={t("products.searchPlaceholder")}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <ListSearchInput
+          className="min-w-[14rem] max-w-sm flex-1"
+          placeholder={t("products.searchPlaceholder")}
+        />
+        {categories.length > 0 ? (
+          <Select
+            value={categoryFilter || "all"}
+            onValueChange={(value) =>
+              void setCategoryFilter(value === "all" ? null : value)
+            }
+          >
+            <SelectTrigger
+              className="h-9 w-auto min-w-[10rem]"
+              aria-label={t("products.category")}
+            >
+              <SelectValue placeholder={t("products.category")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                {locale === "ar"
+                  ? "كل الفئات"
+                  : locale === "fr"
+                    ? "Toutes les catégories"
+                    : "All categories"}
+              </SelectItem>
+              {categories.map((category) => (
+                <SelectItem key={category.id} value={category.id}>
+                  <bdi dir="auto">{category.name}</bdi>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
+        <Select
+          value={stockFilter || "all"}
+          onValueChange={(value) =>
+            void setStockFilter(value === "all" ? null : value)
+          }
+        >
+          <SelectTrigger
+            className="h-9 w-auto min-w-[9.5rem]"
+            aria-label={t("products.stock")}
+          >
+            <SelectValue placeholder={t("products.stock")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              {locale === "ar"
+                ? "كل المخزون"
+                : locale === "fr"
+                  ? "Tout le stock"
+                  : "All stock"}
+            </SelectItem>
+            <SelectItem value="low">{t("products.lowStock")}</SelectItem>
+            <SelectItem value="out">
+              {locale === "ar"
+                ? "نفد المخزون"
+                : locale === "fr"
+                  ? "Rupture de stock"
+                  : "Out of stock"}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        {hasActiveFilters ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={clearFilters}
+            className="h-9 px-2.5 text-muted-foreground hover:text-foreground"
+          >
+            <X className="me-1 size-3.5" aria-hidden="true" />
+            {locale === "ar" ? "مسح الفلاتر" : locale === "fr" ? "Effacer" : "Clear"}
+          </Button>
+        ) : null}
+      </div>
       <RecordsListStatusBanner error={isLoading ? null : error} rows={data?.products} onRefresh={() => void mutate()} />
       {state === "error" ? (
         <StateView

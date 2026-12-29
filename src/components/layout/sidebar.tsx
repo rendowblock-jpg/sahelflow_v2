@@ -320,11 +320,11 @@ export function Sidebar({
                         aria-expanded={open}
                         aria-controls={listId}
                         onClick={() => toggleGroup(group.id)}
-                        className="flex h-7 min-h-(--sf-touch-target) w-full items-center justify-between gap-2 rounded-control px-2.5 text-start text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80 outline-none transition-colors hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring rtl:text-xs rtl:normal-case rtl:tracking-normal"
+                        className="group flex h-7 min-h-(--sf-touch-target) w-full items-center justify-between gap-2 rounded-control px-2.5 text-start text-[11px] font-semibold uppercase tracking-wider text-muted-foreground outline-none transition-colors hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring rtl:text-xs rtl:normal-case rtl:tracking-normal"
                       >
                         <span className="min-w-0 truncate">{label}</span>
                         <ChevronDown
-                          className={cn("size-3 shrink-0 opacity-70 transition-transform duration-150", !open && "-rotate-90 rtl:rotate-90")}
+                          className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-sidebar-foreground dark:text-sidebar-foreground/75", !open && "-rotate-90 rtl:rotate-90")}
                           aria-hidden="true"
                         />
                       </button>

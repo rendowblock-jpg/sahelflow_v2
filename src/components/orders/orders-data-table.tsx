@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Printer, XCircle } from "lucide-react";
 
@@ -74,6 +74,8 @@ interface OrdersDataTableProps {
   /** Catalog data for the empty-state create-order dialog. */
   customers?: EmptyStateCustomer[];
   products?: EmptyStateProduct[];
+  /** Optional contextual actions grouped inside the filter toolbar (e.g., Risk link). */
+  extraActions?: ReactNode;
 }
 
 export function OrdersDataTable({
@@ -83,6 +85,7 @@ export function OrdersDataTable({
   canCreateOrder = false,
   customers,
   products,
+  extraActions,
 }: OrdersDataTableProps) {
   const { t } = useI18n();
   const router = useRouter();
@@ -311,7 +314,16 @@ export function OrdersDataTable({
 
   return (
     <div className="space-y-3">
-      <OrdersFilterBar actions={fieldAccess.contact ? shippingList.button : null} />
+      <OrdersFilterBar
+        actions={
+          fieldAccess.contact || extraActions ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {extraActions}
+              {fieldAccess.contact ? shippingList.button : null}
+            </div>
+          ) : null
+        }
+      />
       <ListStatusBanner
         offline={!online}
         error={error}

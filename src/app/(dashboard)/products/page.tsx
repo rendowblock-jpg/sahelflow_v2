@@ -20,14 +20,28 @@ import { formatDZD, intlLocale, numberFormatter } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 type ProductsPageProps = {
-  searchParams: Promise<{ page?: string; q?: string; create?: string; stock?: string }>;
+  searchParams: Promise<{
+    page?: string;
+    q?: string;
+    create?: string;
+    stock?: string;
+    category?: string;
+  }>;
 };
 
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
   const { t, locale } = await getI18n();
   const actorContext = await requireTrustedAction("products.read");
-  const { page: pageRaw, q: qRaw, stock: stockRaw } = await searchParams;
-  const lowStockOnly = stockRaw === "low";
+  const {
+    page: pageRaw,
+    q: qRaw,
+    stock: stockRaw,
+    category: categoryRaw,
+  } = await searchParams;
+  const stockFilter =
+    stockRaw === "low" || stockRaw === "out" ? stockRaw : null;
+  const lowStockOnly = stockFilter === "low";
+  const categoryId = categoryRaw?.trim() || undefined;
   const requestedPage = Number.parseInt(pageRaw ?? "1", 10);
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
     ? requestedPage
@@ -40,6 +54,8 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
       pageSize: 25,
       q,
       lowStock: lowStockOnly,
+      stock: stockFilter,
+      categoryId,
     }),
     getProductWorkbenchSummary(actorContext),
     productService.listCategories({ prisma: db, shop: shopContext }),
@@ -48,7 +64,8 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   if (page > lastPage) {
     const params = new URLSearchParams({ page: String(lastPage) });
     if (q) params.set("q", q);
-    if (lowStockOnly) params.set("stock", "low");
+    if (stockFilter) params.set("stock", stockFilter);
+    if (categoryId) params.set("category", categoryId);
     redirect(`/products?${params.toString()}`);
   }
 
@@ -102,11 +119,15 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           href={lowStockOnly ? "/products" : "/products?stock=low"}
           hrefLabel={t("products.lowStock")}
           selected={lowStockOnly}
-          trend={summary.lowStock > 0 ? -1 : 0}
-          trendLabel={
-            summary.lowStock > 0
-              ? t("products.needsRestock")
-              : t("products.stockOk")
+          subtitle={
+            summary.lowStock > 0 ? (
+              <span className="inline-flex items-center gap-1 font-medium text-warning-ink">
+                <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+                {t("products.needsRestock")}
+              </span>
+            ) : (
+              t("products.stockOk")
+            )
           }
         />
         <StatCard

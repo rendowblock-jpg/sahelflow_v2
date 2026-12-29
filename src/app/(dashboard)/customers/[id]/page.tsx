@@ -30,7 +30,7 @@ import {
   type RiskLevel,
 } from "@/lib/risk-engine";
 import { formatDZD, formatDate } from "@/lib/utils";
-import { displayWilaya } from "@/lib/wilaya-display";
+import { formatWilayaCommune } from "@/lib/wilaya-display";
 
 export const dynamic = "force-dynamic";
 
@@ -70,13 +70,31 @@ export default async function CustomerDetailPage({ params }: PageProps) {
   ]);
   const riskScore = customer.riskScore;
   const riskLevel = riskScore === null ? null : getCustomerSignalsLevel(riskScore);
-  const riskBadge = riskLevel
+  const signalsRiskBadge = riskLevel
     ? {
         low: { variant: "success" as const, label: t("risk.lowRisk") },
         medium: { variant: "warning" as const, label: t("risk.mediumRisk") },
         high: { variant: "danger" as const, label: t("risk.highRisk") },
       }[riskLevel]
     : null;
+  // Unify the header badge with the authoritative Risk Engine verdict (0-100)
+  // whenever available so the header never contradicts the risk card below.
+  const engineHeaderBadge =
+    canReadRisk && latestOrderAssessment
+      ? {
+          variant: ({
+            low: "success",
+            medium: "warning",
+            high: "danger",
+            critical: "destructive",
+          } as const)[latestOrderAssessment.level],
+          label: t(`risk.level.${latestOrderAssessment.level}`),
+          score: latestOrderAssessment.score,
+          maxScore: 100,
+        }
+      : signalsRiskBadge && riskScore !== null
+        ? { ...signalsRiskBadge, score: riskScore }
+        : null;
   const spendingSeries = canReadOrderFinancials
     ? orders
         .slice(0, 20)
@@ -111,18 +129,14 @@ export default async function CustomerDetailPage({ params }: PageProps) {
         name={customer.name}
         phone={customer.phone}
         phone2={customer.phone2}
-        placeLabel={
-          customer.wilaya
-            ? `${displayWilaya(customer.wilaya, locale)}${customer.commune ? ` · ${customer.commune}` : ""}`
-            : null
-        }
+        placeLabel={formatWilayaCommune(customer.wilaya, customer.commune, locale)}
         sinceLabel={`${t("customers.customerSince")} ${formatDate(customer.createdAt, locale)}`}
         askAi={
           canAskAi && customer.name
             ? { href: askAiHref(t("ai.ask.customerPrompt", { name: customer.name })), label: t("ai.ask.button") }
             : null
         }
-        risk={riskBadge && riskScore !== null ? { ...riskBadge, score: riskScore } : null}
+        risk={engineHeaderBadge}
         blacklist={
           canManageRisk
             ? { customerId: customer.id, isBlacklisted: customer.isBlacklisted === true }

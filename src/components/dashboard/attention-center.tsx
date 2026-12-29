@@ -29,9 +29,9 @@ export interface AttentionBreakdownSegment {
 }
 
 const SEGMENT: Record<AttentionBreakdownSegment["tone"], string> = {
-  muted: "bg-muted-foreground/40",
-  warning: "bg-warning",
-  danger: "bg-destructive",
+  muted: "bg-muted-foreground/45",
+  warning: "bg-warning/85",
+  danger: "bg-destructive/80 dark:bg-destructive/85",
 };
 
 interface AttentionCenterProps {
@@ -153,7 +153,7 @@ export function AttentionCenter({
               if (parts.length === 0) return null;
               return (
                 <div data-attention-breakdown>
-                  <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-surface-2/60" aria-hidden="true">
+                  <div className="flex h-1.5 max-w-md gap-0.5 overflow-hidden rounded-full bg-surface-2/80 ring-1 ring-border/40" aria-hidden="true">
                     {parts.map((part) => (
                       <span
                         key={part.id}

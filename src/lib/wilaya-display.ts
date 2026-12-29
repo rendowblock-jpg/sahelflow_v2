@@ -45,6 +45,33 @@ export function displayWilaya(
   return locale === "ar" ? row.nameAr || row.name : row.name;
 }
 
+/**
+ * Format "Wilaya · Commune" without repeating the wilaya when the commune is
+ * the chief town with the same name in Arabic or Latin (e.g. "سكيكدة" + "Skikda"
+ * renders as "سكيكدة", never "سكيكدة · Skikda").
+ */
+export function formatWilayaCommune(
+  wilaya: string | null | undefined,
+  commune: string | null | undefined,
+  locale: string,
+): string | null {
+  if (!wilaya) return null;
+  const wilayaLabel = displayWilaya(wilaya, locale);
+  const trimmedCommune = commune?.trim();
+  if (!trimmedCommune) return wilayaLabel;
+  const wilayaRow = BY_KEY.get(wilaya.trim()) ?? BY_KEY.get(fold(wilaya));
+  const foldedCommune = fold(trimmedCommune);
+  if (
+    foldedCommune === fold(wilayaLabel) ||
+    (wilayaRow &&
+      (foldedCommune === fold(wilayaRow.name) ||
+        (wilayaRow.nameAr ? foldedCommune === fold(wilayaRow.nameAr) : false)))
+  ) {
+    return wilayaLabel;
+  }
+  return `${wilayaLabel} · ${trimmedCommune}`;
+}
+
 const BY_CODE = new Map<number, WilayaRow>((wilayas as WilayaRow[]).map((row) => [row.code, row]));
 
 /**

@@ -10,7 +10,18 @@ import type { DeliveryStatus } from "@/types/domain";
 
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
-const PENDING_STATUSES = ["pending", "created"] as const satisfies readonly DeliveryStatus[];
+export const PENDING_STATUSES = ["pending", "created"] as const satisfies readonly DeliveryStatus[];
+export const IN_TRANSIT_STATUSES = [
+  "picked_up",
+  "in_transit",
+  "at_hub",
+  "out_for_delivery",
+] as const satisfies readonly DeliveryStatus[];
+export const RETURN_STATUSES = [
+  "returned",
+  "refused",
+  "failed",
+] as const satisfies readonly DeliveryStatus[];
 
 export interface DeliveryWorkbenchAccess {
   contact: boolean;
@@ -87,6 +98,8 @@ function clampPageSize(value: number | undefined) {
 
 function statusWhere(status: string | undefined) {
   if (status === "pending") return { status: { in: [...PENDING_STATUSES] } };
+  if (status === "in_transit") return { status: { in: [...IN_TRANSIT_STATUSES] } };
+  if (status === "returned") return { status: { in: [...RETURN_STATUSES] } };
   if (status && status !== "all") return { status };
   return {};
 }

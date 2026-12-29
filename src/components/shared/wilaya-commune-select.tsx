@@ -80,6 +80,8 @@ interface WilayaCommuneSelectProps {
    * default: it is a second role=combobox on the page, so a form opts in. The selects stay as the fallback.
    */
   search?: boolean;
+  /** Optional label override for the commune search box (seller vs buyer voice). */
+  searchLabel?: string;
   /** Size variant — default matches order form */
   size?: "default" | "sm";
   /**
@@ -144,6 +146,7 @@ function WilayaCommuneSelectCore({
   communeAriaDescribedby,
   size = "default",
   search = false,
+  searchLabel,
   t,
   locale,
 }: WilayaCommuneSelectCoreProps) {
@@ -263,6 +266,7 @@ function WilayaCommuneSelectCore({
             disabled={disabled}
             wilayaName={wilayaNameOf}
             onPick={handleSearchPick}
+            label={searchLabel}
           />
         </div>
       )}

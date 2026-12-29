@@ -120,16 +120,23 @@ export function productListWhere(opts: {
   activeOnly?: boolean;
   q?: string | null;
   lowStock?: boolean;
+  stock?: "low" | "out" | null;
+  categoryId?: string | null;
   /** Ids already matched with the Arabic/French fold (see foldedRowIds); null/absent = SQL contains only. */
   foldedIds?: readonly string[] | null;
 }) {
   const q = opts.q?.trim() ?? "";
+  const categoryId = opts.categoryId?.trim() || null;
+  const stockMode = opts.stock ?? (opts.lowStock ? "low" : null);
   return {
     deletedAt: null,
     ...(opts.activeOnly ? { isActive: true } : {}),
-    ...(opts.lowStock
-      ? { isActive: true, stock: { lte: db.product.fields.lowStockThreshold } }
-      : {}),
+    ...(categoryId ? { categoryId } : {}),
+    ...(stockMode === "out"
+      ? { isActive: true, stock: { lte: 0 } }
+      : stockMode === "low"
+        ? { isActive: true, stock: { lte: db.product.fields.lowStockThreshold } }
+        : {}),
     ...(q
       ? {
           OR: [
@@ -151,6 +158,8 @@ async function queryProducts(
     q?: string | null;
     /** Active products at or below their own restock threshold. */
     lowStock?: boolean;
+    stock?: "low" | "out" | null;
+    categoryId?: string | null;
   },
 ) {
   const access = resolveProductWorkbenchAccess(actorContext);
@@ -222,16 +231,27 @@ export async function getProductsWorkbenchPage(
     activeOnly?: boolean;
     q?: string | null;
     lowStock?: boolean;
+    stock?: "low" | "out" | null;
+    categoryId?: string | null;
   } = {},
 ): Promise<ProductsWorkbenchResponse> {
   const page = clampPage(query.page);
   const pageSize = clampPageSize(query.pageSize);
+  const stockFilter =
+    query.stock === "out" || query.stock === "low"
+      ? query.stock
+      : query.lowStock
+        ? "low"
+        : null;
+  const categoryId = query.categoryId?.trim() || null;
   const { access, rows, where } = await queryProducts(actorContext, {
     take: pageSize,
     skip: (page - 1) * pageSize,
     activeOnly: query.activeOnly,
     q: query.q,
-    lowStock: query.lowStock,
+    lowStock: stockFilter === "low",
+    stock: stockFilter,
+    categoryId,
   });
   const total = await db.product.count({ where });
 
@@ -240,7 +260,9 @@ export async function getProductsWorkbenchPage(
     fieldAccess: access,
     appliedFilters: {
       q: query.q?.trim() || null,
-      lowStock: query.lowStock === true,
+      lowStock: stockFilter === "low",
+      stock: stockFilter,
+      categoryId,
     },
     total,
     hasNextPage: page * pageSize < total,
