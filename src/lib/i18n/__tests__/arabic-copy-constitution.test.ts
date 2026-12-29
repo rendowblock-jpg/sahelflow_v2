@@ -64,9 +64,9 @@ describe("Arabic commercial copy constitution & locale parity", () => {
     expect(arKeys).toEqual(enKeys);
 
     for (const key of enKeys) {
-      expect(en[key].trim().length, `en.${key} must not be empty`).toBeGreaterThan(0);
-      expect(fr[key].trim().length, `fr.${key} must not be empty`).toBeGreaterThan(0);
-      expect(ar[key].trim().length, `ar.${key} must not be empty`).toBeGreaterThan(0);
+      expect((en[key] ?? "").trim().length, `en.${key} must not be empty`).toBeGreaterThan(0);
+      expect((fr[key] ?? "").trim().length, `fr.${key} must not be empty`).toBeGreaterThan(0);
+      expect((ar[key] ?? "").trim().length, `ar.${key} must not be empty`).toBeGreaterThan(0);
     }
   });
 
@@ -74,9 +74,9 @@ describe("Arabic commercial copy constitution & locale parity", () => {
     const mismatches: string[] = [];
 
     for (const key of Object.keys(en)) {
-      const enVars = extractPlaceholders(en[key]);
-      const frVars = extractPlaceholders(fr[key]);
-      const arVars = extractPlaceholders(ar[key]);
+      const enVars = extractPlaceholders(en[key] ?? "");
+      const frVars = extractPlaceholders(fr[key] ?? "");
+      const arVars = extractPlaceholders(ar[key] ?? "");
 
       if (frVars.join(",") !== enVars.join(",")) {
         mismatches.push(`fr.${key}: [${frVars.join(",")}] vs en [${enVars.join(",")}]`);

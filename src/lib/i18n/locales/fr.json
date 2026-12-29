@@ -2428,7 +2428,7 @@
   "settings.dangerZone.typeReset": "Saisissez {token} pour confirmer",
   "settings.database": "Base de données",
   "settings.deliveryDesc": "Création + suivi des livraisons",
-  "settings.deliveryNote": "Connectez vos transporteurs algériens pris en charge (Yalidine, ZR Express, Maystro, Guepex, etc.) dans les paramètres de livraison pour créer et suivre vos expéditions automatiquement.",
+  "settings.deliveryNote": "Connectez vos transporteurs algériens pris en charge (Yalidine, ZR Express, Maystro, Guepex, etc.) dans les paramètres de livraison pour créer et suivre vos expéditions.",
   "settings.deliverySettings": "Paramètres de livraison",
   "settings.deliveryUpdates": "Mises à jour de livraison",
   "settings.deliveryUpdatesDesc": "Changements de statut des expéditions",

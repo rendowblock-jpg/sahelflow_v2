@@ -2428,7 +2428,7 @@
   "settings.dangerZone.typeReset": "Type {token} to confirm",
   "settings.database": "Database",
   "settings.deliveryDesc": "Shipment creation + tracking",
-  "settings.deliveryNote": "Connect supported Algerian couriers (Yalidine, ZR Express, Maystro, Guepex, and more) in Delivery settings to create and track shipments automatically.",
+  "settings.deliveryNote": "Connect supported Algerian couriers (Yalidine, ZR Express, Maystro, Guepex, and more) in Delivery settings to create and track shipments.",
   "settings.deliverySettings": "Delivery Settings",
   "settings.deliveryUpdates": "Delivery updates",
   "settings.deliveryUpdatesDesc": "Shipment status changes",
