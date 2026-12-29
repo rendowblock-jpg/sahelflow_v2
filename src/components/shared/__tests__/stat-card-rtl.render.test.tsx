@@ -24,7 +24,7 @@ describe("StatCard RTL hygiene (UX-P0-02)", () => {
     state.locale = "ar";
     const { container } = render(
       <TooltipProvider>
-        <StatCard label="الإيرادات" value="0 دج" trend={-100} />
+        <StatCard label="الإيرادات" value="0 دج" icon={<span aria-hidden="true" />} trend={-100} />
       </TooltipProvider>,
     );
     const bdi = container.querySelector('[data-stat-trend-row="true"] bdi[dir="ltr"]');
@@ -40,6 +40,7 @@ describe("StatCard RTL hygiene (UX-P0-02)", () => {
         <StatCard
           label="الطلبات"
           value={12}
+          icon={<span aria-hidden="true" />}
           spark={[
             { value: 4, date: "2026-12-22" },
             { value: 12, date: "2026-12-29" },
@@ -62,6 +63,7 @@ describe("StatCard RTL hygiene (UX-P0-02)", () => {
         <StatCard
           label="Commandes"
           value={12}
+          icon={<span aria-hidden="true" />}
           spark={[
             { value: 4, date: "2026-12-22" },
             { value: 12, date: "2026-12-29" },

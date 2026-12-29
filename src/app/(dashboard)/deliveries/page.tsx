@@ -13,10 +13,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { db } from "@/lib/db";
 import {
   getDeliveryWorkbenchPage,
-  IN_TRANSIT_DELIVERY_STATUSES,
-  PENDING_DELIVERY_STATUSES,
   resolveDeliveryWorkbenchAccess,
-  RETURN_DELIVERY_STATUSES,
 } from "@/lib/deliveries/delivery-workbench";
 import { getI18n } from "@/lib/i18n-server";
 import { requireTrustedAction } from "@/lib/identity/authorization";
@@ -38,6 +35,10 @@ const FILTER_I18N: Record<string, string> = {
 const EXTRA_FILTER_I18N: Record<string, string> = {
   reconciliation_required: "deliveries.reconcile.needsDecision",
 };
+
+const PENDING_STATUSES = ["pending", "created"] as const;
+const IN_TRANSIT_STATUSES = ["picked_up", "in_transit", "at_hub", "out_for_delivery"] as const;
+const RETURN_STATUSES = ["returned", "refused", "failed"] as const;
 const FILTERS = new Set([...Object.keys(FILTER_I18N), ...Object.keys(EXTRA_FILTER_I18N)]);
 
 export default async function DeliveriesPage({
@@ -85,16 +86,16 @@ export default async function DeliveriesPage({
     rawCounts[group.status] = group._count._all;
     allCount += group._count._all;
   }
-  const pendingCount = PENDING_DELIVERY_STATUSES.reduce(
+  const pendingCount = PENDING_STATUSES.reduce(
     (sum, current) => sum + (rawCounts[current] ?? 0),
     0,
   );
-  const inTransitCount = IN_TRANSIT_DELIVERY_STATUSES.reduce(
+  const inTransitCount = IN_TRANSIT_STATUSES.reduce(
     (sum, current) => sum + (rawCounts[current] ?? 0),
     0,
   );
   const deliveredCount = rawCounts.delivered ?? 0;
-  const returnedCount = RETURN_DELIVERY_STATUSES.reduce(
+  const returnedCount = RETURN_STATUSES.reduce(
     (sum, current) => sum + (rawCounts[current] ?? 0),
     0,
   );

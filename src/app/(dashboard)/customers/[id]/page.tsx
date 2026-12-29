@@ -80,16 +80,16 @@ export default async function CustomerDetailPage({ params }: PageProps) {
   // Unify the header badge with the authoritative Risk Engine verdict (0-100)
   // whenever available so the header never contradicts the risk card below.
   const engineHeaderBadge =
-    canReadRisk && engineAssessment
+    canReadRisk && latestOrderAssessment
       ? {
           variant: ({
             low: "success",
             medium: "warning",
             high: "danger",
             critical: "destructive",
-          } as const)[engineAssessment.level],
-          label: t(`risk.level.${engineAssessment.level}`),
-          score: engineAssessment.score,
+          } as const)[latestOrderAssessment.level],
+          label: t(`risk.level.${latestOrderAssessment.level}`),
+          score: latestOrderAssessment.score,
           maxScore: 100,
         }
       : signalsRiskBadge && riskScore !== null

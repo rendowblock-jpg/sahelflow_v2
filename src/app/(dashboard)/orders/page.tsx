@@ -57,8 +57,7 @@ const STATUS_FILTERS: Array<{ value: "all" | OrderStatus; labelKey: string }> = 
 // actively selected) so the "All" tab always equals the sum of visible tabs.
 const EXTRA_STATUS_FILTERS: Array<{ value: OrderStatus; labelKey: string }> = [
   { value: "draft", labelKey: "orders.status.draft" },
-  { value: "packed", labelKey: "orders.status.packed" },
-  { value: "rejected", labelKey: "orders.status.rejected" },
+  { value: "refused", labelKey: "orders.status.refused" },
 ];
 
 /**

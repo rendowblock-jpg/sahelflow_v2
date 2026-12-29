@@ -8,7 +8,6 @@ import { OfflineWriteGate } from "@/components/orders/offline-write-gate";
 import { OrderWhatsAppButton } from "@/components/orders/order-whatsapp-button";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
-import { BdiValue } from "@/components/ui/bdi-value";
 import { Button } from "@/components/ui/button";
 
 export interface CustomerDetailHeaderProps {
@@ -60,10 +59,7 @@ export function CustomerDetailHeader({
           {risk ? (
             <Badge variant={risk.variant}>
               <AlertTriangle className="size-3.5" aria-hidden="true" />
-              <span>{risk.label} · </span>
-              <BdiValue>
-                {risk.maxScore ? `${risk.score}/${risk.maxScore}` : risk.score}
-              </BdiValue>
+              {risk.label} · {risk.maxScore ? `${risk.score}/${risk.maxScore}` : risk.score}
             </Badge>
           ) : null}
           {phone ? (
