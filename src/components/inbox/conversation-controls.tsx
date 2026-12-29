@@ -141,8 +141,17 @@ export function StatusControl({
                 : "border px-2 py-1 hover:bg-muted",
             )}
           >
-            <ConversationStatusBadge status={status} />
-            <ChevronDown className="h-3 w-3 opacity-50" aria-hidden="true" />
+            {appearance === "badge" ? (
+              <ConversationStatusBadge
+                status={status}
+                trailing={<ChevronDown className="size-3 shrink-0 opacity-70" aria-hidden="true" />}
+              />
+            ) : (
+              <>
+                <ConversationStatusBadge status={status} />
+                <ChevronDown className="size-3 shrink-0 opacity-60" aria-hidden="true" />
+              </>
+            )}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">

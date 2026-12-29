@@ -860,7 +860,7 @@ export function InboxV3Thread({
                 // Drafts can still be written while WhatsApp is offline, but
                 // the composer must not read as ready to send.
                 !canSend &&
-                  "[&_textarea]:border-dashed [&_textarea]:bg-muted/40",
+                  "[&_textarea]:border-border/70 [&_textarea]:bg-muted/40",
               )}
               data-drag-active={dragActive ? "true" : "false"}
               data-send-available={canSend ? "true" : "false"}

@@ -146,7 +146,7 @@ test.describe.serial("AI Class-AAA decision workspace evidence", () => {
       // The new-chat home states the setup truth once, in its setup panel.
       await expect(page.locator('[data-ai-setup-panel="true"]')).toBeVisible();
       await expect(page.locator('[data-ai-setup-panel="true"]')).toContainText(
-        "Connectez Gemini pour commencer avec l'agent",
+        "Connectez un fournisseur IA pour commencer avec l'agent",
       );
     }
 

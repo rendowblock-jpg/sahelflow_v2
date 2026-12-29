@@ -252,30 +252,32 @@ export function RiskControlPanel({ config: initialConfig }: Props) {
 
           {/* Auto-actions */}
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t("risk.control.autoActions")}</h3>
+            <div className="space-y-1.5">
+              <h3 className="text-sm font-semibold">{t("risk.control.autoActions")}</h3>
+              <p
+                id="risk-control-recommendations-note"
+                data-risk-control-note="recommendation-only"
+                className="rounded-control border border-border/70 bg-muted/30 px-3 py-2 text-xs leading-5 text-muted-foreground"
+              >
+                {t("risk.control.recommendationOnlyNote")}
+              </p>
+            </div>
             <div className="grid gap-2.5 md:grid-cols-3">
               {([
                 { key: "autoConfirmLow", labelKey: "risk.control.autoActions.autoConfirmLow" },
                 { key: "autoHoldCritical", labelKey: "risk.control.autoActions.autoHoldCritical" },
                 { key: "autoFlagBlacklist", labelKey: "risk.control.autoActions.autoFlagBlacklist" },
               ] as const).map(({ key, labelKey }) => (
-                <div key={key} className="space-y-1.5 rounded-surface border p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor={`risk-auto-${key}`} className="text-sm font-normal cursor-pointer">{t(labelKey)}</Label>
-                    <Switch
-                      id={`risk-auto-${key}`}
-                      checked={config.autoActions[key]}
-                      onCheckedChange={(v) => updateAutoAction(key, v)}
-                      aria-describedby={`risk-control-note-${key}`}
-                    />
-                  </div>
-                  <p
-                    id={`risk-control-note-${key}`}
-                    data-risk-control-note="recommendation-only"
-                    className="text-xs text-muted-foreground"
-                  >
-                    {t("risk.control.recommendationOnlyNote")}
-                  </p>
+                <div key={key} className="flex items-center justify-between gap-3 rounded-surface border p-3.5">
+                  <Label htmlFor={`risk-auto-${key}`} className="cursor-pointer text-sm font-normal leading-snug">
+                    {t(labelKey)}
+                  </Label>
+                  <Switch
+                    id={`risk-auto-${key}`}
+                    checked={config.autoActions[key]}
+                    onCheckedChange={(v) => updateAutoAction(key, v)}
+                    aria-describedby="risk-control-recommendations-note"
+                  />
                 </div>
               ))}
             </div>

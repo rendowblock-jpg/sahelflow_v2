@@ -128,17 +128,27 @@ export function AutomationCard({ data, canManage, order = 0 }: { data: Automatio
         <FlowChip tone="bg-primary-subtle text-primary-ink" icon={<TriggerGlyph trigger={data.trigger} className="size-3.5" />}>
           {data.triggerLabel}
         </FlowChip>
-        <ArrowRight className="size-3 shrink-0 text-muted-foreground icon-rtl-flip" aria-hidden="true" />
-        <FlowChip tone="bg-muted text-muted-foreground" icon={<Filter className="size-3.5" aria-hidden="true" />}>
-          {data.conditionCount > 0 ? c("builder.conditionCount", { count: data.conditionCount }) : c("workspace.always")}
-        </FlowChip>
-        <ArrowRight className="size-3 shrink-0 text-muted-foreground icon-rtl-flip" aria-hidden="true" />
+        <span className="inline-flex max-w-full items-center gap-1.5" data-flow-step="condition">
+          <ArrowRight className="size-3 shrink-0 text-muted-foreground icon-rtl-flip" aria-hidden="true" />
+          <FlowChip tone="bg-muted text-muted-foreground" icon={<Filter className="size-3.5" aria-hidden="true" />}>
+            {data.conditionCount > 0 ? c("builder.conditionCount", { count: data.conditionCount }) : c("workspace.always")}
+          </FlowChip>
+        </span>
         {visibleActions.map(({ action, label }, index) => {
-          return (
+          const chip = (
             <FlowChip key={`${action}-${index}`} tone={ACTION_TONES[action] ?? "bg-muted text-muted-foreground"} icon={<ActionGlyph action={action} className="size-3.5" />}>
               {label}
             </FlowChip>
           );
+          if (index === 0) {
+            return (
+              <span key={`${action}-${index}`} className="inline-flex max-w-full items-center gap-1.5" data-flow-step="action">
+                <ArrowRight className="size-3 shrink-0 text-muted-foreground icon-rtl-flip" aria-hidden="true" />
+                {chip}
+              </span>
+            );
+          }
+          return chip;
         })}
         {data.actions.length > visibleActions.length ? (
           <span className="text-muted-foreground">{c("workspace.andMore", { count: data.actions.length - visibleActions.length })}</span>

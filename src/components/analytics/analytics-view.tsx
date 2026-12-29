@@ -283,12 +283,8 @@ export function AnalyticsView({
           trend={summary.revenueDelta ?? undefined}
           trendDirectionOnly={false}
           trendLabel={summary.revenueDelta == null ? undefined : t("analytics.vsPrevious")}
-          action={
-            <KpiDrillDownLink
-              href={ordersRangeHref}
-              label={t("analytics.courier.viewOrders")}
-            />
-          }
+          href={ordersRangeHref}
+          hrefLabel={t("analytics.courier.viewOrders")}
           style={{ animationDelay: "60ms" }}
         />
         <StatCard
@@ -298,12 +294,8 @@ export function AnalyticsView({
           trend={summary.ordersDelta ?? undefined}
           trendDirectionOnly={false}
           trendLabel={summary.ordersDelta == null ? undefined : t("analytics.vsPrevious")}
-          action={
-            <KpiDrillDownLink
-              href={ordersRangeHref}
-              label={t("analytics.courier.viewOrders")}
-            />
-          }
+          href={ordersRangeHref}
+          hrefLabel={t("analytics.courier.viewOrders")}
           style={{ animationDelay: "120ms" }}
         />
         <StatCard
@@ -313,24 +305,16 @@ export function AnalyticsView({
           trend={summary.aovDelta ?? undefined}
           trendDirectionOnly={false}
           trendLabel={summary.aovDelta == null ? undefined : t("analytics.vsPrevious")}
-          action={
-            <KpiDrillDownLink
-              href={ordersRangeHref}
-              label={t("analytics.courier.viewOrders")}
-            />
-          }
+          href={ordersRangeHref}
+          hrefLabel={t("analytics.courier.viewOrders")}
           style={{ animationDelay: "180ms" }}
         />
         <StatCard
           label={t("analytics.deliveryRate")}
           value={fmtPercent(summary.deliveryRate)}
           icon={<Truck />}
-          action={
-            <KpiDrillDownLink
-              href={deliveredOrdersHref}
-              label={t("analytics.courier.viewDelivered")}
-            />
-          }
+          href={deliveredOrdersHref}
+          hrefLabel={t("analytics.courier.viewDelivered")}
           style={{ animationDelay: "240ms" }}
         />
       </div>

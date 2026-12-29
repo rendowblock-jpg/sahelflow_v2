@@ -185,6 +185,13 @@ export function AccountingView({
                 label={t("accounting.netProfit")}
                 value={formatDZD(financials.netProfit, locale)}
                 subtitle={t("accounting.def.netProfit")}
+                tooltip={
+                  locale === "ar"
+                    ? "صافي الربح = صافي الإيرادات المُسلّمة − تكلفة البضاعة − المصاريف المسجّلة (قبل خصم الإنفاق الإعلاني الظاهر في بطاقة عائد الإعلانات أدناه)."
+                    : locale === "fr"
+                      ? "Bénéfice net = revenu net livré − coût des produits − dépenses enregistrées (avant déduction des dépenses publicitaires de la carte ROAS ci-dessous)."
+                      : "Net profit = delivered net revenue − cost of goods − logged expenses (before deducting ad spend shown in the COD ROAS card below)."
+                }
                 icon={<Wallet />}
                 trend={financials.netProfit > 0 ? 1 : financials.netProfit < 0 ? -1 : 0}
                 trendLabel={financials.netProfit >= 0 ? t("accounting.profit") : t("accounting.loss")}

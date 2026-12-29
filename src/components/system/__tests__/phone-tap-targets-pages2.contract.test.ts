@@ -40,8 +40,8 @@ describe("analytics, dashboard and accounting cards", () => {
     expect(button).toContain("max-sm:-m-2");
   });
 
-  it("the KPI drill-down arrow link is 40 px on a phone", () => {
-    expect(read("components/analytics/kpi-drill-down-link.tsx")).toContain("max-sm:size-10");
+  it("the KPI drill-down link is at least 40 px tall on a phone", () => {
+    expect(read("components/analytics/kpi-drill-down-link.tsx")).toContain("max-sm:min-h-10");
   });
 
   it("the courier success-rate cell link is at least 40 px tall on a phone", () => {

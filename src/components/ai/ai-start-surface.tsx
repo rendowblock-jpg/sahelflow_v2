@@ -82,6 +82,8 @@ function SetupPanel({ workspace }: { workspace: ReturnType<typeof useAiWorkspace
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-1.5 ps-12">
         <SetupStep done={setup.consentAccepted === true} label={workspace.copy("consent")} />
+        <SetupStep done={setup.providers?.groq.configured === true} label={workspace.copy("groq")} />
+        <SetupStep done={setup.providers?.openai?.configured === true} label={workspace.copy("chatgpt")} />
         <SetupStep done={setup.keyConfigured === true} label={workspace.copy("gemini")} />
       </div>
       <details className="group/what mt-3 border-t border-border pt-3 ps-12">
@@ -158,11 +160,11 @@ function StartSurface({
   return (
     <div
       data-ai-start-state="true"
-      className="mx-auto flex w-full max-w-3xl flex-col px-4 pb-10 pt-10 md:px-6 md:pt-20"
+      className="mx-auto flex w-full max-w-3xl flex-col px-4 pb-8 pt-6 md:px-6 md:pt-8"
     >
       <div className="flex flex-col items-center text-center">
-        <SahelFlowMark className="size-11" />
-        <p className="mt-5 text-body-sm font-medium text-muted-foreground">
+        <SahelFlowMark className="size-10" />
+        <p className="mt-3 text-body-sm font-medium text-muted-foreground">
           {workforceGreeting(locale)}
         </p>
         <h2 className="mt-1 text-balance text-display">
@@ -185,12 +187,12 @@ function StartSurface({
         </p>
       ) : null}
       {!ready && workspace.setup ? (
-        <div className="mt-6">
+        <div className="mt-4">
           <SetupPanel workspace={workspace} />
         </div>
       ) : null}
 
-      <div className="mt-6">{composer}</div>
+      <div className="mt-4">{composer}</div>
 
       {ready && (measured.length > 0 || (pendingApprovals ?? 0) > 0) ? (
         <section aria-label={getAiDecisionCopy(locale, "briefingTitle")} className="mt-6">
@@ -224,7 +226,7 @@ function StartSurface({
         </section>
       ) : null}
 
-      <div data-ai-workforce="true" className="mt-6 grid gap-2 sm:grid-cols-2">
+      <div data-ai-workforce="true" className="mt-4 grid gap-2 sm:grid-cols-2">
         {STARTERS.map((starter) => {
           const Icon = starter.icon;
           return (
@@ -234,7 +236,7 @@ function StartSurface({
               disabled={!ready || starting}
               onClick={() => void onStart(starter.prompt)}
               className={cn(
-                "group/starter flex items-start gap-3 rounded-surface border border-border bg-card/60 p-3.5 text-start transition-colors",
+                "group/starter flex items-start gap-3 rounded-surface border border-border bg-card/60 p-3 text-start transition-colors",
                 "hover:border-ring/40 hover:bg-card",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 "disabled:pointer-events-none disabled:opacity-50",
@@ -256,7 +258,7 @@ function StartSurface({
         })}
       </div>
 
-      <details className="group/abilities mt-6 w-full">
+      <details className="group/abilities mt-4 w-full">
         <summary className="mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-control px-1 text-body-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           {getAiDecisionCopy(locale, "abilitiesLink")}
           <ChevronDown

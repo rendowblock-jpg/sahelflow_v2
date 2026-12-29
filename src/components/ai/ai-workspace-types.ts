@@ -98,12 +98,16 @@ export function parseTurnSignal(value: unknown): AiTurnSignal | undefined {
 }
 
 export interface AiSetupState {
-  provider: "gemini" | "groq";
+  provider: "gemini" | "groq" | "openai";
   consentAccepted: boolean;
   keyConfigured: boolean;
   ready: boolean;
-  /** Per-provider key presence (the status route sends it; never a key). */
-  providers?: { groq: { configured: boolean }; gemini: { configured: boolean } };
+  /** Per-provider key/plan presence (the status route sends it; never a secret). */
+  providers?: {
+    groq: { configured: boolean };
+    openai?: { configured: boolean };
+    gemini: { configured: boolean };
+  };
   /** Active provider priority order ("groq-first" | "gemini-first"). */
   order?: string;
 }

@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Megaphone, Plus, Save, X } from "lucide-react";
 
+import { InfoHint } from "@/components/shared/info-hint";
 import { Badge } from "@/components/ui/badge";
+import { BdiValue } from "@/components/ui/bdi-value";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -244,7 +246,7 @@ export function CodRoasCard({
 
           <div className="rounded-surface border border-border/70 p-3">
             <p className="text-xs text-muted-foreground">
-              {ui("تكلفة الطلبية المُسلّمة (CPDO)", "Coût par livré (CPDO)", "Cost / Delivered (CPDO)")}
+              {ui("تكلفة الطلب المُسلّم (CPDO)", "Coût par livré (CPDO)", "Cost / Delivered (CPDO)")}
             </p>
             <p className="mt-1 text-lg font-semibold tabular-nums">
               {formatDZD(summary.costPerDeliveredOrderDzd, locale)}
@@ -263,7 +265,7 @@ export function CodRoasCard({
               {ui("عائد الإعلانات الحقيقي (True ROAS)", "ROAS réel (sur livré)", "True Delivered ROAS")}
             </p>
             <p className="mt-1 text-lg font-semibold tabular-nums">
-              {summary.adSpendDzd > 0 ? `${summary.trueRoas}×` : "—"}
+              {summary.adSpendDzd > 0 ? <BdiValue>{`${summary.trueRoas}×`}</BdiValue> : "—"}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
               {ui(
@@ -276,15 +278,25 @@ export function CodRoasCard({
 
           <div className="rounded-surface border border-border/70 p-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">
-                {ui("الربح الصافي بعد الإعلانات", "Bénéfice net après pubs", "True Net Profit")}
-              </p>
+              <div className="flex items-center gap-1">
+                <p className="text-xs text-muted-foreground">
+                  {ui("الربح الصافي بعد الإعلانات", "Bénéfice net après pubs", "True Net Profit")}
+                </p>
+                <InfoHint
+                  size="sm"
+                  content={ui(
+                    "الربح الصافي بعد الإعلانات = صافي الربح التشغيلي (من البطاقة أعلاه) − إجمالي الإنفاق الإعلاني المسجّل خلال آخر 30 يومًا.",
+                    "Bénéfice net après pubs = bénéfice net opérationnel (carte ci-dessus) − dépenses publicitaires enregistrées sur 30 jours.",
+                    "Post-ad net profit = operating net profit (card above) − logged ad spend over the last 30 days.",
+                  )}
+                />
+              </div>
               <Badge variant={summary.trueNetProfitDzd >= 0 ? "success" : "destructive"} className="text-xs tabular-nums">
-                {summary.netMarginPct}%
+                <BdiValue>{`${summary.netMarginPct}%`}</BdiValue>
               </Badge>
             </div>
             <p className="mt-1 text-lg font-semibold tabular-nums">
-              {formatDZD(summary.trueNetProfitDzd, locale)}
+              <BdiValue>{formatDZD(summary.trueNetProfitDzd, locale).replace(/[\u200E\u200F\u061C]/g, "")}</BdiValue>
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
               {ui(

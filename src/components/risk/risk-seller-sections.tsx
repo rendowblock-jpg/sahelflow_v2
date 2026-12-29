@@ -97,6 +97,7 @@ export function CheckBeforeShipping({
               label: format.t(reason),
               isCritical: reason.toLowerCase().includes("blacklist"),
             }));
+            const hasBlacklistOverride = reasonChips.some((chip) => chip.isCritical);
             return (
               <li key={order.orderId}>
                 <Link
@@ -134,7 +135,14 @@ export function CheckBeforeShipping({
                       ) : null}
                     </div>
                   </div>
-                  <span className="shrink-0 text-title-3 font-semibold tabular-nums text-muted-foreground">{order.score}</span>
+                  <div className="flex shrink-0 flex-col items-end gap-0.5">
+                    <span className="text-title-3 font-semibold tabular-nums text-muted-foreground">{order.score}</span>
+                    {hasBlacklistOverride ? (
+                      <span className="rounded-control bg-destructive-subtle px-1.5 py-0.5 text-[11px] font-medium leading-none text-destructive-ink">
+                        {copy("blacklistOverride")}
+                      </span>
+                    ) : null}
+                  </div>
                   <ArrowRight className="size-4 shrink-0 text-muted-foreground icon-rtl-flip" aria-hidden="true" />
                 </Link>
               </li>
