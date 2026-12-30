@@ -65,15 +65,15 @@ describe("Slice 6 UX polish contracts — Storefronts, Store Studio & Public Sto
   it("UX-P0-12: Public storefront preselects active variant, uses العربية, and deduplicates footer SahelFlow", () => {
     const view = read("src/components/storefront/storefront-view.tsx");
     const switcher = read("src/components/storefront/storefront-language-switcher.tsx");
-    const ar = JSON.parse(read("src/lib/i18n/locales/ar.json")) as Record<string, string>;
-    const fr = JSON.parse(read("src/lib/i18n/locales/fr.json")) as Record<string, string>;
-    const en = JSON.parse(read("src/lib/i18n/locales/en.json")) as Record<string, string>;
+    const parts = read("src/components/storefront/storefront-parts.tsx");
+    const footerStart = parts.indexOf("export function StorefrontFooter");
+    expect(footerStart).toBeGreaterThan(-1);
+    const footerBlock = parts.slice(footerStart);
 
     expect(view).toContain("resolveSelectedVariant");
     expect(view).not.toContain('<option value="">—</option>');
     expect(switcher).toContain('{ locale: "ar", label: "العربية" }');
-    expect(ar["storefront.studio.footerBrand"]).toBe("{{name}}");
-    expect(fr["storefront.studio.footerBrand"]).toBe("{{name}}");
-    expect(en["storefront.studio.footerBrand"]).toBe("{{name}}");
+    expect(footerBlock).toContain("<UserText text={name} />");
+    expect(footerBlock).not.toContain("storefront.studio.footerBrand");
   });
 });
