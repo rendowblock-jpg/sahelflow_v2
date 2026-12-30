@@ -135,12 +135,24 @@ export function StorefrontOffersManager({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Gift className="h-4 w-4" />
-          {t("storefronts.offers.title")}
-        </CardTitle>
-        <CardDescription>{t("storefronts.offers.description")}</CardDescription>
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+        <div className="space-y-1">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Gift className="h-4 w-4 text-primary" aria-hidden="true" />
+            {t("storefronts.offers.title")}
+          </CardTitle>
+          <CardDescription>{t("storefronts.offers.description")}</CardDescription>
+        </div>
+        {canManage ? (
+          <Button
+            size="sm"
+            className={MANAGER_TOUCH}
+            onClick={() => setCreating((value) => !value)}
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            {t("storefronts.offers.create")}
+          </Button>
+        ) : null}
       </CardHeader>
       <CardContent className="space-y-4">
         {offers.length === 0 ? (
@@ -203,9 +215,8 @@ export function StorefrontOffersManager({
           </ul>
         )}
 
-        {canManage ? (
-          creating ? (
-            <form onSubmit={createOffer} className="space-y-3 rounded-surface border p-3">
+        {canManage && creating ? (
+            <form onSubmit={createOffer} className="space-y-3 rounded-surface border border-primary/25 bg-surface-1/70 p-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label htmlFor="offer-slug">{t("storefronts.offers.storefront")}</Label>
@@ -332,12 +343,6 @@ export function StorefrontOffersManager({
                 </Button>
               </div>
             </form>
-          ) : (
-            <Button size="sm" variant="outline" className={MANAGER_TOUCH} onClick={() => setCreating(true)}>
-              <Plus className="me-1 h-3.5 w-3.5" />
-              {t("storefronts.offers.create")}
-            </Button>
-          )
         ) : null}
         <ManagerSaveLine state={actionState} verb="remove" />
         {pendingDelete ? (

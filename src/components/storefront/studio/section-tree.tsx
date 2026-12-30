@@ -287,8 +287,8 @@ export function SectionTree({
               </div>
 
               {active ? (
-                <div className="flex items-center justify-between gap-2 border-t border-primary/15 px-1.5 py-1">
-                  <div className="flex items-center gap-1">
+                <div data-studio-section-actions="true" className="flex flex-nowrap items-center justify-between gap-1.5 border-t border-primary/15 px-1.5 py-1">
+                  <div className="flex shrink-0 items-center gap-0.5">
                     <TreeAction
                       label={t("storefront.studio.moveUp")}
                       disabled={index === 0}

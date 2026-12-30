@@ -468,8 +468,8 @@ export function StorefrontFooter({
   return (
     <footer {...inspectProps} className={cn(inspectProps.className, "mt-8 border-t py-10")}>
       <Container className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
-        <span className="font-semibold text-foreground">
-          {t("storefront.studio.footerBrand", { name })}
+        <span dir="auto" className="font-semibold text-foreground">
+          <UserText text={name} />
         </span>
         {tagline ? <span dir="auto">{tagline}</span> : null}
         <span className="text-xs">{t("storefront.view.poweredBy")}</span>

@@ -153,7 +153,7 @@ describe("Buyer storefront locale resolution (R4-c)", () => {
     // All three locales ship with full storefront copy parity (asserted
     // below), so the buyer toggle offers FR, عربية and EN.
     expect(switcher).toContain('{ locale: "fr", label: "FR" }');
-    expect(switcher).toContain('{ locale: "ar", label: "عربية" }');
+    expect(switcher).toContain('{ locale: "ar", label: "العربية" }');
     expect(switcher).toContain('{ locale: "en", label: "EN" }');
     // Switching is a client transaction — no full page reload.
     expect(switcher).toContain("setLocale(entry.locale)");
