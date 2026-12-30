@@ -10,8 +10,9 @@ describe("Slice 6 UX polish contracts — Storefronts, Store Studio & Public Sto
   it("UX-P0-08: STUDIO_BRIDGE_JS compiles without SyntaxError", () => {
     const routeSrc = read("src/app/api/storefront/preview-assets/[...path]/route.ts");
     const match = routeSrc.match(/const STUDIO_BRIDGE_JS = `([\s\S]*?)`;\n\nfunction candidateAssetRoots/);
-    expect(match).not.toBeNull();
-    const scriptBody = match![1].replace(/\\(.)/g, (_m, ch: string) => {
+    const rawTemplate = match?.[1] ?? "";
+    expect(rawTemplate.length).toBeGreaterThan(0);
+    const scriptBody = rawTemplate.replace(/\\(.)/g, (_m, ch: string) => {
       if (ch === "n") return "\n";
       if (ch === "r") return "\r";
       if (ch === "t") return "\t";
@@ -36,7 +37,7 @@ describe("Slice 6 UX polish contracts — Storefronts, Store Studio & Public Sto
     const tree = read("src/components/storefront/studio/section-tree.tsx");
     const ar = JSON.parse(read("src/lib/i18n/locales/ar.json")) as Record<string, string>;
 
-    expect(topBar).toContain("shop.sahelflow.com/{draft.slug}");
+    expect(topBar).toContain("shop.sahelflow.com/${draft.slug}");
     expect(topBar).not.toContain("/storefront/{draft.slug}");
     expect(bootstrap).toContain("shop.sahelflow.com/");
     expect(bootstrap).not.toContain("\n                        /storefront/\n");

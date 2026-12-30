@@ -405,7 +405,7 @@ export function StorefrontStudioBootstrap({ products }: Props) {
                     </label>
                     <div className="flex h-(--control-height) items-center rounded-control border border-input bg-background focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25">
                       <span dir="ltr" className="shrink-0 border-e bg-muted/40 px-3 text-caption leading-[calc(var(--control-height)-2px)] text-muted-foreground">
-                        shop.sahelflow.com/
+                        {"shop.sahelflow.com/"}
                       </span>
                       <input
                         id="wizard-slug"

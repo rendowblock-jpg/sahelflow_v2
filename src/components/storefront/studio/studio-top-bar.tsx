@@ -189,7 +189,7 @@ export function StudioTopBar({
             </span>
           ) : null}
           <span className="truncate max-sm:hidden" dir="ltr">
-            shop.sahelflow.com/{draft.slug}
+            {`shop.sahelflow.com/${draft.slug}`}
           </span>
         </p>
       </div>
