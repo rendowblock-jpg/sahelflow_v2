@@ -8,7 +8,6 @@ import {
   PackageCheck,
   RotateCcw,
 } from "lucide-react";
-
 import { ReturnsDataTable } from "@/components/returns/returns-data-table";
 import { ImportExportButtons } from "@/components/shared/import-export-buttons";
 import { PageHeader } from "@/components/shared/page-header";
@@ -26,22 +25,46 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return { title: t("metadata.title.returns") };
 }
+
 export const dynamic = "force-dynamic";
+
+const VALID_RETURN_STATUSES = new Set([
+  "requested",
+  "approved",
+  "rejected",
+  "completed",
+]);
+const VALID_RETURN_TYPES = new Set(["return", "exchange"]);
 
 export default async function ReturnsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; status?: string; type?: string }>;
 }) {
   const actorContext = await requireTrustedAction("orders.read");
   const { t, locale } = await getI18n();
-  const requestedPage = Number.parseInt((await searchParams).page ?? "1", 10);
+  const resolvedSearchParams = await searchParams;
+  const requestedPage = Number.parseInt(resolvedSearchParams.page ?? "1", 10);
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
     ? requestedPage
     : 1;
+  const statusFilter =
+    resolvedSearchParams.status && VALID_RETURN_STATUSES.has(resolvedSearchParams.status)
+      ? resolvedSearchParams.status
+      : undefined;
+  const typeFilter =
+    resolvedSearchParams.type && VALID_RETURN_TYPES.has(resolvedSearchParams.type)
+      ? resolvedSearchParams.type
+      : undefined;
   const access = resolveReturnWorkbenchAccess(actorContext);
+
   const [fallback, statusCounts, typeCounts] = await Promise.all([
-    getReturnWorkbenchPage(actorContext, { page, pageSize: 25 }),
+    getReturnWorkbenchPage(actorContext, {
+      page,
+      pageSize: 25,
+      status: statusFilter,
+      type: typeFilter,
+    }),
     db.return.groupBy({
       by: ["status"],
       where: { deletedAt: null },
@@ -53,12 +76,18 @@ export default async function ReturnsPage({
       _count: { _all: true },
     }),
   ]);
+
   const lastPage = Math.max(1, Math.ceil(fallback.total / fallback.pageSize));
-  if (page > lastPage) redirect(`/returns?page=${lastPage}`);
+  if (page > lastPage) {
+    const params = new URLSearchParams({ page: String(lastPage) });
+    if (statusFilter) params.set("status", statusFilter);
+    if (typeFilter) params.set("type", typeFilter);
+    redirect(`/returns?${params.toString()}`);
+  }
 
   const statusMap = new Map(statusCounts.map((group) => [group.status, group._count._all]));
   const typeMap = new Map(typeCounts.map((group) => [group.type, group._count._all]));
-  const total = fallback.total;
+  const total = statusCounts.reduce((sum, group) => sum + group._count._all, 0);
   const requestedCount = statusMap.get("requested") ?? 0;
   const completedCount = statusMap.get("completed") ?? 0;
   const exchangeCount = typeMap.get("exchange") ?? 0;
