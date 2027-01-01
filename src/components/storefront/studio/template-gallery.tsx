@@ -64,7 +64,7 @@ const TEMPLATES: readonly {
     id: "pulse",
     nameKey: "storefront.studio.template.pulse",
     roleKey: "storefront.studio.template.pulseRole",
-    badgeAr: "إطلاق COD سريع",
+    badgeAr: "إطلاق بيع سريع",
     badgeFr: "Drop COD",
     badgeEn: "High-COD",
   },

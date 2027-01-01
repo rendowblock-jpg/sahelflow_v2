@@ -40,8 +40,11 @@ html.dark[data-theme-preset] {
   --sf-chart-grid: oklch(0.90 0.008 165 / 0.095);
   --sf-chart-axis: oklch(0.795 0.008 165);
   --sf-surface-highlight: oklch(1 0 0 / 0.045);
+  /* Calibrated 3-tier dark specular catchlights (Layer 1 cards/panels -> Layer 2 overlays). */
+  --sf-specular-layer1: hsl(0 0% 100% / 0.04);
+  --sf-specular-layer2: hsl(0 0% 100% / 0.075);
   /* The 1 px specular top edge on dark cards (.dark .shadow-layer in globals.css). */
-  --sf-card-edge: oklch(1 0 0 / 0.09);
+  --sf-card-edge: oklch(1 0 0 / 0.075);
 }
 
 /* Sahel — Carbon-pine obsidian + luminous Mediterranean emerald. */
@@ -238,4 +241,39 @@ html.dark[data-theme-preset="slate"] {
   --chart-3: oklch(0.74 0.14 155);
   --chart-4: oklch(0.77 0.13 62);
   --chart-5: oklch(0.73 0.14 340);
+}
+
+
+/* ── Wave 2 Phase 2A: Three-Tier Dark Surface Depth ─────────────────────────
+ * Layer 0 (--surface-0): Deepest tinted obsidian canvas.
+ * Layer 1 (--surface-1): Cards, panels, and operational shells lifted with a
+ *   subtle 1px top inner specular highlight and calmer perimeter borders.
+ * Layer 2 (--surface-2): Dialogs, sheets, popovers, and menus floating crisply
+ *   above Layer 1 with elevated shadow separation and a sharper top catchlight.
+ */
+:where(html.dark :is([data-slot="card"], [data-slot="panel"], [data-dashboard-profit-clarity="true"]):not(.shadow-none)) {
+  border-color: color-mix(in oklch, var(--border) 82%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--sf-specular-layer1),
+    0 1px 2px oklch(0 0 0 / 0.36),
+    0 10px 26px -14px oklch(0 0 0 / 0.56);
+}
+
+html.dark :is([data-slot="dialog-content"], [data-slot="sheet-content"]) {
+  background-color: var(--popover);
+  border-color: color-mix(in oklch, var(--border) 94%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--sf-specular-layer2),
+    0 0 0 1px oklch(1 0 0 / 0.05),
+    0 12px 32px oklch(0 0 0 / 0.46),
+    0 28px 64px oklch(0 0 0 / 0.36);
+}
+
+html.dark :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
+  background-color: var(--popover);
+  border-color: color-mix(in oklch, var(--border) 92%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--sf-specular-layer2),
+    0 8px 28px oklch(0 0 0 / 0.42),
+    0 20px 48px oklch(0 0 0 / 0.28);
 }

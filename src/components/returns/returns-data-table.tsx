@@ -49,7 +49,7 @@ export function ReturnsDataTable({ fallback, locale }: ReturnsDataTableProps) {
         canViewDetail ? (
           <Link
             href={`/orders/${row.original.orderId}`}
-            className="rounded-sm text-sm font-semibold text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-control font-mono text-sm font-medium text-foreground/85 underline-offset-4 outline-none transition-colors hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             <TechnicalValue data-order-number>
               {row.original.order?.orderNumber ?? "—"}

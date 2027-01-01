@@ -3493,5 +3493,13 @@
   "confirmationQueue.shortcuts.confirm": "تأكيد",
   "confirmationQueue.shortcuts.reject": "رفض",
   "confirmationQueue.shortcuts.whatsapp": "واتساب",
-  "confirmationQueue.shortcuts.open": "فتح"
+  "confirmationQueue.shortcuts.open": "فتح",
+  "orders.form.searchCustomerCommune": "ابحث عن بلدية العميل",
+  "orders.form.currencySuffix": "دج",
+  "storefront.wizard.launchQuestion": "ماذا تريد أن تطلق اليوم؟",
+  "storefront.wizard.launchTypeAria": "نوع المتجر",
+  "storefront.wizard.goalLandingTitle": "صفحة هبوط الدفع عند الاستلام",
+  "storefront.wizard.goalLandingDesc": "منتج واحد بتركيز عالٍ لإعلانات فيسبوك وتيك توك",
+  "storefront.wizard.goalStoreTitle": "متجر علامة تجارية",
+  "storefront.wizard.goalStoreDesc": "كتالوج متكامل لعدة منتجات"
 }

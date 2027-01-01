@@ -453,7 +453,7 @@ const COPY = {
     viewer: "Lecteur",
   },
   ar: {
-    queueMine: "لي",
+    queueMine: "محادثاتي",
     queueUnassigned: "غير مسندة",
     queueAll: "الكل",
     queueUnread: "غير مقروء",

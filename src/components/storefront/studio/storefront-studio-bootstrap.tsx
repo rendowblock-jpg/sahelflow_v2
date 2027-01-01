@@ -95,8 +95,6 @@ function fee(raw: string): number | null {
 export function StorefrontStudioBootstrap({ products }: Props) {
   const { t, locale } = useI18n();
   const lang = locale.startsWith("ar") ? "ar" : locale.startsWith("fr") ? "fr" : "en";
-  const ui = (ar: string, fr: string, en: string) =>
-    lang === "ar" ? ar : lang === "fr" ? fr : en;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState<Step>("brand");
@@ -339,22 +337,22 @@ export function StorefrontStudioBootstrap({ products }: Props) {
                 <>
                   <div className="space-y-2">
                     <p className="text-body-sm font-medium">
-                      {ui("ماذا تريد أن تطلق اليوم؟", "Que souhaitez-vous lancer ?", "What are you launching?")}
+                      {t("storefront.wizard.launchQuestion")}
                     </p>
-                    <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={ui("نوع المتجر", "Type de boutique", "Launch type")}>
+                    <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={t("storefront.wizard.launchTypeAria")}>
                       {(
                         [
                           {
                             id: "landing" as const,
                             icon: Zap,
-                            title: ui("صفحة هبوط COD", "Landing Page COD", "COD Landing Page"),
-                            desc: ui("منتج واحد بتركيز عالٍ لإعلانات فيسبوك وتيك توك", "1 produit phare optimisé pub", "Single-product ad funnel"),
+                            title: t("storefront.wizard.goalLandingTitle"),
+                            desc: t("storefront.wizard.goalLandingDesc"),
                           },
                           {
                             id: "store" as const,
                             icon: Store,
-                            title: ui("متجر علامة تجارية", "Boutique catalogue", "Brand Store"),
-                            desc: ui("كتالوج متكامل لعدة منتجات", "Plusieurs produits & collections", "Multi-product catalog"),
+                            title: t("storefront.wizard.goalStoreTitle"),
+                            desc: t("storefront.wizard.goalStoreDesc"),
                           },
                         ] as const
                       ).map(({ id, icon: Icon, title, desc }) => {
@@ -508,7 +506,7 @@ export function StorefrontStudioBootstrap({ products }: Props) {
                       <FeeField
                         id="wizard-home-fee"
                         label={t("storefront.studio.option.home")}
-                        currencyLabel={lang === "ar" ? "دج" : "DA"}
+                        currencyLabel={t("orders.form.currencySuffix")}
                         value={homeFee}
                         onChange={(value) => {
                           setActiveTariffPreset(null);
@@ -518,7 +516,7 @@ export function StorefrontStudioBootstrap({ products }: Props) {
                       <FeeField
                         id="wizard-desk-fee"
                         label={t("storefront.studio.option.desk")}
-                        currencyLabel={lang === "ar" ? "دج" : "DA"}
+                        currencyLabel={t("orders.form.currencySuffix")}
                         value={deskFee}
                         onChange={(value) => {
                           setActiveTariffPreset(null);

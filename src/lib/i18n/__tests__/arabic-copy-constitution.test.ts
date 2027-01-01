@@ -3,6 +3,8 @@ import arTranslations from "../locales/ar.json";
 import enTranslations from "../locales/en.json";
 import frTranslations from "../locales/fr.json";
 import { getAiWorkspaceCopy } from "../ai-workspace";
+import { getAutoPullCopy } from "../auto-pull";
+import { getInboxWorkspaceCopy } from "../inbox-workspace";
 import { getAutomationWorkspaceCopy } from "../automation-workspace";
 import { getOrdersWorkspaceTranslation } from "../orders-workspace";
 import { getRuntimeTranslation } from "../runtime-translations";
@@ -156,6 +158,20 @@ describe("Arabic commercial copy constitution & locale parity", () => {
     expect(getOrdersWorkspaceTranslation("ar", "orders.workspace.decision.confirm")).toBe("تأكيد الطلب");
 
     expect(getRuntimeTranslation("ar", "inbox.list.assignee.mine")).toBe("محادثاتي");
+    expect(getInboxWorkspaceCopy("ar", "queueMine")).toBe("محادثاتي");
+    const autoPullAr = getAutoPullCopy("ar");
+    for (const text of [
+      autoPullAr.courier.title,
+      autoPullAr.courier.description,
+      autoPullAr.commerce.title,
+      autoPullAr.commerce.description,
+      autoPullAr.commerce.label,
+      autoPullAr.commerce.onHint,
+      autoPullAr.commerce.offHint,
+    ]) {
+      expect(text).not.toMatch(/طلبية|طلبيات/);
+    }
+    expect(autoPullAr.commerce.title).toBe("طلبات المتجر التلقائية");
     expect(getRuntimeTranslation("ar", "inbox.list.footer.loaded")).toBe("{{count}} محادثات");
     expect(getRuntimeTranslation("ar", "orders.slip.title")).toBe("بوليصة الشحن");
     expect(getRuntimeTranslation("ar", "onboarding.preview.title")).toContain("بوليصة الشحن");

@@ -188,7 +188,7 @@ export function CommuneSearchBox({
         id={`${id}-list`}
         role="listbox"
         hidden={!open}
-        className="max-h-60 overflow-y-auto rounded-md border bg-popover text-popover-foreground"
+        className="max-h-60 overflow-y-auto rounded-surface border border-border/80 bg-popover text-popover-foreground shadow-dropdown"
       >
         {hits.map((hit, at) => (
           <li

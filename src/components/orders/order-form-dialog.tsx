@@ -611,13 +611,7 @@ export function OrderFormDialog({
               <p className="text-base font-medium">{t("orders.form.delivery")}</p>
               <WilayaCommuneSelect
                 search
-                searchLabel={
-                  locale === "ar"
-                    ? "ابحث عن بلدية العميل"
-                    : locale === "fr"
-                      ? "Rechercher la commune du client"
-                      : "Search customer commune"
-                }
+                searchLabel={t("orders.form.searchCustomerCommune")}
                 wilaya={watchValues.wilaya}
                 commune={watchValues.commune}
                 // A wilaya change clears the commune; only flag the empty
@@ -701,7 +695,7 @@ export function OrderFormDialog({
                       className="pe-12 tabular-nums"
                     />
                     <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs font-medium text-muted-foreground">
-                      {locale === "ar" ? "دج" : "DA"}
+                      {t("orders.form.currencySuffix")}
                     </span>
                   </div>
                 </div>
