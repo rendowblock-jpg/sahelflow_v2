@@ -120,4 +120,24 @@ describe("customers workbench search", () => {
     expect(mocks.searchProjectedCustomers).not.toHaveBeenCalled();
     expect(lastWhere()).toEqual({ deletedAt: null });
   });
+
+  it("filters high-risk customers when risk=high and the actor has risk access", async () => {
+    mocks.allowed = new Set([
+      "customers.read",
+      "customers.contact.read",
+      "orders.financials.read",
+      "risk.read",
+    ]);
+    await getCustomersWorkbenchPage(actor, { risk: "high" });
+    expect(lastWhere()).toEqual({ deletedAt: null, riskScore: { gte: 6 } });
+  });
+
+  it("returns an honest empty scope when risk=high is requested without risk access", async () => {
+    mocks.allowed = new Set(["customers.read", "customers.contact.read"]);
+    await getCustomersWorkbenchPage(actor, { risk: "high" });
+    expect(lastWhere()).toEqual({
+      deletedAt: null,
+      OR: [{ id: "__no-risk-access__" }],
+    });
+  });
 });

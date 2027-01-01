@@ -88,7 +88,7 @@ export function WorkbenchSummaryRibbon({
       data-workbench-summary-ribbon="true"
       data-slot="workbench-summary-ribbon"
       className={cn(
-        "grid min-w-0 grid-cols-2 overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground shadow-layer lg:flex lg:flex-nowrap lg:items-stretch",
+        "grid min-w-0 grid-cols-1 overflow-hidden rounded-surface border border-border/80 bg-card text-card-foreground shadow-layer sm:grid-cols-2 lg:flex lg:flex-nowrap lg:items-stretch",
         className,
       )}
     >
@@ -99,8 +99,9 @@ export function WorkbenchSummaryRibbon({
 
         const segmentClass = cn(
           "group relative flex min-h-[48px] min-w-0 items-center justify-between gap-2.5 border-border/70 px-3.5 py-2.5 text-start transition-colors duration-150 lg:flex-1 lg:border-s lg:first:border-s-0 sm:px-4",
-          index >= 2 && "max-lg:border-t",
-          index % 2 === 1 && "max-lg:border-s",
+          index >= 1 && "max-sm:border-t",
+          index >= 2 && "sm:max-lg:border-t",
+          index % 2 === 1 && "sm:max-lg:border-s",
           isInteractive &&
             "cursor-pointer outline-none hover:bg-accent/55 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           isActive &&
