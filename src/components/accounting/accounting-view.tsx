@@ -262,12 +262,12 @@ export function AccountingView({
                                 natural RTL reading order while the minus stays with the digits. */}
                             {(() => {
                               const { numeric, suffix } = formatDZDParts(
-                                -Math.abs(expense.amount),
+                                Math.abs(expense.amount),
                                 locale,
                               );
                               return (
                                 <>
-                                  <BdiValue>{numeric}</BdiValue>{" "}
+                                  <BdiValue>{`−${numeric}`}</BdiValue>{" "}
                                   <span>{suffix}</span>
                                 </>
                               );

@@ -18,6 +18,7 @@ describe("Wave 2 Phase 2A — Global Visual Elevation & Wave 1 Micro-Fixes", () 
 
     expect(themeCss).toContain("--sf-specular-layer1: hsl(0 0% 100% / 0.04);");
     expect(themeCss).toContain("--sf-specular-layer2:");
+    expect(themeCss).toContain(":where(html.dark :is(");
     expect(themeCss).toContain(`inset 0 1px 0 var(--sf-specular-layer1)`);
     expect(themeCss).toContain(`[data-slot="panel"]`);
     expect(themeCss).toContain(`[data-slot="dialog-content"]`);
@@ -40,7 +41,8 @@ describe("Wave 2 Phase 2A — Global Visual Elevation & Wave 1 Micro-Fixes", () 
     expect(deliveriesTable).toContain("hover:text-primary");
     expect(deliveriesTable).not.toContain("font-medium text-primary");
 
-    expect(ordersColumns).toContain("hover:text-primary");
+    expect(ordersColumns).toContain("font-semibold text-foreground");
+    expect(ordersColumns).not.toMatch(/href=\{`\/orders\/\$\{row\.original\.id\}`\}[\s\S]{0,200}\btext-primary\b/);
   });
 
   it("enforces native Arabic optical typography and protects dir=ltr password placeholders", () => {
