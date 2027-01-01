@@ -289,7 +289,7 @@ function WilayaCommuneSelectCore({
           >
             <SelectValue placeholder={t("orders.form.wilayaPlaceholder")} />
           </SelectTrigger>
-          <SelectContent className="max-h-60">
+          <SelectContent position="popper" className="max-h-60 w-(--radix-select-trigger-width)">
             {wilayas.map((w) => (
               <SelectItem key={w.code} value={w.name}>
                 {w.code.toString().padStart(2, "0")} — {localizeName(w)}
@@ -324,7 +324,7 @@ function WilayaCommuneSelectCore({
               }
             />
           </SelectTrigger>
-          <SelectContent className="max-h-60">
+          <SelectContent position="popper" className="max-h-60 w-(--radix-select-trigger-width)">
             {communesLoading ? (
               <div className="flex items-center justify-center py-4">
                 <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />

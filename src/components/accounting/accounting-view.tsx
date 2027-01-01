@@ -16,7 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Locale } from "@/lib/i18n";
 import type { getI18n } from "@/lib/i18n-server";
-import { formatDate, formatDZD } from "@/lib/utils";
+import { formatDate, formatDZD, formatDZDParts } from "@/lib/utils";
 import { moneyNameKey } from "@/lib/analytics/money-names";
 
 export interface AccountingFinancials {
@@ -258,9 +258,20 @@ export function AccountingView({
                           <TableCell className="text-muted-foreground">{formatDate(expense.date, locale)}</TableCell>
                           <TableCell className="font-medium">{t(`accounting.category.${expense.category}`)}</TableCell>
                           <TableCell className="text-end font-medium tabular-nums">
-                            {/* Isolate the signed amount so the minus glyph never
-                                marries the surrounding RTL label direction. */}
-                            <BdiValue>−{formatDZD(expense.amount, locale)}</BdiValue>
+                            {/* Isolate only the signed numeric run so "دج" stays in
+                                natural RTL reading order while the minus stays with the digits. */}
+                            {(() => {
+                              const { numeric, suffix } = formatDZDParts(
+                                -Math.abs(expense.amount),
+                                locale,
+                              );
+                              return (
+                                <>
+                                  <BdiValue>{numeric}</BdiValue>{" "}
+                                  <span>{suffix}</span>
+                                </>
+                              );
+                            })()}
                           </TableCell>
                           <TableCell className="max-w-xs text-muted-foreground">{expense.notes ?? "—"}</TableCell>
                           {canUpdate ? (

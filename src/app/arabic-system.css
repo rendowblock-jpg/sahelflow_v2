@@ -140,7 +140,7 @@ html[dir="rtl"] [data-sahelflow-shell="desktop"] th {
  * `data-sf-placeholder-dir="document"`; typed values stay LTR.
  */
 html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown,
-html[dir="rtl"] input[type="password"]:placeholder-shown,
+html[dir="rtl"] input[type="password"]:not([dir="ltr"]):placeholder-shown,
 html[dir="rtl"] input[data-sf-placeholder-dir="document"]:placeholder-shown {
   direction: rtl;
 }
@@ -185,3 +185,26 @@ html[dir="rtl"] :is(h1, h2, h3, h4):is(.truncate, .whitespace-nowrap, .text-nowr
   text-wrap: nowrap;
 }
 /* sf:arabic-truncate:end */
+
+
+/* ── Wave 2 Phase 2A: Native Arabic Optical Typography ────────────────────────
+ * 1. Lift the Arabic micro-text floor (12px -> 13px / 0.8125rem) consistently
+ *    across badges, table headers, and helper captions (including portalled
+ *    dialogs/sheets/popovers outside [data-sahelflow-shell="desktop"]).
+ * 2. Keep Arabic prose airy (line-height 1.55-1.65) so connected script breathes.
+ * 3. Subtly attenuate Latin monospace technical IDs (0.92em) inside Arabic rows
+ *    so Arabic headings, customer names, and statuses lead visually.
+ */
+html[dir="rtl"] :is(.text-xs, .text-caption, [data-slot="badge"], th) {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+html[dir="rtl"] :is(.text-sm, .text-body-sm, .text-body) {
+  line-height: 1.6;
+}
+
+html[dir="rtl"] :is(td, [data-slot="card"], [data-slot="panel"]) :is(.font-mono, [data-order-number], [data-tracking-number]) {
+  font-size: 0.92em;
+  line-height: 1.4;
+}

@@ -13,7 +13,7 @@ import { formatPositiveRiskPoints, getRiskWorkspaceCopy } from "@/lib/i18n/risk-
 import { orderStatusStyles } from "@/lib/shared";
 import { statusI18nKey } from "@/lib/shared/status-colors";
 import { greetingPeriod, shortDayLabel } from "@/lib/time/shop-day-format";
-import { formatDZD, intlLocale, numberFormatter } from "@/lib/utils";
+import { formatDZD, formatDZDParts, intlLocale, numberFormatter } from "@/lib/utils";
 import type { OrderStatus } from "@/types/domain";
 import { displayWilaya } from "@/lib/wilaya-display";
 import type { getI18n } from "@/lib/i18n-server";
@@ -360,74 +360,74 @@ export function DashboardView({
             </Button>
           </div>
           <div className="grid grid-cols-2 gap-px bg-border/60 sm:grid-cols-5">
-            <div className="bg-card px-4 py-3.5">
-              <p className="text-xs font-medium text-muted-foreground">
-                {t("dashboard.profitClarity.netRevenue")}
-              </p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-foreground" data-money>
-                <BdiValue>{formatDZD(profitability.netRevenue, locale).replace(/[\u200E\u200F\u061C]/g, "")}</BdiValue>
-              </p>
-            </div>
-            <div className="bg-card px-4 py-3.5">
-              <p className="text-xs text-muted-foreground">
-                {t("dashboard.profitClarity.cogs")}
-              </p>
-              <p className="mt-1 text-base font-medium tabular-nums text-muted-foreground" data-money>
-                <BdiValue>
-                  {(profitability.cogs > 0
-                    ? formatDZD(-profitability.cogs, locale)
-                    : formatDZD(0, locale)
-                  ).replace(/[\u200E\u200F\u061C]/g, "")}
-                </BdiValue>
-              </p>
-            </div>
-            <div className="bg-card px-4 py-3.5">
-              <p className="text-xs text-muted-foreground">
-                {t("dashboard.profitClarity.courierFees")}
-              </p>
-              <p className="mt-1 text-base font-medium tabular-nums text-muted-foreground" data-money>
-                <BdiValue>
-                  {(profitability.courierFees > 0
-                    ? formatDZD(-profitability.courierFees, locale)
-                    : formatDZD(0, locale)
-                  ).replace(/[\u200E\u200F\u061C]/g, "")}
-                </BdiValue>
-              </p>
-            </div>
-            <div className="bg-card px-4 py-3.5">
-              <p className="text-xs text-muted-foreground">
-                {t("dashboard.profitClarity.operatingExpenses")}
-              </p>
-              <p className="mt-1 text-base font-medium tabular-nums text-muted-foreground" data-money>
-                <BdiValue>
-                  {(profitability.operatingExpenses > 0
-                    ? formatDZD(-profitability.operatingExpenses, locale)
-                    : formatDZD(0, locale)
-                  ).replace(/[\u200E\u200F\u061C]/g, "")}
-                </BdiValue>
-              </p>
-            </div>
-            <div
-              className={
-                profitability.netProfit >= 0
-                  ? "col-span-2 bg-success-soft/60 px-4 py-3.5 sm:col-span-1"
-                  : "col-span-2 bg-destructive-soft/60 px-4 py-3.5 sm:col-span-1"
-              }
-            >
-              <p className="text-xs font-medium text-muted-foreground">
-                {t("dashboard.profitClarity.netProfit")}
-              </p>
-              <p
-                className={
-                  profitability.netProfit >= 0
-                    ? "mt-1 text-lg font-bold tabular-nums text-success-ink"
-                    : "mt-1 text-lg font-bold tabular-nums text-destructive-ink dark:text-red-300"
-                }
-                data-money
-              >
-                <BdiValue>{formatDZD(profitability.netProfit, locale).replace(/[\u200E\u200F\u061C]/g, "")}</BdiValue>
-              </p>
-            </div>
+            {(() => {
+              const renderAmount = (amount: number) => {
+                const { numeric, suffix } = formatDZDParts(amount, locale);
+                return (
+                  <>
+                    <BdiValue>{numeric}</BdiValue>{" "}
+                    <span>{suffix}</span>
+                  </>
+                );
+              };
+              return (
+                <>
+                  <div className="bg-card px-4 py-3.5">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {t("dashboard.profitClarity.netRevenue")}
+                    </p>
+                    <p className="mt-1 text-lg font-semibold tabular-nums text-foreground" data-money>
+                      {renderAmount(profitability.netRevenue)}
+                    </p>
+                  </div>
+                  <div className="bg-card px-4 py-3.5">
+                    <p className="text-xs text-muted-foreground">
+                      {t("dashboard.profitClarity.cogs")}
+                    </p>
+                    <p className="mt-1 text-base font-medium tabular-nums text-muted-foreground" data-money>
+                      {renderAmount(profitability.cogs > 0 ? -profitability.cogs : 0)}
+                    </p>
+                  </div>
+                  <div className="bg-card px-4 py-3.5">
+                    <p className="text-xs text-muted-foreground">
+                      {t("dashboard.profitClarity.courierFees")}
+                    </p>
+                    <p className="mt-1 text-base font-medium tabular-nums text-muted-foreground" data-money>
+                      {renderAmount(profitability.courierFees > 0 ? -profitability.courierFees : 0)}
+                    </p>
+                  </div>
+                  <div className="bg-card px-4 py-3.5">
+                    <p className="text-xs text-muted-foreground">
+                      {t("dashboard.profitClarity.operatingExpenses")}
+                    </p>
+                    <p className="mt-1 text-base font-medium tabular-nums text-muted-foreground" data-money>
+                      {renderAmount(profitability.operatingExpenses > 0 ? -profitability.operatingExpenses : 0)}
+                    </p>
+                  </div>
+                  <div
+                    className={
+                      profitability.netProfit >= 0
+                        ? "col-span-2 bg-success-soft/60 px-4 py-3.5 sm:col-span-1"
+                        : "col-span-2 bg-destructive-soft/60 px-4 py-3.5 sm:col-span-1"
+                    }
+                  >
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {t("dashboard.profitClarity.netProfit")}
+                    </p>
+                    <p
+                      className={
+                        profitability.netProfit >= 0
+                          ? "mt-1 text-lg font-bold tabular-nums text-success-ink"
+                          : "mt-1 text-lg font-bold tabular-nums text-destructive-ink dark:text-red-300"
+                      }
+                      data-money
+                    >
+                      {renderAmount(profitability.netProfit)}
+                    </p>
+                  </div>
+                </>
+              );
+            })()}
           </div>
           {!profitability.profitabilityComplete &&
           profitability.costIntegrityIssueCount > 0 ? (

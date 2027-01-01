@@ -2,8 +2,12 @@ import type { PublicLocale } from "../locale";
 
 const TAG: Record<PublicLocale, string> = { ar: "ar-DZ", fr: "fr-DZ", en: "en-GB" };
 const SUFFIX: Record<PublicLocale, string> = { ar: " دج", fr: " DA", en: " DA" };
-/** The thousands separator each language's CLDR data uses: "." in Arabic (Algeria), a narrow no-break space in French, "," in English. */
-const GROUP: Record<PublicLocale, string> = { ar: ".", fr: "\u202f", en: "," };
+/**
+ * Thousands separators aligned with SahelFlow's Algerian seller convention
+ * (src/lib/utils.ts): Arabic adopts the French narrow no-break space ("6 500 دج")
+ * instead of CLDR's dot ("6.500 دج"), which Algerian shoppers misread as a decimal.
+ */
+const GROUP: Record<PublicLocale, string> = { ar: "\u202f", fr: "\u202f", en: "," };
 
 const FALLBACK: Partial<Record<PublicLocale, Intl.NumberFormat>> = {};
 
@@ -31,6 +35,13 @@ function group(amount: number, separator: string): string {
 export function formatPrice(amount: number, locale: PublicLocale): string {
   if (Number.isSafeInteger(amount) && (amount > 0 || Object.is(amount, 0))) return group(amount, GROUP[locale]) + SUFFIX[locale];
   const formatter = (FALLBACK[locale] ??= new Intl.NumberFormat(TAG[locale], { maximumFractionDigits: 0 }));
+  if (locale === "ar") {
+    const formatted = formatter
+      .formatToParts(amount)
+      .map((part) => (part.type === "group" ? GROUP.ar : part.value))
+      .join("");
+    return formatted + SUFFIX[locale];
+  }
   return formatter.format(amount) + SUFFIX[locale];
 }
 

@@ -184,7 +184,7 @@ export function MetaPixelPanel() {
               <Input
                 id="meta-pixel-id"
                 dir="ltr"
-                className="font-mono"
+                className="font-mono text-left"
                 value={pixelId}
                 onChange={(event) => setPixelId(event.target.value)}
                 placeholder="1234567890"
@@ -229,7 +229,7 @@ export function MetaPixelPanel() {
                 id="meta-pixel-token"
                 type="password"
                 dir="ltr"
-                className="font-mono"
+                className="font-mono text-left"
                 value={accessToken}
                 onChange={(event) => setAccessToken(event.target.value)}
                 placeholder={hasAccessToken ? "••••••••" : "EAAG..."}
@@ -251,7 +251,7 @@ export function MetaPixelPanel() {
                   <Input
                     id="meta-pixel-test-code"
                     dir="ltr"
-                    className="font-mono"
+                    className="font-mono text-left"
                     value={testEventCode}
                     onChange={(event) => setTestEventCode(event.target.value)}
                     autoComplete="off"

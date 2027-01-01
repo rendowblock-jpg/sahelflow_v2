@@ -3493,5 +3493,13 @@
   "confirmationQueue.shortcuts.confirm": "Confirm",
   "confirmationQueue.shortcuts.reject": "Reject",
   "confirmationQueue.shortcuts.whatsapp": "WhatsApp",
-  "confirmationQueue.shortcuts.open": "Open"
+  "confirmationQueue.shortcuts.open": "Open",
+  "orders.form.searchCustomerCommune": "Search customer commune",
+  "orders.form.currencySuffix": "DA",
+  "storefront.wizard.launchQuestion": "What are you launching?",
+  "storefront.wizard.launchTypeAria": "Launch type",
+  "storefront.wizard.goalLandingTitle": "COD Landing Page",
+  "storefront.wizard.goalLandingDesc": "Single-product ad funnel",
+  "storefront.wizard.goalStoreTitle": "Brand Store",
+  "storefront.wizard.goalStoreDesc": "Multi-product catalog"
 }

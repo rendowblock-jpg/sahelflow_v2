@@ -158,6 +158,22 @@ export function formatDZDBare(amount: number, locale: string = "fr"): string {
 }
 
 /**
+ * Split DZD formatting into an isolated signed numeric run and its localized
+ * currency suffix ("دج" / "DA") so RTL surfaces wrap ONLY the signed number in
+ * <BdiValue dir="ltr"> and keep "دج" in natural RTL reading order.
+ */
+export function formatDZDParts(
+  amount: number,
+  locale: string = "fr",
+): { numeric: string; suffix: string } {
+  const resolved = supportedLocale(locale);
+  return {
+    numeric: formatDZDBare(amount, resolved).replace(/[\u200E\u200F\u061C]/g, ""),
+    suffix: DZD_SUFFIX[resolved].trim(),
+  };
+}
+
+/**
  * Canonical compact numeric display for analytical/chart surfaces.
  *
  * Intl owns the localized compact unit (including Arabic ألف), while callers can

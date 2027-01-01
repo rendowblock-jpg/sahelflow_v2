@@ -392,8 +392,9 @@ textarea {
 .dark .shadow-dropdown,
 .dark .shadow-popover {
   box-shadow:
-    0 8px 28px oklch(0 0 0 / 0.34),
-    0 24px 64px oklch(0 0 0 / 0.22),
+    inset 0 1px 0 var(--sf-specular-layer2, hsl(0 0% 100% / 0.075)),
+    0 8px 28px oklch(0 0 0 / 0.38),
+    0 24px 64px oklch(0 0 0 / 0.26),
     0 0 0 1px var(--sf-surface-highlight) inset;
 }
 

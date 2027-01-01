@@ -5,7 +5,15 @@ import { currencySuffix, formatPrice, localeTag } from "./format";
 
 /** The formatter the page used before: the reference every price must still match, byte for byte. */
 function viaIntl(amount: number, locale: PublicLocale): string {
-  return new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 0 }).format(amount) + currencySuffix(locale);
+  const intl = new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 0 });
+  const formatted =
+    locale === "ar"
+      ? intl
+          .formatToParts(amount)
+          .map((part) => (part.type === "group" ? "\u202f" : part.value))
+          .join("")
+      : intl.format(amount);
+  return formatted + currencySuffix(locale);
 }
 
 /** Counts the Intl.NumberFormat objects built while `run` executes (in Node the first one costs about 9 ms; no change was measured on Cloudflare). */
@@ -27,8 +35,9 @@ function constructedWhile(run: () => void): number {
 }
 
 describe("formatPrice", () => {
-  it("states the three conventions it must keep: '.' in Arabic, a narrow no-break space in French, ',' in English", () => {
-    expect(formatPrice(5_100, "ar")).toBe("5.100 دج");
+  it("states the three conventions it must keep: narrow no-break space in Arabic & French, ',' in English", () => {
+    expect(formatPrice(5_100, "ar")).toBe("5\u202f100 دج");
+    expect(formatPrice(6_500, "ar")).toBe("6\u202f500 دج");
     expect(formatPrice(5_100, "fr")).toBe("5\u202f100 DA");
     expect(formatPrice(5_100, "en")).toBe("5,100 DA");
     expect(formatPrice(0, "ar")).toBe("0 دج");
@@ -40,7 +49,8 @@ describe("formatPrice", () => {
     const intl = new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 0 });
     const suffix = currencySuffix(locale);
     for (let amount = 0; amount <= 250_000; amount += 1) {
-      const expected = intl.format(amount) + suffix;
+      const expected =
+        (locale === "ar" ? intl.format(amount).replaceAll(".", "\u202f") : intl.format(amount)) + suffix;
       if (formatPrice(amount, locale) !== expected) throw new Error(`${locale} ${amount}: got "${formatPrice(amount, locale)}", Intl says "${expected}"`);
     }
   });

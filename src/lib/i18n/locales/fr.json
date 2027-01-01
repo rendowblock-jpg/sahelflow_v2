@@ -3493,5 +3493,13 @@
   "confirmationQueue.shortcuts.confirm": "Confirmer",
   "confirmationQueue.shortcuts.reject": "Rejeter",
   "confirmationQueue.shortcuts.whatsapp": "WhatsApp",
-  "confirmationQueue.shortcuts.open": "Ouvrir"
+  "confirmationQueue.shortcuts.open": "Ouvrir",
+  "orders.form.searchCustomerCommune": "Rechercher la commune du client",
+  "orders.form.currencySuffix": "DA",
+  "storefront.wizard.launchQuestion": "Que souhaitez-vous lancer ?",
+  "storefront.wizard.launchTypeAria": "Type de boutique",
+  "storefront.wizard.goalLandingTitle": "Page produit (paiement à la livraison)",
+  "storefront.wizard.goalLandingDesc": "1 produit phare optimisé pub",
+  "storefront.wizard.goalStoreTitle": "Boutique catalogue",
+  "storefront.wizard.goalStoreDesc": "Plusieurs produits & collections"
 }
