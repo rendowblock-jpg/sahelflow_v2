@@ -22,6 +22,9 @@
     "documentation/operations/CODFLOW_EXTRACTION_REGISTER.md": {
       "maxBytes": 18800
     },
+    "documentation/operations/DESIGN_INTELLIGENCE_WAVE2_PLAN_2027_01_01.md": {
+      "maxBytes": 24000
+    },
     "documentation/operations/FRC3_REQUIRED_CAPABILITY_JOURNEY_LEDGER.md": {
       "maxBytes": 50600
     },
@@ -94,6 +97,7 @@
     "documentation/operations/AI_ORDER_EXTRACTION_CAPABILITY_LEDGER.md",
     "documentation/operations/AUDIT_REMEDIATION_PLAN.md",
     "documentation/operations/CODFLOW_EXTRACTION_REGISTER.md",
+    "documentation/operations/DESIGN_INTELLIGENCE_WAVE2_PLAN_2027_01_01.md",
     "documentation/operations/FRC3_REQUIRED_CAPABILITY_JOURNEY_LEDGER.md",
     "documentation/operations/MCP_AGENT_SURFACE_LEDGER.md",
     "documentation/operations/PRINCIPAL_AUDIT_2026_12_27.md",
