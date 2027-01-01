@@ -20,11 +20,26 @@ export function useReturns(
     defaultValue: "1",
     shallow: true,
   });
+  const [status] = useQueryState("status", {
+    defaultValue: "",
+    shallow: true,
+  });
+  const [type] = useQueryState("type", {
+    defaultValue: "",
+    shallow: true,
+  });
   const currentPage = Number.parseInt(page, 10) || 1;
   const pageSize = opts.pageSize ?? 25;
-  const key = `/api/returns?page=${currentPage}&pageSize=${pageSize}`;
+  const statusParam = status ? `&status=${encodeURIComponent(status)}` : "";
+  const typeParam = type ? `&type=${encodeURIComponent(type)}` : "";
+  const key = `/api/returns?page=${currentPage}&pageSize=${pageSize}${statusParam}${typeParam}`;
+  const applied = opts.fallback?.appliedFilters;
+  const filtersMatch =
+    (applied?.status ?? null) === (status || null) &&
+    (applied?.type ?? null) === (type || null);
   const fallbackData =
     opts.fallback &&
+    filtersMatch &&
     opts.fallback.page === currentPage &&
     opts.fallback.pageSize === pageSize
       ? opts.fallback

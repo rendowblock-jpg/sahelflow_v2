@@ -7,7 +7,10 @@ import { DeliveriesBulkSyncToolbar } from "@/components/deliveries/deliveries-bu
 import { DeliveriesDataTable } from "@/components/deliveries/deliveries-data-table";
 import { ImportExportButtons } from "@/components/shared/import-export-buttons";
 import { PageHeader } from "@/components/shared/page-header";
-import { StatCard } from "@/components/shared/stat-card";
+import {
+  WorkbenchSummaryCurrencyValue,
+  WorkbenchSummaryRibbon,
+} from "@/components/system/workbench-summary-ribbon";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { db } from "@/lib/db";
@@ -17,7 +20,6 @@ import {
 } from "@/lib/deliveries/delivery-workbench";
 import { getI18n } from "@/lib/i18n-server";
 import { requireTrustedAction } from "@/lib/identity/authorization";
-import { formatDZD } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -130,37 +132,48 @@ export default async function DeliveriesPage({
         description={t("deliveries.subtitle")}
       />
 
-      <div className="card-grid-4">
-        <StatCard
-          label={t("deliveries.activeDeliveries")}
-          value={activeCount}
-          icon={<Truck />}
-          href="/deliveries?status=in_transit"
-          hrefLabel={t("deliveries.activeDeliveries")}
-          selected={status === "in_transit"}
-        />
-        <StatCard
-          label={t("deliveries.delivered")}
-          value={deliveredCount}
-          icon={<PackageCheck />}
-          href="/deliveries?status=delivered"
-          hrefLabel={t("deliveries.delivered")}
-          selected={status === "delivered"}
-        />
-        <StatCard
-          label={t("deliveries.returnsFailed")}
-          value={returnedCount}
-          icon={<AlertCircle />}
-          href="/deliveries?status=returned"
-          hrefLabel={t("deliveries.returnsFailed")}
-          selected={status === "returned"}
-        />
-        <StatCard
-          label={t("deliveries.totalCost")}
-          value={totalCost === null ? "—" : formatDZD(totalCost, locale)}
-          icon={<Banknote />}
-        />
-      </div>
+      <WorkbenchSummaryRibbon
+        label={t("deliveries.kpiStrip")}
+        items={[
+          {
+            id: "active",
+            label: t("deliveries.activeDeliveries"),
+            value: activeCount,
+            icon: <Truck />,
+            href: status === "in_transit" ? "/deliveries" : "/deliveries?status=in_transit",
+            active: status === "in_transit",
+          },
+          {
+            id: "delivered",
+            label: t("deliveries.delivered"),
+            value: deliveredCount,
+            icon: <PackageCheck />,
+            tone: "positive",
+            href: status === "delivered" ? "/deliveries" : "/deliveries?status=delivered",
+            active: status === "delivered",
+          },
+          {
+            id: "returned",
+            label: t("deliveries.returnsFailed"),
+            value: returnedCount,
+            icon: <AlertCircle />,
+            tone: returnedCount > 0 ? "warning" : "neutral",
+            href: status === "returned" ? "/deliveries" : "/deliveries?status=returned",
+            active: status === "returned",
+          },
+          {
+            id: "cost",
+            label: t("deliveries.totalCost"),
+            value: (
+              <WorkbenchSummaryCurrencyValue
+                amount={totalCost}
+                locale={locale}
+              />
+            ),
+            icon: <Banknote />,
+          },
+        ]}
+      />
 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <Tabs defaultValue={status} className="min-w-0">

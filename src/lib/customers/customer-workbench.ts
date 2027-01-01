@@ -182,7 +182,10 @@ export async function getCustomersWorkbenchPage(
       createdAt: row.createdAt,
     })),
     fieldAccess: access,
-    appliedFilters: { q: query.q?.trim() || null },
+    appliedFilters: {
+      q: query.q?.trim() || null,
+      ...(highRiskOnly ? { risk: "high" as const } : {}),
+    },
     total,
     hasNextPage: page * pageSize < total,
     page,

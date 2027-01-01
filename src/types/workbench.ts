@@ -129,8 +129,8 @@ export interface CustomerWorkbenchItem {
 export interface CustomersWorkbenchResponse {
   customers: CustomerWorkbenchItem[];
   fieldAccess: CustomerWorkbenchFieldAccess;
-  /** Echo of the free-text search actually applied server-side. */
-  appliedFilters?: { q?: string | null };
+  /** Echo of the search and risk filters actually applied server-side. */
+  appliedFilters?: { q?: string | null; risk?: "high" | null };
   total: number;
   hasNextPage: boolean;
   page: number;

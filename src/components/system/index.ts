@@ -55,3 +55,11 @@ export {
   type StateSurfaceSize,
   type StateSurfaceTone,
 } from "@/components/shared/state-surface";
+
+export {
+  WorkbenchSummaryCurrencyValue,
+  WorkbenchSummaryRibbon,
+  type WorkbenchSummaryMetric,
+  type WorkbenchSummaryRibbonProps,
+  type WorkbenchSummaryTone,
+} from "@/components/system/workbench-summary-ribbon";

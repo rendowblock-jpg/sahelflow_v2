@@ -36,11 +36,20 @@ export interface ReturnWorkbenchItem {
 export interface ReturnWorkbenchResponse {
   returns: ReturnWorkbenchItem[];
   fieldAccess: ReturnWorkbenchAccess;
+  appliedFilters?: { status?: string | null; type?: string | null };
   total: number;
   hasNextPage: boolean;
   page: number;
   pageSize: number;
 }
+
+const VALID_RETURN_STATUSES = new Set([
+  "requested",
+  "approved",
+  "rejected",
+  "completed",
+]);
+const VALID_RETURN_TYPES = new Set(["return", "exchange"]);
 
 function allowed(
   actorContext: TrustedActorContext,
@@ -94,12 +103,31 @@ function returnSearchWhere(q: string | undefined) {
 
 export async function getReturnWorkbenchPage(
   actorContext: TrustedActorContext,
-  query: { page?: number; pageSize?: number; q?: string } = {},
+  query: {
+    page?: number;
+    pageSize?: number;
+    q?: string;
+    status?: string;
+    type?: string;
+  } = {},
 ): Promise<ReturnWorkbenchResponse> {
   const access = resolveReturnWorkbenchAccess(actorContext);
   const page = clampPage(query.page);
   const pageSize = clampPageSize(query.pageSize);
-  const where = { deletedAt: null, ...returnSearchWhere(query.q) };
+  const statusFilter =
+    query.status && VALID_RETURN_STATUSES.has(query.status)
+      ? query.status
+      : undefined;
+  const typeFilter =
+    query.type && VALID_RETURN_TYPES.has(query.type)
+      ? query.type
+      : undefined;
+  const where = {
+    deletedAt: null,
+    ...(statusFilter ? { status: statusFilter } : {}),
+    ...(typeFilter ? { type: typeFilter } : {}),
+    ...returnSearchWhere(query.q),
+  };
   const [sourceRows, total] = await Promise.all([
     db.return.findMany({
       where,
@@ -161,6 +189,14 @@ export async function getReturnWorkbenchPage(
       },
     })),
     fieldAccess: access,
+    ...(statusFilter || typeFilter
+      ? {
+          appliedFilters: {
+            status: statusFilter ?? null,
+            type: typeFilter ?? null,
+          },
+        }
+      : {}),
     total,
     hasNextPage: page * pageSize < total,
     page,

@@ -12,7 +12,7 @@ import {
 import { ReturnsDataTable } from "@/components/returns/returns-data-table";
 import { ImportExportButtons } from "@/components/shared/import-export-buttons";
 import { PageHeader } from "@/components/shared/page-header";
-import { StatCard } from "@/components/shared/stat-card";
+import { WorkbenchSummaryRibbon } from "@/components/system/workbench-summary-ribbon";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n-server";
@@ -89,31 +89,57 @@ export default async function ReturnsPage({
         ) : undefined}
       />
 
-      <div className="card-grid-4">
-        <StatCard
-          label={t("returns.totalReturns")}
-          value={total}
-          icon={<RotateCcw />}
-        />
-        <StatCard
-          label={t("returns.waiting")}
-          value={requestedCount}
-          icon={<Clock />}
-          trendLabel={t("returns.waitingTrend")}
-        />
-        <StatCard
-          label={t("returns.completed")}
-          value={completedCount}
-          icon={<CheckCircle2 />}
-          subtitle={t("returns.completedPct", { pct: completedPct })}
-        />
-        <StatCard
-          label={t("returns.exchanges")}
-          value={exchangeCount}
-          icon={<ArrowLeftRight />}
-          subtitle={t("returns.exchangePct", { pct: exchangePct })}
-        />
-      </div>
+      <WorkbenchSummaryRibbon
+        label={t("returns.kpiStrip")}
+        items={[
+          {
+            id: "total",
+            label: t("returns.totalReturns"),
+            value: total,
+            icon: <RotateCcw />,
+            href: "/returns",
+            active: !statusFilter && !typeFilter,
+          },
+          {
+            id: "waiting",
+            label: t("returns.waiting"),
+            value: requestedCount,
+            icon: <Clock />,
+            tone: requestedCount > 0 ? "warning" : "neutral",
+            hint: t("returns.waitingTrend"),
+            href:
+              statusFilter === "requested"
+                ? "/returns"
+                : "/returns?status=requested",
+            active: statusFilter === "requested",
+          },
+          {
+            id: "completed",
+            label: t("returns.completed"),
+            value: completedCount,
+            icon: <CheckCircle2 />,
+            tone: "positive",
+            hint: t("returns.completedPct", { pct: completedPct }),
+            href:
+              statusFilter === "completed"
+                ? "/returns"
+                : "/returns?status=completed",
+            active: statusFilter === "completed",
+          },
+          {
+            id: "exchanges",
+            label: t("returns.exchanges"),
+            value: exchangeCount,
+            icon: <ArrowLeftRight />,
+            hint: t("returns.exchangePct", { pct: exchangePct }),
+            href:
+              typeFilter === "exchange"
+                ? "/returns"
+                : "/returns?type=exchange",
+            active: typeFilter === "exchange",
+          },
+        ]}
+      />
 
       <section aria-labelledby="returns-history-title" className="space-y-3">
         <h2 id="returns-history-title" className="text-base font-semibold">

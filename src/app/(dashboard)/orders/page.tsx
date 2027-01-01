@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Banknote, CheckCircle2, ShieldAlert, ShoppingBag } from "lucide-react";
+import { Banknote, CheckCircle2, Clock, ShieldAlert, ShoppingBag } from "lucide-react";
 
 import { OrdersDataTable } from "@/components/orders/orders-data-table";
 import { OrdersHeaderActions } from "@/components/orders/orders-header-actions";
-import { OrdersKpiItem, OrdersKpiStrip } from "@/components/orders/orders-kpi-strip";
+import {
+  WorkbenchSummaryCurrencyValue,
+  WorkbenchSummaryRibbon,
+} from "@/components/system/workbench-summary-ribbon";
 import { CreateParamDialog } from "@/components/shared/create-param-dialog";
 import { ImportExportButtons } from "@/components/shared/import-export-buttons";
 import { PageHeader } from "@/components/shared/page-header";
@@ -25,7 +28,6 @@ import {
   resolveOrdersWorkbenchAccess,
 } from "@/lib/orders/order-list-workbench";
 import { shopDayBounds } from "@/lib/time/shop-day";
-import { formatDZD } from "@/lib/utils";
 import { orderStatusSchema } from "@/lib/validation";
 import type { OrderStatus } from "@/types/domain";
 import { computeActiveOrderCount } from "./active-orders";
@@ -328,27 +330,55 @@ export default async function OrdersPage({
         }
       />
 
-      {/* Item 1 (5 Nov 2026): one quiet strip instead of four equal cards. Pending lives in its tab and in the queue button. */}
-      <OrdersKpiStrip label={t("orders.kpiStrip")}>
-        <OrdersKpiItem
-          label={t("orders.activeOrders")}
-          value={activeOrders}
-          href={statusTabHref("all")}
-          icon={<ShoppingBag />}
-        />
-        <OrdersKpiItem
-          label={t("orders.deliveredToday")}
-          value={deliveredTodayCount}
-          href={statusTabHref("delivered")}
-          icon={<CheckCircle2 />}
-        />
-        <OrdersKpiItem
-          label={t("money.revenueDeliveredToday")}
-          value={todayRevenue === null ? "—" : formatDZD(todayRevenue, locale)}
-          href="/analytics"
-          icon={<Banknote />}
-        />
-      </OrdersKpiStrip>
+      <WorkbenchSummaryRibbon
+        label={t("orders.kpiStrip")}
+        items={[
+          {
+            id: "active",
+            label: t("orders.activeOrders"),
+            value: activeOrders,
+            icon: <ShoppingBag />,
+            href: statusTabHref("all"),
+            active: !statusFilter,
+          },
+          {
+            id: "pending",
+            label: t("orders.pendingConfirmation"),
+            value: pendingCount,
+            icon: <Clock />,
+            tone: pendingCount > 0 ? "warning" : "neutral",
+            href:
+              statusFilter === "pending"
+                ? statusTabHref("all")
+                : statusTabHref("pending"),
+            active: statusFilter === "pending",
+          },
+          {
+            id: "delivered",
+            label: t("orders.deliveredToday"),
+            value: deliveredTodayCount,
+            icon: <CheckCircle2 />,
+            tone: "positive",
+            href:
+              statusFilter === "delivered"
+                ? statusTabHref("all")
+                : statusTabHref("delivered"),
+            active: statusFilter === "delivered",
+          },
+          {
+            id: "revenue",
+            label: t("money.revenueDeliveredToday"),
+            value: (
+              <WorkbenchSummaryCurrencyValue
+                amount={todayRevenue}
+                locale={locale}
+              />
+            ),
+            icon: <Banknote />,
+            href: "/analytics",
+          },
+        ]}
+      />
 
       <Tabs key={statusFilter ?? "all"} defaultValue={statusFilter ?? "all"} className="min-w-0">
         <OrdersStatusTabsList className="w-fit max-w-full min-w-0 justify-start">
