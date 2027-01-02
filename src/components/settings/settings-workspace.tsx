@@ -190,32 +190,29 @@ export function SettingsWorkspace({
     return bindSettingsSearchEscape(field, () => setQuery(""));
   }, []);
 
-  useEffect(() => {
-    if (!pendingAnchor) return;
-    const container = scrollRef.current ?? detailRef.current;
-    if (!container) return;
-    const frame = window.requestAnimationFrame(() => {
-      const target = container.querySelector<HTMLElement>(
-        `[data-settings-anchor="${pendingAnchor}"]`,
-      );
-      if (target) {
-        const reducedMotion =
-          typeof window.matchMedia === "function" &&
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        target.scrollIntoView({
-          behavior: reducedMotion ? "auto" : "smooth",
-          block: "start",
-        });
-      }
-      setPendingAnchor(undefined);
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [effectiveActive, pendingAnchor]);
-
   const effectivePage =
     visiblePages.find((page) => page.id === active) ?? visiblePages[0] ?? SETTINGS_PAGES[0]!;
   const effectiveActive = effectivePage.id;
   const section = SETTINGS_SECTIONS.find((entry) => entry.id === effectivePage.section);
+
+  useEffect(() => {
+    if (!pendingAnchor) return;
+    const container = scrollRef.current ?? detailRef.current;
+    if (!container) return;
+    const target = container.querySelector<HTMLElement>(
+      `[data-settings-anchor="${pendingAnchor}"]`,
+    );
+    if (target) {
+      const reducedMotion =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+    setPendingAnchor(undefined);
+  }, [effectiveActive, pendingAnchor]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");

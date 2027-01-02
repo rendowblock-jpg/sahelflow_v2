@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { inAppMarkdownHref } from "@/components/ai/markdown/parse-markdown";
-import { SETTINGS_PAGE_IDS } from "@/components/settings/settings-ia";
+import { resolveSettingsTarget } from "@/components/settings/settings-ia";
 import { aiChatSystemPrompt } from "../locale-context";
 import {
   PRODUCT_GUIDES,
@@ -35,7 +35,7 @@ describe("SahelFlow product guide", () => {
       expect(pageExists(guide.route), `${guide.id} → ${guide.route}`).toBe(true);
       expect(inAppMarkdownHref(guide.route), guide.route).toBe(guide.route);
       const group = new URL(guide.route, "http://local").searchParams.get("group");
-      if (group) expect(SETTINGS_PAGE_IDS, guide.route).toContain(group);
+      if (group) expect(resolveSettingsTarget(group), guide.route).toBeDefined();
       for (const step of guide.steps) {
         for (const match of step.matchAll(/\((\/[^)\s]+)\)/g)) {
           expect(pageExists(match[1]!), `${guide.id} step path ${match[1]}`).toBe(true);

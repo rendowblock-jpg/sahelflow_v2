@@ -7,9 +7,9 @@ import { settingsPageMatches } from "../settings-ia";
 /** The words the Settings directory search checks for the AI page (read from the page list itself). */
 function aiPageKeywords(): string {
   const pages = readFileSync(resolve(process.cwd(), "src/components/settings/settings-pages.tsx"), "utf8");
-  const start = pages.indexOf('id: "ai",');
+  const start = pages.indexOf('id: "ai-whatsapp",');
   expect(start).toBeGreaterThan(-1);
-  const match = /keywords:\s*"([^"]+)"/.exec(pages.slice(start, start + 600));
+  const match = /keywords:\s*"([^"]+)"/.exec(pages.slice(start, start + 900));
   expect(match).not.toBeNull();
   return match?.[1] ?? "";
 }
