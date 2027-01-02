@@ -23,6 +23,8 @@ export interface StateViewProps {
   icon?: StateIcon;
   size?: StateSurfaceSize;
   tone?: StateSurfaceTone;
+  /** Empty: optional miniature wireframe preview card (Wave 2 Phase 2E). */
+  preview?: React.ReactNode;
   /** Empty: the next action for the seller (a button, a dialog trigger). */
   action?: React.ReactNode;
   /** Error: extra buttons after Retry (for example "Reload page"). */
@@ -52,6 +54,7 @@ export function StateView({
   icon,
   size,
   tone,
+  preview,
   action,
   extraActions,
   onRetry,
@@ -146,6 +149,7 @@ export function StateView({
       icon={icon}
       size={size}
       tone={tone}
+      preview={preview}
       title={resolvedTitle}
       description={resolvedDescription}
       actions={actions}

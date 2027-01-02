@@ -9,6 +9,8 @@ import { ProductOrderMovementCards } from "@/components/products/product-order-m
 import { ProductStockEventCards } from "@/components/products/product-stock-event-cards";
 import { ProductVariantPicker, type VariantOption } from "@/components/products/product-variant-picker";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
+import { ProductStockHistoryPreview } from "@/components/shared/empty-state-previews";
+import { StateSurface } from "@/components/shared/state-surface";
 import { RecentRecordTracker } from "@/components/shared/recent-record-tracker";
 import { StatCard } from "@/components/shared/stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -245,9 +247,14 @@ export default async function ProductDetailPage({ params }: PageProps) {
         </CardHeader>
         <CardContent>
           {stockHistory.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("productStock.noHistory")}
-            </p>
+            <StateSurface
+              kind="empty"
+              size="panel"
+              preview={<ProductStockHistoryPreview />}
+              title={t("productStock.noHistory")}
+              description={t("emptyPreviews.stockHistoryHint")}
+              testId="product-stock-history-empty"
+            />
           ) : (
             <>
               <ProductStockEventCards

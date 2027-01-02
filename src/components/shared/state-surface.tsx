@@ -87,6 +87,8 @@ interface StateSurfaceProps {
   tone?: StateSurfaceTone;
   size?: StateSurfaceSize;
   actions?: React.ReactNode;
+  /** Optional miniature wireframe preview shown above panel/page empty states (Wave 2 Phase 2E). */
+  preview?: React.ReactNode;
   details?: React.ReactNode;
   className?: string;
   role?: React.AriaRole;
@@ -114,6 +116,7 @@ export function StateSurface({
   tone: toneProp,
   size: sizeProp,
   actions,
+  preview,
   details,
   className,
   role: roleProp,
@@ -163,16 +166,26 @@ export function StateSurface({
             : "w-full max-w-lg flex-col items-center text-center",
         )}
       >
-        <div
-          className={cn(
-            "flex shrink-0 items-center justify-center border",
-            inline ? "size-7 rounded-control" : "mb-4 size-11 rounded-surface",
-            toneClasses.icon,
-          )}
-          aria-hidden="true"
-        >
-          <Icon className={inline ? "size-3.5" : "size-5"} />
-        </div>
+        {preview && !inline ? (
+          <div
+            data-state-preview="true"
+            aria-hidden="true"
+            className="mb-4 w-full max-w-[17rem]"
+          >
+            {preview}
+          </div>
+        ) : (
+          <div
+            className={cn(
+              "flex shrink-0 items-center justify-center border",
+              inline ? "size-7 rounded-control" : "mb-4 size-11 rounded-surface",
+              toneClasses.icon,
+            )}
+            aria-hidden="true"
+          >
+            <Icon className={inline ? "size-3.5" : "size-5"} />
+          </div>
+        )}
 
         <div
           className={cn(

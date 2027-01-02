@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { AiDecisionCanvas } from "@/components/ai/ai-decision-canvas";
 import {
   AiReviewEvidence,
-  aiReviewHasWork,
+  aiReviewHasPendingApproval,
 } from "@/components/ai/ai-review-evidence";
 import { AiWorkHistory } from "@/components/ai/ai-work-history";
 import { ConnectedAgentsSurface } from "@/components/ai/connected/connected-agents-surface";
@@ -80,8 +80,11 @@ export function AiDecisionWorkspace({
   const connectedOffered = !agents.forbidden;
   const showConnected = view === "connected" && connectedOffered;
   const wideViewport = useMediaQuery("(min-width: 1500px)");
+  // Wave 2 Phase 2E: keep chat + quick merchant jobs prominent on wide screens;
+  // keep provider diagnostics and past audit history in the slide-over sheet
+  // unless an active approval is pending.
   const showReviewColumn =
-    !showConnected && wideViewport && aiReviewHasWork(workspace);
+    !showConnected && wideViewport && aiReviewHasPendingApproval(workspace);
   const [mobilePane, setMobilePane] = useState<"history" | "canvas">(
     initialView === "connected" || initialPrompt ? "canvas" : "history",
   );

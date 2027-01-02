@@ -48,6 +48,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useI18n } from "@/hooks/use-i18n";
+import { StorefrontLandingPreview } from "@/components/shared/empty-state-previews";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   MANAGER_TOUCH,
@@ -365,8 +366,22 @@ export function StorefrontLandingPagesManager({
 
           {pages.length === 0 ? (
             <ManagerEmpty
+              preview={<StorefrontLandingPreview />}
               title={t("storefront.studioStates.manager.landingEmptyTitle")}
               body={t("storefronts.landing.empty")}
+              action={
+                canManage && storefronts.length > 0 && products.length > 0 && !creating ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    className={MANAGER_TOUCH}
+                    onClick={() => setCreating(true)}
+                  >
+                    <Plus className="size-4" aria-hidden="true" />
+                    {t("storefronts.landing.create")}
+                  </Button>
+                ) : undefined
+              }
             />
           ) : grouped ? (
             <div className="space-y-4">

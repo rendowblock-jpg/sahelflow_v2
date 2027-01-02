@@ -20,7 +20,7 @@ export function AiWorkspaceShell({
   initialView?: "session" | "connected";
 }) {
   return (
-    <div className="h-full min-h-0 overflow-hidden">
+    <div data-ai-progressive-disclosure="true" className="h-full min-h-0 overflow-hidden">
       <AiDecisionWorkspace initialPrompt={initialPrompt} initialView={initialView} />
     </div>
   );

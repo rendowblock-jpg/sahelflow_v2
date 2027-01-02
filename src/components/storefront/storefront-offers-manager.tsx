@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useI18n } from "@/hooks/use-i18n";
+import { StorefrontOffersPreview } from "@/components/shared/empty-state-previews";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   MANAGER_TOUCH,
@@ -157,8 +158,22 @@ export function StorefrontOffersManager({
       <CardContent className="space-y-4">
         {offers.length === 0 ? (
           <ManagerEmpty
+            preview={<StorefrontOffersPreview />}
             title={t("storefront.studioStates.manager.offersEmptyTitle")}
             body={t("storefront.studioStates.manager.offersEmptyBody")}
+            action={
+              canManage && !creating ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  className={MANAGER_TOUCH}
+                  onClick={() => setCreating(true)}
+                >
+                  <Plus className="size-4" aria-hidden="true" />
+                  {t("storefronts.offers.create")}
+                </Button>
+              ) : undefined
+            }
           />
         ) : (
           <ul className="space-y-2" role="list">

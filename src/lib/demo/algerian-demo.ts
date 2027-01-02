@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db, type DbClient } from "@/lib/db";
+import { serializeDemoProductImages } from "@/lib/demo/demo-product-visuals";
 import type { Locale } from "@/lib/i18n";
 
 export const ALGERIAN_DEMO_VERSION = "algerian-cod-founder-v1";
@@ -356,8 +357,9 @@ export async function seedAlgerianDemoData(
   try {
     await client.category.createMany({ data: CATEGORIES.map((category) => ({ ...category })) });
     await client.product.createMany({
-      data: PRODUCTS.map((product) => ({
+      data: PRODUCTS.map((product, index) => ({
         ...product,
+        images: serializeDemoProductImages(product.id, index),
         isActive: true,
       })),
     });

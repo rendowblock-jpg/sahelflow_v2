@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db, type DbClient } from "@/lib/db";
+import { serializeDemoProductImages } from "@/lib/demo/demo-product-visuals";
 import {
   ALGERIAN_DEMO_HISTORY_DAYS,
   algerianDemoReferenceNow,
@@ -154,6 +155,28 @@ async function reconcileCustomerHistory(client: DbClient): Promise<void> {
 }
 
 /**
+ * Idempotently ensure every seeded `demo-product-*` record carries its local
+ * offline-safe studio visual under `public/demo-products/` so upgraded demo
+ * workspaces also benefit from Wave 2 Phase 2E visuals without re-seeding.
+ */
+async function backfillDemoProductVisuals(client: DbClient): Promise<void> {
+  const demoProducts = await client.product.findMany({
+    where: { id: { startsWith: "demo-product-" } },
+    orderBy: { id: "asc" },
+    select: { id: true, images: true },
+  });
+  for (let index = 0; index < demoProducts.length; index += 1) {
+    const row = demoProducts[index]!;
+    const current = row.images?.trim() ?? "";
+    if (current.length > 0 && current !== "[]") continue;
+    await client.product.update({
+      where: { id: row.id },
+      data: { images: serializeDemoProductImages(row.id, index) },
+    });
+  }
+}
+
+/**
  * Add the older eleven months to the rich recent demo story.
  *
  * IDs and dates are deterministic relative to one frozen reference clock. The
@@ -166,6 +189,7 @@ export async function ensureAlgerianDemoAnnualHistory(
   const existingAnnual = await client.order.count({
     where: { id: { startsWith: "demo-order-year-" } },
   });
+  await backfillDemoProductVisuals(client);
   if (existingAnnual > 0) {
     await reconcileCustomerHistory(client);
     return;

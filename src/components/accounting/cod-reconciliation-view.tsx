@@ -6,6 +6,7 @@ import { CodReconciliationSkeleton } from "@/components/accounting/cod-reconcili
 import type { CodViewState } from "@/components/accounting/cod-reconciliation-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StateSurface } from "@/components/shared/state-surface";
+import { CodReconciliationPreview } from "@/components/shared/empty-state-previews";
 import { Button } from "@/components/ui/button";
 import type { getI18n } from "@/lib/i18n-server";
 
@@ -89,7 +90,9 @@ export function CodReconciliationView({
         <StateSurface
           kind="empty"
           icon={Scale}
+          preview={<CodReconciliationPreview />}
           title={t("codReconciliation.state.empty")}
+          description={t("emptyPreviews.codReconciliationHint")}
           size="panel"
           testId="cod-empty"
           actions={
