@@ -36,21 +36,6 @@ function decisionClock(value: string, locale: string): string {
 }
 
 /**
- * True when the review column would carry actual work. An empty rail is not
- * a third of the Agents workspace — Founder-installed Internal.37 rejected
- * that furniture. The sheet remains the reachability path at every width.
- */
-export function aiReviewHasWork(
-  workspace: ReturnType<typeof useAiWorkspace>,
-): boolean {
-  const { proposals, inbox, inboxDecisions } = workspace;
-  if (proposals.length > 0 || inboxDecisions.length > 0) return true;
-  return inbox.some(
-    (entry) => !proposals.some((p) => p.proposal.id === entry.proposal.id),
-  );
-}
-
-/**
  * Phase 2E Progressive Disclosure: true ONLY when an active approval is
  * genuinely pending seller action. Historical decision logs and provider
  * diagnostics remain 1 click away in the slide-over sheet so the main chat
@@ -62,6 +47,17 @@ export function aiReviewHasPendingApproval(
   const { proposals, inbox } = workspace;
   if (proposals.length > 0) return true;
   return inbox.length > 0;
+}
+
+/**
+ * True when the review column carries active approval work. An empty rail or
+ * historical-only decision log is not a third of the Agents workspace —
+ * the slide-over sheet remains the 1-click reachability path at every width.
+ */
+export function aiReviewHasWork(
+  workspace: ReturnType<typeof useAiWorkspace>,
+): boolean {
+  return aiReviewHasPendingApproval(workspace);
 }
 
 /**

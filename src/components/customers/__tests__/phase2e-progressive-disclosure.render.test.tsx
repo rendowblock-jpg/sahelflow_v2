@@ -4,7 +4,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import enLocale from "@/lib/i18n/locales/en.json";
-import { aiReviewHasPendingApproval } from "@/components/ai/ai-review-evidence";
+import { aiReviewHasPendingApproval, aiReviewHasWork } from "@/components/ai/ai-review-evidence";
 import { ExtractionAnalytics } from "@/components/analytics/extraction-analytics";
 import {
   CustomerRiskCard,
@@ -106,6 +106,13 @@ describe("Phase 2E Progressive Disclosure", () => {
   it("aiReviewHasPendingApproval stays false when no approvals are pending and turns true only for active approvals", () => {
     expect(
       aiReviewHasPendingApproval({ proposals: [], inbox: [] }),
+    ).toBe(false);
+    expect(
+      aiReviewHasWork({
+        proposals: [],
+        inbox: [],
+        inboxDecisions: [{} as never],
+      } as never),
     ).toBe(false);
     expect(
       aiReviewHasPendingApproval({

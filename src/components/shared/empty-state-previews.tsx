@@ -24,7 +24,7 @@ export function CodReconciliationPreview() {
       className="rounded-surface border border-border/75 bg-card/85 p-3 shadow-xs"
     >
       <div className="mb-2.5 flex items-center justify-between gap-2">
-        <span className="inline-flex size-6 items-center justify-center rounded-control border border-primary/20 bg-primary-soft text-primary">
+        <span className="inline-flex size-6 items-center justify-center rounded-control border border-primary/20 bg-primary-soft text-primary-ink">
           <Scale className="size-3.5" aria-hidden="true" />
         </span>
         <span className="h-2 w-20 rounded-full bg-muted" />

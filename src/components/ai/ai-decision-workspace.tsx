@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { AiDecisionCanvas } from "@/components/ai/ai-decision-canvas";
 import {
   AiReviewEvidence,
-  aiReviewHasPendingApproval,
+  aiReviewHasWork,
 } from "@/components/ai/ai-review-evidence";
 import { AiWorkHistory } from "@/components/ai/ai-work-history";
 import { ConnectedAgentsSurface } from "@/components/ai/connected/connected-agents-surface";
@@ -84,7 +84,7 @@ export function AiDecisionWorkspace({
   // keep provider diagnostics and past audit history in the slide-over sheet
   // unless an active approval is pending.
   const showReviewColumn =
-    !showConnected && wideViewport && aiReviewHasPendingApproval(workspace);
+    !showConnected && wideViewport && aiReviewHasWork(workspace);
   const [mobilePane, setMobilePane] = useState<"history" | "canvas">(
     initialView === "connected" || initialPrompt ? "canvas" : "history",
   );
