@@ -70,8 +70,11 @@ describe("Founder RTL, navigation and annual demo contracts", () => {
     expect(navigation).not.toContain('item("profile", "nav.profile", "/profile"');
     expect(navigation).toContain('href === "/settings" && pathname === "/profile"');
     expect(settings).toContain('<ProfileEditor canManage={access.profileManage} />');
-    expect(settings).toContain('id: "profile",');
-    expect(read("src/components/settings/settings-ia.ts")).toContain('workspace: "profile"');
+    expect(settings).toContain('id: "account-appearance",');
+    expect(settings).toContain('<SettingsAnchorSection anchor="profile">');
+    expect(read("src/components/settings/settings-ia.ts")).toContain(
+      'workspace: { page: "account-appearance", anchor: "profile" }',
+    );
     expect(profile).toContain('import SettingsPage from "@/app/(dashboard)/settings/page"');
     expect(profile).toContain('group: "workspace"');
     expect(profile).not.toContain("<ProfileEditor");

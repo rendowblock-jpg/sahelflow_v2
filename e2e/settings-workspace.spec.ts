@@ -422,7 +422,13 @@ test.describe.serial("Settings Class-AAA control center evidence", () => {
     const conversation = new URL(page.url()).searchParams.get("conversation");
     expect(conversation).toBeTruthy();
 
-    await page.locator('aside a[href="/settings"]').first().click();
+    // On < 1600px viewports, /inbox auto-collapses the sidebar into a 56px focus
+    // rail, placing the bottom-left Settings icon directly behind Next.js's
+    // dev-only <nextjs-portal> badge. Focus + Enter activates the real Link.
+    const settingsLink = page.locator('aside a[href="/settings"]').first();
+    await expect(settingsLink).toBeVisible();
+    await settingsLink.focus();
+    await page.keyboard.press("Enter");
     await page.waitForURL((url) => url.pathname === "/settings");
     await expect(page.getByRole("dialog")).toBeVisible();
     // The modal must keep the URL: nothing behind it may navigate away.

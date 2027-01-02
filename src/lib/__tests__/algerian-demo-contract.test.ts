@@ -170,8 +170,9 @@ describe("Algerian Founder demo contract", () => {
       "SETTINGS_PAGES.filter((page) => page.visible(access))",
     );
     expect(settings).toContain("visiblePages[0]?.id");
-    expect(pages).toContain("visible: (access) => access.demo,");
-    expect(pages).toContain("render: () => <DemoDataPanel />,");
+    expect(pages).toContain("access.demo");
+    expect(pages).toContain('<SettingsAnchorSection anchor="demo">');
+    expect(pages).toContain("<DemoDataPanel />");
   });
 
   it("serializes settings, erase and report effects with demo lifecycle authority", () => {
