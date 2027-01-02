@@ -67,32 +67,38 @@ describe("phone 2 x 2 stat grid rule", () => {
 });
 
 describe("orders page wiring", () => {
-  // 5 Nov 2026 (item 1, orders): the four equal cards became ONE strip of three figures (active orders, delivered today,
-  // revenue delivered today). The pending count lives in the status tab and in the confirmation-queue button, not in a
-  // third place. The phone 2 x 2 rule above stays in the stylesheet (unused by this page now) and keeps its own tests.
-  it("shows the KPIs as ONE strip of three figures, not four stat cards", () => {
-    expect(page).toContain("<OrdersKpiStrip");
-    expect(page.match(/<OrdersKpiItem\b/g)).toHaveLength(3);
+  // Wave 2 Phase 2B: operational workbenches use a single-row WorkbenchSummaryRibbon
+  // instead of four tall StatCard boxes. The phone 2 x 2 rule above stays in the
+  // stylesheet (unused by this page now) and keeps its own tests.
+  it("shows the KPIs as ONE compact WorkbenchSummaryRibbon, not four stat cards", () => {
+    expect(page).toContain("<WorkbenchSummaryRibbon");
     expect(page).not.toMatch(/<StatCard\b/);
     expect(page).not.toContain("compactOnPhone");
     expect(page).not.toContain("card-grid-phone-2x2");
     expect(page).not.toContain("orders.pendingLabel");
   });
 
-  it("puts the strip above the status tabs", () => {
-    expect(page.indexOf("<OrdersKpiStrip")).toBeGreaterThan(0);
-    expect(page.indexOf("<OrdersKpiStrip")).toBeLessThan(page.indexOf("<Tabs"));
+  it("puts the ribbon above the status tabs", () => {
+    expect(page.indexOf("<WorkbenchSummaryRibbon")).toBeGreaterThan(0);
+    expect(page.indexOf("<WorkbenchSummaryRibbon")).toBeLessThan(page.indexOf("<Tabs"));
   });
 
-  it("keeps each figure's destination: all orders, delivered orders, analytics", () => {
-    const strip = page.slice(page.indexOf("<OrdersKpiStrip"), page.indexOf("</OrdersKpiStrip>"));
-    expect(strip).toContain('href={statusTabHref("all")}');
-    expect(strip).toContain('href={statusTabHref("delivered")}');
-    expect(strip).toContain('href="/analytics"');
+  it("keeps each figure's destination: all orders, pending confirmation, delivered orders, analytics", () => {
+    const ribbonStart = page.indexOf("<WorkbenchSummaryRibbon");
+    const tabsStart = page.indexOf("<Tabs", ribbonStart);
+    const strip = page.slice(ribbonStart, tabsStart);
+    expect(strip).toContain('statusTabHref("all")');
+    expect(strip).toContain('statusTabHref("pending")');
+    expect(strip).toContain('statusTabHref("delivered")');
+    expect(strip).toContain('href: "/analytics"');
   });
 
   it("shows a dash, not 0 DA, when the member may not read money", () => {
-    expect(page).toContain('todayRevenue === null ? "—" : formatDZD(todayRevenue, locale)');
+    expect(page).toContain("todayRevenue");
+    expect(page).toContain("WorkbenchSummaryCurrencyValue");
+    const ribbonSource = read("src/components/system/workbench-summary-ribbon.tsx");
+    expect(ribbonSource).toContain("if (amount === null)");
+    expect(ribbonSource).toContain("—");
   });
 
   it("builds the header actions with OrdersHeaderActions and hands it the create dialog as the main action", () => {

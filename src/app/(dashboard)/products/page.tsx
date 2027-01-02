@@ -6,7 +6,10 @@ import { OfflineWriteGate } from "@/components/orders/offline-write-gate";
 import { CreateParamDialog } from "@/components/shared/create-param-dialog";
 import { ImportExportButtons } from "@/components/shared/import-export-buttons";
 import { PageHeader } from "@/components/shared/page-header";
-import { StatCard } from "@/components/shared/stat-card";
+import {
+  WorkbenchSummaryCurrencyValue,
+  WorkbenchSummaryRibbon,
+} from "@/components/system/workbench-summary-ribbon";
 import { productService } from "@/lib/data";
 import { db, shopContext } from "@/lib/db";
 import { getI18n } from "@/lib/i18n-server";
@@ -94,48 +97,51 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
         ) : undefined}
       />
 
-      <div className="card-grid-4">
-        <StatCard
-          label={t("products.total")}
-          value={summary.total}
-          icon={<Package />}
-          href="/products"
-          hrefLabel={t("products.total")}
-          selected={!lowStockOnly}
-        />
-        <StatCard
-          label={t("common.active")}
-          value={summary.active}
-          icon={<Boxes />}
-          subtitle={t("products.activeOutOf", { total: summary.total })}
-        />
-        {/* The low-stock signal lives here — the card filters the table to
-            exactly those products — instead of a warning box above the page. */}
-        <StatCard
-          label={t("products.lowStock")}
-          value={summary.lowStock}
-          icon={<AlertTriangle />}
-          tone={summary.lowStock > 0 ? "warning" : "neutral"}
-          href={lowStockOnly ? "/products" : "/products?stock=low"}
-          hrefLabel={t("products.lowStock")}
-          selected={lowStockOnly}
-          subtitle={
-            summary.lowStock > 0 ? (
-              <span className="inline-flex items-center gap-1 font-medium text-warning-ink">
-                <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
-                {t("products.needsRestock")}
-              </span>
-            ) : (
-              t("products.stockOk")
-            )
-          }
-        />
-        <StatCard
-          label={t("products.inventoryValue")}
-          value={formatDZD(summary.inventoryValue, locale)}
-          icon={<Banknote />}
-        />
-      </div>
+      <WorkbenchSummaryRibbon
+        label={t("products.kpiStrip")}
+        items={[
+          {
+            id: "total",
+            label: t("products.total"),
+            value: summary.total,
+            icon: <Package />,
+            href: "/products",
+            active: !lowStockOnly,
+          },
+          {
+            id: "active",
+            label: t("common.active"),
+            value: summary.active,
+            icon: <Boxes />,
+            tone: "positive",
+            hint: t("products.activeOutOf", { total: summary.total }),
+          },
+          {
+            id: "low-stock",
+            label: t("products.lowStock"),
+            value: summary.lowStock,
+            icon: <AlertTriangle />,
+            tone: summary.lowStock > 0 ? "warning" : "neutral",
+            hint:
+              summary.lowStock > 0
+                ? t("products.needsRestock")
+                : t("products.stockOk"),
+            href: lowStockOnly ? "/products" : "/products?stock=low",
+            active: lowStockOnly,
+          },
+          {
+            id: "inventory-value",
+            label: t("products.inventoryValue"),
+            value: (
+              <WorkbenchSummaryCurrencyValue
+                amount={summary.inventoryValue}
+                locale={locale}
+              />
+            ),
+            icon: <Banknote />,
+          },
+        ]}
+      />
 
       <ProductsDataTable
         fallback={{

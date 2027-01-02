@@ -28,7 +28,7 @@ describe("Orders page card label", () => {
 
   it("uses the new key on the card and no longer the bare-word key", () => {
     const page = read("src/app/(dashboard)/orders/page.tsx");
-    expect(page).toContain('label={t("money.revenueDeliveredToday")}');
+    expect(page).toContain('label: t("money.revenueDeliveredToday")');
     expect(page).not.toContain("orders.todayRevenue");
   });
 

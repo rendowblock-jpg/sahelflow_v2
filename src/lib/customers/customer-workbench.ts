@@ -80,17 +80,31 @@ function clampPageSize(value: number | undefined): number {
  */
 export interface CustomersWorkbenchFilters {
   q?: string | null;
+  risk?: "high" | null;
 }
 
 export async function getCustomersWorkbenchPage(
   actorContext: TrustedActorContext,
-  query: { page?: number; pageSize?: number; q?: string | null } = {},
+  query: {
+    page?: number;
+    pageSize?: number;
+    q?: string | null;
+    risk?: string | null;
+  } = {},
 ): Promise<CustomersWorkbenchResponse> {
   const access = resolveCustomerWorkbenchAccess(actorContext);
   const page = clampPage(query.page);
   const pageSize = clampPageSize(query.pageSize);
   const q = query.q?.trim() ?? "";
+  const highRiskOnly = query.risk === "high";
   const where: Prisma.CustomerWhereInput = { deletedAt: null };
+  if (highRiskOnly) {
+    if (access.risk) {
+      where.riskScore = { gte: 6 };
+    } else {
+      where.OR = [{ id: "__no-risk-access__" }];
+    }
+  }
   if (q) {
     if (access.contact) {
       const matches = await searchProjectedCustomers(
@@ -182,7 +196,10 @@ export async function getCustomersWorkbenchPage(
       createdAt: row.createdAt,
     })),
     fieldAccess: access,
-    appliedFilters: { q: query.q?.trim() || null },
+    appliedFilters: {
+      q: query.q?.trim() || null,
+      ...(highRiskOnly ? { risk: "high" as const } : {}),
+    },
     total,
     hasNextPage: page * pageSize < total,
     page,

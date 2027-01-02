@@ -6,7 +6,10 @@ import { OfflineWriteGate } from "@/components/orders/offline-write-gate";
 import { CreateParamDialog } from "@/components/shared/create-param-dialog";
 import { ImportExportButtons } from "@/components/shared/import-export-buttons";
 import { PageHeader } from "@/components/shared/page-header";
-import { StatCard } from "@/components/shared/stat-card";
+import {
+  WorkbenchSummaryCurrencyValue,
+  WorkbenchSummaryRibbon,
+} from "@/components/system/workbench-summary-ribbon";
 import {
   getCustomersWorkbenchPage,
   getCustomerWorkbenchSummary,
@@ -19,31 +22,41 @@ import { formatDZD } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 type CustomersPageProps = {
-  searchParams: Promise<{ page?: string; q?: string; create?: string }>;
+  searchParams: Promise<{
+    page?: string;
+    q?: string;
+    risk?: string;
+    create?: string;
+  }>;
 };
 
 export default async function CustomersPage({ searchParams }: CustomersPageProps) {
   const { t, locale } = await getI18n();
   const actorContext = await requireTrustedAction("customers.read");
   const access = resolveCustomerWorkbenchAccess(actorContext);
-  const { page: pageRaw, q: qRaw } = await searchParams;
+  const { page: pageRaw, q: qRaw, risk: riskRaw } = await searchParams;
   const requestedPage = Number.parseInt(pageRaw ?? "1", 10);
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
     ? requestedPage
     : 1;
   const q = qRaw?.trim() || undefined;
+  const highRiskOnly = riskRaw === "high";
 
   const [fallback, summary] = await Promise.all([
-    getCustomersWorkbenchPage(actorContext, { page, pageSize: 25, q }),
+    getCustomersWorkbenchPage(actorContext, {
+      page,
+      pageSize: 25,
+      q,
+      risk: highRiskOnly ? "high" : undefined,
+    }),
     getCustomerWorkbenchSummary(actorContext),
   ]);
   const lastPage = Math.max(1, Math.ceil(fallback.total / fallback.pageSize));
   if (page > lastPage) {
-    redirect(
-      q
-        ? `/customers?page=${lastPage}&q=${encodeURIComponent(q)}`
-        : `/customers?page=${lastPage}`,
-    );
+    const params = new URLSearchParams({ page: String(lastPage) });
+    if (q) params.set("q", q);
+    if (highRiskOnly) params.set("risk", "high");
+    redirect(`/customers?${params.toString()}`);
   }
 
   const activePct = summary.total > 0
@@ -81,46 +94,64 @@ export default async function CustomersPage({ searchParams }: CustomersPageProps
         ) : undefined}
       />
 
-      <div className="card-grid-4">
-        <StatCard
-          label={t("customers.totalCustomers")}
-          value={summary.total}
-          icon={<Users />}
-        />
-        <StatCard
-          label={t("customers.totalSpent")}
-          value={summary.totalSpent === null ? "—" : formatDZD(summary.totalSpent, locale)}
-          icon={<TrendingUp />}
-          href="/analytics"
-          hrefLabel={t("nav.analytics")}
-          subtitle={
-            avgSpent === null
-              ? undefined
-              : t("customers.avgSpent", { amount: formatDZD(avgSpent, locale) })
-          }
-        />
-        <StatCard
-          label={t("customers.activeCustomers")}
-          value={summary.active}
-          icon={<UserCheck />}
-          subtitle={t("customers.activePct", { pct: activePct })}
-        />
-        <StatCard
-          label={t("customers.atRisk")}
-          value={summary.atRisk ?? "—"}
-          icon={<AlertTriangle />}
-          href="/risk"
-          hrefLabel={t("nav.risk")}
-          trend={atRiskPct !== null && atRiskPct > 20 ? -1 : 0}
-          trendLabel={
-            atRiskPct === null
-              ? undefined
-              : atRiskPct > 0
-                ? t("customers.atRiskPct", { pct: atRiskPct })
-                : t("customers.noRisk")
-          }
-        />
-      </div>
+      <WorkbenchSummaryRibbon
+        label={t("customers.kpiStrip")}
+        items={[
+          {
+            id: "total",
+            label: t("customers.totalCustomers"),
+            value: summary.total,
+            icon: <Users />,
+            href: "/customers",
+            active: !highRiskOnly,
+          },
+          {
+            id: "active",
+            label: t("customers.activeCustomers"),
+            value: summary.active,
+            icon: <UserCheck />,
+            tone: "positive",
+            hint: t("customers.activePct", { pct: activePct }),
+          },
+          {
+            id: "at-risk",
+            label: t("customers.atRisk"),
+            value: summary.atRisk ?? "—",
+            icon: <AlertTriangle />,
+            tone: summary.atRisk !== null && summary.atRisk > 0 ? "warning" : "neutral",
+            hint:
+              atRiskPct === null
+                ? undefined
+                : atRiskPct > 0
+                  ? t("customers.atRiskPct", { pct: atRiskPct })
+                  : t("customers.noRisk"),
+            href: access.risk
+              ? highRiskOnly
+                ? "/customers"
+                : "/customers?risk=high"
+              : undefined,
+            active: access.risk && highRiskOnly,
+          },
+          {
+            id: "total-spent",
+            label: t("customers.totalSpent"),
+            value: (
+              <WorkbenchSummaryCurrencyValue
+                amount={summary.totalSpent}
+                locale={locale}
+              />
+            ),
+            icon: <TrendingUp />,
+            hint:
+              avgSpent === null
+                ? undefined
+                : t("customers.avgSpent", {
+                    amount: formatDZD(avgSpent, locale),
+                  }),
+            href: "/analytics",
+          },
+        ]}
+      />
 
       <CustomersDataTable
         fallback={{
