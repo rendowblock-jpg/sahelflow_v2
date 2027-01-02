@@ -1,7 +1,8 @@
 import "server-only";
 
 import {
-  resolveSettingsTarget,
+  resolveSettingsAlias,
+  type SettingsAnchorId,
   type SettingsWorkspaceAccess,
 } from "@/components/settings/settings-ia";
 import { db } from "@/lib/db";
@@ -11,8 +12,10 @@ import { requireTrustedActor } from "@/lib/identity/trusted-actor";
 export interface SettingsWorkspaceProps {
   access: SettingsWorkspaceAccess;
   integrations: Array<{ platform: string; status: string }>;
-  /** A settings page id; legacy `?group=` domains resolve to their page. */
+  /** A consolidated settings chapter id; legacy `?tab=` and `?group=` links resolve here. */
   initialGroup?: string;
+  /** Optional section anchor inside the chapter resolved from legacy `?tab=` / `?group=` links. */
+  initialAnchor?: SettingsAnchorId;
 }
 
 /**
@@ -25,6 +28,7 @@ export interface SettingsWorkspaceProps {
  */
 export async function resolveSettingsWorkspaceProps(
   requestedGroup: string | undefined,
+  requestedTab?: string,
 ): Promise<SettingsWorkspaceProps> {
   // Every signed-in member reaches Settings for their own account and
   // appearance; shop surfaces below are offered only to roles that hold them.
@@ -94,11 +98,12 @@ export async function resolveSettingsWorkspaceProps(
           select: { platform: true, isActive: true },
         })
       : [];
-  const initialGroup = resolveSettingsTarget(requestedGroup);
+  const resolvedTarget = resolveSettingsAlias(requestedTab ?? requestedGroup);
 
   return {
     access,
-    initialGroup,
+    initialGroup: resolvedTarget?.page,
+    initialAnchor: resolvedTarget?.anchor,
     integrations: integrations.map((integration) => ({
       platform: integration.platform,
       status: integration.isActive ? "active" : "inactive",

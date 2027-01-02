@@ -161,8 +161,8 @@ test.describe.serial("Settings Class-AAA control center evidence", () => {
     // One page per concern (Account → Shop → Connections → Data); the owner
     // sees the full directory and lands on Profile.
     const groups = page.locator("[data-settings-group]");
-    expect(await groups.count()).toBeGreaterThanOrEqual(12);
-    await expect(page.locator('[data-settings-group="profile"]')).toHaveAttribute(
+    expect(await groups.count()).toBe(8);
+    await expect(page.locator('[data-settings-group="account-appearance"]')).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -182,13 +182,12 @@ test.describe.serial("Settings Class-AAA control center evidence", () => {
     }
 
     for (const group of [
-      "reports",
-      "commerce",
-      "ai",
-      "security",
-      "backup",
-      "danger",
-      "profile",
+      "store-reports",
+      "channels-tracking",
+      "ai-whatsapp",
+      "security-team",
+      "backup-data",
+      "account-appearance",
     ] as const) {
       await page.locator(`[data-settings-group="${group}"]`).click();
       await expect(
@@ -198,16 +197,16 @@ test.describe.serial("Settings Class-AAA control center evidence", () => {
         "aria-current",
         "page",
       );
-      if (group === "danger") await expectFlatPanels(page, group);
+      if (group === "backup-data") await expectFlatPanels(page, group);
     }
 
     // The directory search filters pages and Enter opens the first match.
     const search = page.locator('[data-settings-search="true"]');
     await search.fill("gemini");
-    await expect(page.locator('[data-settings-group="ai"]')).toBeVisible();
-    await expect(page.locator('[data-settings-group="profile"]')).toHaveCount(0);
+    await expect(page.locator('[data-settings-group="ai-whatsapp"]')).toBeVisible();
+    await expect(page.locator('[data-settings-group="account-appearance"]')).toHaveCount(0);
     await search.press("Enter");
-    await expect(page.locator('[data-settings-group-panel="ai"]')).toBeVisible();
+    await expect(page.locator('[data-settings-group-panel="ai-whatsapp"]')).toBeVisible();
     await search.fill("");
 
     await expectNoHorizontalOverflow(page);
@@ -231,12 +230,12 @@ test.describe.serial("Settings Class-AAA control center evidence", () => {
     await expect(page.locator('[data-settings-domain-canvas="true"]')).not.toBeVisible();
 
     const connectionsButton = page.locator(
-      '[data-settings-group="commerce"]',
+      '[data-settings-group="channels-tracking"]',
     );
     await connectionsButton.focus();
     await page.keyboard.press("Enter");
     await expect(workspace).toHaveAttribute("data-settings-mobile-pane", "detail");
-    await expect(page.locator('[data-settings-group-panel="commerce"]')).toBeVisible();
+    await expect(page.locator('[data-settings-group-panel="channels-tracking"]')).toBeVisible();
     await expect(page.locator('[data-settings-directory="true"]')).not.toBeVisible();
     await expect(page.locator('[data-settings-detail-heading="true"]')).toBeFocused();
 
@@ -252,9 +251,9 @@ test.describe.serial("Settings Class-AAA control center evidence", () => {
     await expect(page.locator('[data-settings-directory="true"]')).toBeVisible();
     await expect(connectionsButton).toBeFocused();
 
-    await page.locator('[data-settings-group="danger"]').click();
-    await expect(page.locator('[data-settings-group-panel="danger"]')).toBeVisible();
-    await expectFlatPanels(page, "danger");
+    await page.locator('[data-settings-group="backup-data"]').click();
+    await expect(page.locator('[data-settings-group-panel="backup-data"]')).toBeVisible();
+    await expectFlatPanels(page, "backup-data");
     await expectNoHorizontalOverflow(page);
   });
 
@@ -265,7 +264,7 @@ test.describe.serial("Settings Class-AAA control center evidence", () => {
     // The draft lives in the Profile page (the email field). It used to be the inline "RESET" token of the danger
     // page, but the reset now asks for its typed word inside the shared confirmation dialog (it names what is lost,
     // focus starts on Cancel), and a modal dialog cannot be the field of a test that moves focus to the rail.
-    const dataButton = page.locator('[data-settings-group="profile"]');
+    const dataButton = page.locator('[data-settings-group="account-appearance"]');
     const detailHeading = page.locator('[data-settings-detail-heading="true"]');
 
     await dataButton.click();
@@ -384,8 +383,8 @@ test.describe.serial("Settings Class-AAA control center evidence", () => {
     await expect(workspace).toBeVisible();
     await expect(workspace).toHaveAttribute("data-settings-layout", "desktop");
 
-    await page.locator('[data-settings-group="security"]').click();
-    await expect(page.locator('[data-settings-group-panel="security"]')).toBeVisible();
+    await page.locator('[data-settings-group="security-team"]').click();
+    await expect(page.locator('[data-settings-group-panel="security-team"]')).toBeVisible();
 
     let geometry = await settingsGeometry(page);
     expect(geometry.rail).not.toBeNull();
@@ -423,7 +422,13 @@ test.describe.serial("Settings Class-AAA control center evidence", () => {
     const conversation = new URL(page.url()).searchParams.get("conversation");
     expect(conversation).toBeTruthy();
 
-    await page.locator('aside a[href="/settings"]').first().click();
+    // On < 1600px viewports, /inbox auto-collapses the sidebar into a 56px focus
+    // rail, placing the bottom-left Settings icon directly behind Next.js's
+    // dev-only <nextjs-portal> badge. Focus + Enter activates the real Link.
+    const settingsLink = page.locator('aside a[href="/settings"]').first();
+    await expect(settingsLink).toBeVisible();
+    await settingsLink.focus();
+    await page.keyboard.press("Enter");
     await page.waitForURL((url) => url.pathname === "/settings");
     await expect(page.getByRole("dialog")).toBeVisible();
     // The modal must keep the URL: nothing behind it may navigate away.

@@ -345,7 +345,7 @@ test.describe.serial("Phase 5 desktop experience evidence", () => {
     await page.goto("/settings", { waitUntil: "domcontentloaded" });
     await waitForHydration(page);
 
-    await page.locator('[data-settings-group="appearance"]').click();
+    await page.locator('[data-settings-group="account-appearance"]').click();
 
     const html = page.locator("html");
     const shell = page.locator('[data-sahelflow-shell="desktop"]');
@@ -407,7 +407,7 @@ test.describe.serial("Phase 5 desktop experience evidence", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     // Reopen the Settings window from the sidebar, back on Appearance.
     await page.locator('a[href="/settings"]').first().click();
-    await page.locator('[data-settings-group="appearance"]').click();
+    await page.locator('[data-settings-group="account-appearance"]').click();
     await page.locator('[data-theme-mode="dark"]').click();
     await expect(html).toHaveClass(/\bdark\b/);
     await expect(html).not.toHaveAttribute("data-appearance-transition", "active");
@@ -437,7 +437,7 @@ test.describe.serial("Phase 5 desktop experience evidence", () => {
 
       await page.goto("/settings", { waitUntil: "domcontentloaded" });
       await waitForHydration(page);
-      await page.locator('[data-settings-group="appearance"]').click();
+      await page.locator('[data-settings-group="account-appearance"]').click();
       await page.locator('[data-density-option="compact"]').click();
 
       const html = page.locator("html");

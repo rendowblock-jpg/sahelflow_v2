@@ -16,20 +16,21 @@ export const dynamic = "force-dynamic";
 export default async function SettingsModalPage({
   searchParams,
 }: {
-  searchParams: Promise<{ group?: string }>;
+  searchParams: Promise<{ group?: string; tab?: string }>;
 }) {
   const { t } = await getI18n();
   const params = await searchParams;
-  const { access, integrations, initialGroup } =
-    await resolveSettingsWorkspaceProps(params.group);
+  const { access, integrations, initialGroup, initialAnchor } =
+    await resolveSettingsWorkspaceProps(params.group, params.tab);
 
   return (
     <SettingsModal title={t("nav.settings")} description={t("settings.subtitle")}>
       <SettingsWorkspace
-        key={initialGroup ?? "default"}
+        key={`${initialGroup ?? "default"}:${initialAnchor ?? ""}`}
         variant="modal"
         access={access}
         initialGroup={initialGroup}
+        initialAnchor={initialAnchor}
         integrations={integrations}
       />
     </SettingsModal>

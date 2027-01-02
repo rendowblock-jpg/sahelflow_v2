@@ -31,14 +31,20 @@ describe("Settings Class-AAA control-center contract", () => {
       expect(ia).toContain(`{ id: "${section}", label:`);
     }
     for (const id of [
-      "profile", "appearance", "security", "shops", "reports", "phone", "team",
-      "license", "commerce", "delivery", "meta-pixel", "ai", "backup", "demo", "danger",
+      "account-appearance",
+      "security-team",
+      "store-reports",
+      "license",
+      "delivery",
+      "channels-tracking",
+      "ai-whatsapp",
+      "backup-data",
     ]) {
       expect(pages).toContain(`id: "${id}",`);
     }
-    expect(ia).toContain(`workspace: "profile"`);
-    expect(ia).toContain(`intelligence: "ai"`);
-    expect(ia).toContain(`connections: "commerce"`);
+    expect(ia).toContain(`workspace: { page: "account-appearance", anchor: "profile" }`);
+    expect(ia).toContain(`intelligence: { page: "ai-whatsapp", anchor: "ai" }`);
+    expect(ia).toContain(`connections: { page: "channels-tracking", anchor: "commerce" }`);
     expect(workspace).toContain('data-settings-search="true"');
     expect(workspace).toContain("settingsPageMatches(");
     expect(pages).toContain("GeminiRuntimePanel");
@@ -174,8 +180,8 @@ describe("Settings Class-AAA control-center contract", () => {
     const page = read("src/lib/settings/workspace-access.ts");
     const fullPage = read("src/app/(dashboard)/settings/page.tsx");
     const modalPage = read("src/app/(dashboard)/@modal/(.)settings/page.tsx");
-    expect(fullPage).toContain("resolveSettingsWorkspaceProps(params.group)");
-    expect(modalPage).toContain("resolveSettingsWorkspaceProps(params.group)");
+    expect(fullPage).toContain("resolveSettingsWorkspaceProps(params.group, params.tab)");
+    expect(modalPage).toContain("resolveSettingsWorkspaceProps(params.group, params.tab)");
     // Every signed-in member opens Settings for their own account; each shop
     // surface is offered only to roles holding its action. The shop's owner
     // profile keeps its settings.read gate.

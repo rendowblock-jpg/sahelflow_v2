@@ -15,6 +15,7 @@ import { useUiDensity } from "@/hooks/use-ui-density";
 import { warmUniversalSearchClient } from "@/lib/search/universal-search-client";
 import { seedCommandPalette } from "@/components/search/command-palette-seed";
 import { Sidebar } from "./sidebar";
+import { isFocusRailRoute } from "./sidebar-focus-rail";
 import { Topbar } from "./topbar";
 
 function CommandPalettePlaceholder() {
@@ -147,6 +148,7 @@ export function DashboardLayout({
   const storefrontFocusMode = /^\/storefronts\/[^/]+(?:\/studio)?\/?$/.test(
     pathname,
   );
+  const focusRailRoute = !storefrontFocusMode && isFocusRailRoute(pathname);
   const storefrontFocusTitle = storefrontFocusMode
     ? pathname === "/storefronts/new"
       ? t("metadata.title.storefrontNew")
@@ -230,6 +232,7 @@ export function DashboardLayout({
         className="flex h-[100dvh] min-h-0 overflow-hidden relative bg-background text-foreground"
         data-sahelflow-shell="desktop"
         data-shell-mode={storefrontFocusMode ? "storefront-focus" : "standard"}
+        data-focus-rail-route={focusRailRoute ? "true" : "false"}
         data-locale-dir={dir}
         data-density={density}
       >

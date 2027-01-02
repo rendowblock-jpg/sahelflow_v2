@@ -108,7 +108,10 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(geometry.body).toBeLessThanOrEqual(geometry.viewport + 1);
 }
 
-async function expectRtlShellGeometry(page: Page) {
+async function expectRtlShellGeometry(
+  page: Page,
+  options: { focusRail?: boolean } = {},
+) {
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   const shell = page.locator('[data-sahelflow-shell="desktop"]');
   await expect(shell).toHaveAttribute("data-locale-dir", "rtl");
@@ -116,7 +119,14 @@ async function expectRtlShellGeometry(page: Page) {
   const workspace = await visibleBox(page, '[data-shell-region="workspace"]');
   const navigation = await visibleBox(page, '[data-shell-region="navigation"]');
   expectRightOf(navigation, workspace, "RTL application shell");
-  expectWidthBetween(navigation, 250, 270, "RTL application navigation");
+  if (options.focusRail) {
+    await expect(
+      page.locator('aside[data-navigation-density="rail"][data-focus-rail="active"]'),
+    ).toBeVisible();
+    expectWidthBetween(navigation, 52, 60, "RTL focus-rail navigation");
+  } else {
+    expectWidthBetween(navigation, 250, 270, "RTL application navigation");
+  }
 }
 
 async function expectRtlStorefrontFocusGeometry(page: Page) {
@@ -149,7 +159,7 @@ async function neutralStructure(page: Page) {
 async function enableDarkMode(page: Page) {
   await page.goto("/settings", { waitUntil: "domcontentloaded" });
   await waitForHydration(page);
-  await page.locator('[data-settings-group="appearance"]').click();
+  await page.locator('[data-settings-group="account-appearance"]').click();
   await page.locator('[data-theme-mode="dark"]').click();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 }
@@ -240,7 +250,7 @@ test.describe.serial("Founder visual correction evidence", () => {
       "RTL Settings content must remain the dominant work surface",
     ).toBeGreaterThan(settingsNavigation.width * 2);
 
-    await page.locator('[data-settings-group="appearance"]').click();
+    await page.locator('[data-settings-group="account-appearance"]').click();
     await page.locator('[data-theme-mode="dark"]').click();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 
@@ -274,7 +284,7 @@ test.describe.serial("Founder visual correction evidence", () => {
 
     await page.goto("/inbox", { waitUntil: "domcontentloaded" });
     await waitForHydration(page);
-    await expectRtlShellGeometry(page);
+    await expectRtlShellGeometry(page, { focusRail: true });
     await expect(page.locator('[data-inbox-workspace="v2"]')).toBeVisible({
       timeout: 60_000,
     });
@@ -307,7 +317,7 @@ test.describe.serial("Founder visual correction evidence", () => {
 
     await page.goto("/agents", { waitUntil: "domcontentloaded" });
     await waitForHydration(page);
-    await expectRtlShellGeometry(page);
+    await expectRtlShellGeometry(page, { focusRail: true });
     const aiWorkspace = page.locator('[data-ai-decision-workspace="true"]');
     await expect(aiWorkspace).toBeVisible({ timeout: 60_000 });
     await expect(aiWorkspace).toHaveAttribute("data-ai-layout", "desktop");
