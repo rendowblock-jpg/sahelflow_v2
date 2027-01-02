@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Ban, ExternalLink, Eye, MoreVertical, RefreshCw } from "lucide-react";
+import { Ban, ExternalLink, Eye, MoreVertical, PanelRightOpen, RefreshCw } from "lucide-react";
 
 import { useOfflineWrites } from "@/components/orders/offline-write-gate";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,8 @@ interface DeliveryRowActionsProps {
   trackingNumber: string | null;
   canManage?: boolean;
   canViewDetail?: boolean;
+  /** Wave 2 Phase 2D: open the 480px Delivery Quick-Inspector Drawer. */
+  onInspect?: () => void;
 }
 
 const PROVIDER_TRACKING_URLS: Record<string, string> = {
@@ -46,6 +48,7 @@ export function DeliveryRowActions({
   trackingNumber,
   canManage = false,
   canViewDetail = false,
+  onInspect,
 }: DeliveryRowActionsProps) {
   const { t } = useI18n();
   const router = useRouter();
@@ -92,7 +95,7 @@ export function DeliveryRowActions({
 
   const trackUrl = trackingNumber ? getTrackingUrl(provider) : null;
   const hasSecondaryActions = Boolean(
-    trackUrl || (canManage && dashboardUrl) || (canManage && canViewDetail),
+    onInspect || trackUrl || (canManage && dashboardUrl) || (canManage && canViewDetail),
   );
 
   // Unified row-actions geometry matching Orders/Customers/Products:
@@ -102,6 +105,20 @@ export function DeliveryRowActions({
       className="flex items-center justify-end gap-1"
       onClick={(event) => event.stopPropagation()}
     >
+      {onInspect ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          data-no-row-click
+          data-testid="deliveries-row-inspect"
+          onClick={onInspect}
+          title={t("inspector.quickInspect")}
+          aria-label={t("inspector.quickInspect")}
+        >
+          <PanelRightOpen className="size-4" aria-hidden="true" />
+        </Button>
+      ) : null}
       {canManage ? (
         <Button
           variant="ghost"
@@ -134,6 +151,12 @@ export function DeliveryRowActions({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {onInspect ? (
+              <DropdownMenuItem onClick={onInspect}>
+                <PanelRightOpen className="me-2 size-4" aria-hidden="true" />
+                {t("inspector.quickInspect")}
+              </DropdownMenuItem>
+            ) : null}
             {canViewDetail ? (
               <DropdownMenuItem asChild>
                 <Link href={`/deliveries/${deliveryId}`}>

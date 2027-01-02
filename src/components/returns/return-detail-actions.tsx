@@ -18,6 +18,8 @@ interface ReturnDetailActionsProps {
   status: string;
   returnType: string;
   orderStatus: string;
+  /** Optional callback invoked after a transition succeeds (e.g., inside Quick Inspector). */
+  onUpdated?: () => void;
 }
 
 /**
@@ -36,6 +38,7 @@ export function ReturnDetailActions({
   status,
   returnType,
   orderStatus,
+  onUpdated,
 }: ReturnDetailActionsProps) {
   const { t, locale } = useI18n();
   const router = useRouter();
@@ -97,6 +100,7 @@ export function ReturnDetailActions({
         mutatePrefix("/api/returns"),
         mutatePrefix("/api/orders"),
       ]);
+      onUpdated?.();
       router.refresh();
     } catch (error) {
       toast.error(

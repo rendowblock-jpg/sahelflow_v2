@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { getBrandIcon } from "@/components/brand/brand-icons";
 import { DataTable } from "@/components/data-table/data-table";
+import { DeliveryQuickInspector } from "@/components/deliveries/delivery-quick-inspector";
 import { DeliveryRowActions } from "@/components/deliveries/delivery-row-actions";
 import { DeliveryStatusCell } from "@/components/deliveries/delivery-status-cell";
 import { TechnicalValue } from "@/components/i18n/technical-value";
@@ -40,6 +42,13 @@ export function DeliveriesDataTable({
   const online = useOnlineStatus();
   const access = data?.fieldAccess ?? fallback.fieldAccess;
   const canViewDetail = access.contact && access.financials;
+  const deliveries = data?.deliveries ?? [];
+  const [inspectedDeliveryId, setInspectedDeliveryId] = useState<string | null>(null);
+  const inspectedIndex = inspectedDeliveryId
+    ? deliveries.findIndex((item) => item.id === inspectedDeliveryId)
+    : -1;
+  const inspectedDelivery =
+    inspectedIndex >= 0 ? (deliveries[inspectedIndex] ?? null) : null;
 
   const columns: ColumnDef<DeliveryListItem, unknown>[] = [
     {
@@ -179,9 +188,10 @@ export function DeliveriesDataTable({
           trackingNumber={row.original.trackingNumber}
           canManage={access.manage}
           canViewDetail={canViewDetail}
+          onInspect={() => setInspectedDeliveryId(row.original.id)}
         />
       ),
-      meta: { align: "end", width: "w-20", mobile: { slot: "actions" } },
+      meta: { align: "end", width: "w-28", mobile: { slot: "actions" } },
       enableSorting: false,
     },
   ];
@@ -210,12 +220,38 @@ export function DeliveriesDataTable({
       />
       <DataTable
         columns={columns}
-        data={data?.deliveries ?? []}
+        data={deliveries}
         isLoading={isLoading}
         pagination={pagination}
         onRowClick={canViewDetail ? (row) => router.push(`/deliveries/${row.id}`) : undefined}
         getRowId={(row) => row.id}
         emptyState={<DeliveriesEmptyState />}
+      />
+      <DeliveryQuickInspector
+        delivery={inspectedDelivery}
+        open={inspectedDelivery !== null}
+        onOpenChange={(open) => {
+          if (!open) setInspectedDeliveryId(null);
+        }}
+        locale={locale}
+        access={access}
+        stepping={
+          inspectedIndex >= 0
+            ? {
+                currentIndex: inspectedIndex,
+                total: deliveries.length,
+                onPrevious: () => {
+                  const prev = deliveries[inspectedIndex - 1];
+                  if (prev) setInspectedDeliveryId(prev.id);
+                },
+                onNext: () => {
+                  const next = deliveries[inspectedIndex + 1];
+                  if (next) setInspectedDeliveryId(next.id);
+                },
+              }
+            : undefined
+        }
+        onSynced={refetch}
       />
     </div>
   );

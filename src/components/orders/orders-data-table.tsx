@@ -33,6 +33,7 @@ import { OrdersFilterBar } from "./orders-filter-bar";
 import { useOrdersShippingList } from "./shipping-list-print";
 import { OrderFormDialog } from "./order-form-dialog";
 import { useOrdersColumns } from "./orders-columns";
+import { OrderQuickInspector, type QuickInspectOrderSummary } from "./order-quick-inspector";
 
 /** Minimal customer/product shapes the create-order dialog needs. */
 interface EmptyStateCustomer {
@@ -147,7 +148,29 @@ export function OrdersDataTable({
     [data, printSlips, t],
   );
 
-  const shippingList = useOrdersShippingList(data?.orders ?? [], online);
+  const orders = data?.orders ?? [];
+  const [inspectedOrderId, setInspectedOrderId] = useState<string | null>(null);
+  const inspectedIndex = inspectedOrderId
+    ? orders.findIndex((order) => order.id === inspectedOrderId)
+    : -1;
+  const inspectedOrder = inspectedIndex >= 0 ? (orders[inspectedIndex] ?? null) : null;
+  const inspectedSummary: QuickInspectOrderSummary | null = inspectedOrder
+    ? {
+        id: inspectedOrder.id,
+        orderNumber: inspectedOrder.orderNumber,
+        status: inspectedOrder.status,
+        customerName: inspectedOrder.customer?.name ?? null,
+        phone: inspectedOrder.customer?.phone ?? inspectedOrder.phone,
+        wilaya: inspectedOrder.wilaya,
+        totalPrice: inspectedOrder.totalPrice,
+        createdAt: inspectedOrder.createdAt,
+        mutationAuthority: inspectedOrder.mutationAuthority,
+        canUpdate: fieldAccess.update,
+        riskScore: data?.riskData?.[inspectedOrder.id] ?? null,
+      }
+    : null;
+
+  const shippingList = useOrdersShippingList(orders, online);
 
   const columns = useOrdersColumns({
     locale,
@@ -155,6 +178,7 @@ export function OrdersDataTable({
     riskData: data?.riskData,
     onDelete: (id) => deleteOrder(id),
     onPrintSlip: (order) => handlePrintSlips([order.id]),
+    onInspect: (order) => setInspectedOrderId(order.id),
   });
 
   const bulkMutation = useApiMutation();
@@ -361,6 +385,37 @@ export function OrdersDataTable({
           onConfirm={() => runBulk(pendingBulk.status, pendingBulk.ids, pendingBulk.controls)}
         />
       ) : null}
+      <OrderQuickInspector
+        order={inspectedSummary}
+        open={inspectedSummary !== null}
+        onOpenChange={(open) => {
+          if (!open) setInspectedOrderId(null);
+        }}
+        locale={locale}
+        fieldAccess={fieldAccess}
+        stepping={
+          inspectedIndex >= 0
+            ? {
+                currentIndex: inspectedIndex,
+                total: orders.length,
+                onPrevious: () => {
+                  const prev = orders[inspectedIndex - 1];
+                  if (prev) setInspectedOrderId(prev.id);
+                },
+                onNext: () => {
+                  const next = orders[inspectedIndex + 1];
+                  if (next) setInspectedOrderId(next.id);
+                },
+              }
+            : undefined
+        }
+        onPrintSlip={
+          inspectedOrder ? () => handlePrintSlips([inspectedOrder.id]) : undefined
+        }
+        onMutated={() => {
+          void Promise.resolve(mutate()).catch(() => undefined);
+        }}
+      />
       {slipPrintRoot}
       {shippingList.printRoot}
     </div>
