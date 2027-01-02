@@ -9,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   Loader2,
+  PanelRightOpen,
   Phone,
   Printer,
   X,
@@ -24,6 +25,7 @@ import { TechnicalValue } from "@/components/i18n/technical-value";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { RiskLevelBadge } from "@/components/risk/risk-badges";
 import { OrderWhatsAppButton } from "@/components/orders/order-whatsapp-button";
+import { OrderQuickInspector, type QuickInspectOrderSummary } from "@/components/orders/order-quick-inspector";
 import {
   loadDeliverySlipsForOrders,
   useDeliverySlipPrinting,
@@ -198,6 +200,7 @@ interface QueueRowActionsProps {
   onRejectOpenChange: (open: boolean) => void;
   onConfirm: () => void;
   onReject: (reason: string) => void;
+  onInspect: () => void;
 }
 
 /**
@@ -213,11 +216,33 @@ function QueueRowActions({
   onRejectOpenChange,
   onConfirm,
   onReject,
+  onInspect,
 }: QueueRowActionsProps) {
   const { t } = useI18n();
 
   return (
     <div className="flex items-center justify-end gap-1">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            className="size-8"
+            disabled={busy}
+            aria-label={t("inspector.quickInspect")}
+            data-testid="queue-row-inspect"
+            data-no-row-click
+            onClick={(event) => {
+              event.stopPropagation();
+              onInspect();
+            }}
+          >
+            <PanelRightOpen className="size-4" aria-hidden="true" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{t("inspector.quickInspect")}</TooltipContent>
+      </Tooltip>
       {/* R3-b: WhatsApp confirmation deep link — the queue's fastest contact
           channel next to the governed confirm/reject actions. */}
       <OrderWhatsAppButton
@@ -333,6 +358,7 @@ export function ConfirmationQueueTable({
   const [bulkRejectIds, setBulkRejectIds] = useState<string[] | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [focusedOrderId, setFocusedOrderId] = useState<string | null>(null);
+  const [inspectedOrderId, setInspectedOrderId] = useState<string | null>(null);
 
   const focusedIndex =
     focusedOrderId !== null
@@ -490,6 +516,12 @@ export function ConfirmationQueueTable({
         event.preventDefault();
         setFocusedOrderId(focused.id);
         window.open(href, "_blank", "noopener,noreferrer");
+        return;
+      }
+      if (key === "i") {
+        event.preventDefault();
+        setFocusedOrderId(focused.id);
+        setInspectedOrderId(focused.id);
         return;
       }
       if (
@@ -804,27 +836,75 @@ export function ConfirmationQueueTable({
                 setRejectOrderId(null);
                 void handleDecision(order, "reject", reason);
               }}
+              onInspect={() => {
+                setFocusedOrderId(order.id);
+                setInspectedOrderId(order.id);
+              }}
             />
           );
         }
         // No inline mutation authority (read-only actor or imported order):
-        // keep the review-first link to the detail surface.
-        if (canOpenDetail) {
-          return (
-            <Button size="sm" variant="outline" asChild>
-              <Link href={`/orders/${row.original.id}`} data-no-row-click>
-                {t("orders.workspace.confirmation.review")}
-              </Link>
+        // offer Quick Inspect alongside the review-first detail link.
+        return (
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              className="size-8"
+              disabled={actingOrderId === order.id || bulkBusy || !online}
+              aria-label={t("inspector.quickInspect")}
+              data-testid="queue-row-inspect"
+              data-no-row-click
+              onClick={(event) => {
+                event.stopPropagation();
+                setFocusedOrderId(order.id);
+                setInspectedOrderId(order.id);
+              }}
+            >
+              <PanelRightOpen className="size-4" aria-hidden="true" />
             </Button>
-          );
-        }
-        return null;
+            {canOpenDetail ? (
+              <Button size="sm" variant="outline" asChild>
+                <Link href={`/orders/${row.original.id}`} data-no-row-click>
+                  {t("orders.workspace.confirmation.review")}
+                </Link>
+              </Button>
+            ) : null}
+          </div>
+        );
       },
-      meta: { mobile: { slot: "actions" as const }, align: "end", width: "w-28" },
+      meta: { mobile: { slot: "actions" as const }, align: "end", width: "w-36" },
       enableSorting: false,
     },
   ];
 
+  const inspectedIndex = inspectedOrderId
+    ? queue.findIndex((row) => row.id === inspectedOrderId)
+    : -1;
+  const inspectedQueueOrder =
+    inspectedIndex >= 0 ? (queue[inspectedIndex] ?? null) : null;
+  const inspectedSummary: QuickInspectOrderSummary | null = inspectedQueueOrder
+    ? {
+        id: inspectedQueueOrder.id,
+        orderNumber: inspectedQueueOrder.orderNumber,
+        status: "pending",
+        version: inspectedQueueOrder.version,
+        customerName: inspectedQueueOrder.customerName,
+        phone: inspectedQueueOrder.phone,
+        wilaya: inspectedQueueOrder.wilaya,
+        totalPrice: inspectedQueueOrder.totalPrice,
+        mutationAuthority: inspectedQueueOrder.mutationAuthority,
+        canUpdate: inspectedQueueOrder.canUpdate,
+        queueRisk: inspectedQueueOrder.risk ?? null,
+      }
+    : null;
+  const advanceAfterQueueDecision = (decidedId: string) => {
+    const idx = queue.findIndex((row) => row.id === decidedId);
+    const next = queue[idx + 1] ?? queue[idx - 1] ?? null;
+    setInspectedOrderId(next ? next.id : null);
+    if (next) setFocusedOrderId(next.id);
+  };
   const refetch = () => {
     void Promise.resolve(mutate()).catch(() => undefined);
   };
@@ -875,8 +955,67 @@ export function ConfirmationQueueTable({
         </DialogContent>
       </Dialog>
 
+      <OrderQuickInspector
+        order={inspectedSummary}
+        open={inspectedSummary !== null}
+        onOpenChange={(open) => {
+          if (!open) setInspectedOrderId(null);
+        }}
+        locale={locale}
+        fieldAccess={{
+          contact: access.contact,
+          financials: access.financials,
+          risk: true,
+          update: Boolean(inspectedQueueOrder?.canUpdate),
+        }}
+        stepping={
+          inspectedIndex >= 0
+            ? {
+                currentIndex: inspectedIndex,
+                total: queue.length,
+                onPrevious: () => {
+                  const prev = queue[inspectedIndex - 1];
+                  if (prev) {
+                    setInspectedOrderId(prev.id);
+                    setFocusedOrderId(prev.id);
+                  }
+                },
+                onNext: () => {
+                  const next = queue[inspectedIndex + 1];
+                  if (next) {
+                    setInspectedOrderId(next.id);
+                    setFocusedOrderId(next.id);
+                  }
+                },
+              }
+            : undefined
+        }
+        busy={bulkBusyWithRow}
+        onConfirm={
+          inspectedQueueOrder && inspectedQueueOrder.canUpdate && isQueueDecisionActionable(inspectedQueueOrder)
+            ? async () => {
+                const current = inspectedQueueOrder;
+                await handleDecision(current, "confirm");
+                advanceAfterQueueDecision(current.id);
+              }
+            : undefined
+        }
+        onReject={
+          inspectedQueueOrder && inspectedQueueOrder.canUpdate && isQueueDecisionActionable(inspectedQueueOrder)
+            ? async (reason) => {
+                const current = inspectedQueueOrder;
+                await handleDecision(current, "reject", reason);
+                advanceAfterQueueDecision(current.id);
+              }
+            : undefined
+        }
+        onPrintSlip={
+          inspectedQueueOrder
+            ? () => handlePrintSlips([inspectedQueueOrder.id])
+            : undefined
+        }
+      />
       {slipPrintRoot}
-
       <div className="space-y-3">
       <ListStatusBanner offline={!online} error={error} rows={data?.queue} onRefresh={refetch} />
       {queue.length > 0 ? (
@@ -903,6 +1042,10 @@ export function ConfirmationQueueTable({
           <span className="inline-flex items-center gap-1">
             <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] text-foreground">W</kbd>
             <span>{t("confirmationQueue.shortcuts.whatsapp")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] text-foreground">I</kbd>
+            <span>{t("confirmationQueue.shortcuts.inspect")}</span>
           </span>
           {canOpenDetail ? (
             <span className="inline-flex items-center gap-1">

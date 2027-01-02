@@ -1,12 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Eye } from "lucide-react";
+import { Eye, PanelRightOpen } from "lucide-react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import { TechnicalValue } from "@/components/i18n/technical-value";
+import { ReturnQuickInspector } from "@/components/returns/return-quick-inspector";
 import { ReturnStatusBadge } from "@/components/returns/return-status-badge";
 import { ReturnsEmptyState } from "@/components/shared/empty-states";
 import { ListErrorState, ListStatusBanner } from "@/components/orders/list-status-banner";
@@ -39,6 +41,13 @@ export function ReturnsDataTable({ fallback, locale }: ReturnsDataTableProps) {
   const online = useOnlineStatus();
   const access = data?.fieldAccess ?? fallback.fieldAccess;
   const canViewDetail = access.contact && access.financials;
+  const returns = data?.returns ?? [];
+  const [inspectedReturnId, setInspectedReturnId] = useState<string | null>(null);
+  const inspectedIndex = inspectedReturnId
+    ? returns.findIndex((entry) => entry.id === inspectedReturnId)
+    : -1;
+  const inspectedReturn =
+    inspectedIndex >= 0 ? (returns[inspectedIndex] ?? null) : null;
 
   const columns: ColumnDef<ReturnListItem, unknown>[] = [
     {
@@ -119,36 +128,46 @@ export function ReturnsDataTable({ fallback, locale }: ReturnsDataTableProps) {
       meta: { hideOn: "lg", mobile: { slot: "time" } },
       enableSorting: false,
     },
-    ...(canViewDetail
-      ? [
-          {
-            id: "actions",
-            header: () => t("common.actions"),
-            cell: ({ row }: { row: { original: ReturnListItem } }) => (
-              <div
-                className="flex items-center justify-end"
-                onClick={(event) => event.stopPropagation()}
+    {
+      id: "actions",
+      header: () => t("common.actions"),
+      cell: ({ row }: { row: { original: ReturnListItem } }) => (
+        <div
+          className="flex items-center justify-end gap-1"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            data-no-row-click
+            data-testid="returns-row-inspect"
+            title={t("inspector.quickInspect")}
+            aria-label={t("inspector.quickInspect")}
+            onClick={() => setInspectedReturnId(row.original.id)}
+          >
+            <PanelRightOpen className="size-4" aria-hidden="true" />
+          </Button>
+          {canViewDetail ? (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              asChild
+              title={t("returns.view")}
+            >
+              <Link
+                href={`/returns/${row.original.id}`}
+                aria-label={t("returns.view")}
               >
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  asChild
-                  title={t("returns.view")}
-                >
-                  <Link
-                    href={`/returns/${row.original.id}`}
-                    aria-label={t("returns.view")}
-                  >
-                    <Eye className="size-4" aria-hidden="true" />
-                  </Link>
-                </Button>
-              </div>
-            ),
-            meta: { align: "end" as const, width: "w-14", mobile: { slot: "actions" as const } },
-            enableSorting: false,
-          } satisfies ColumnDef<ReturnListItem, unknown>,
-        ]
-      : []),
+                <Eye className="size-4" aria-hidden="true" />
+              </Link>
+            </Button>
+          ) : null}
+        </div>
+      ),
+      meta: { align: "end" as const, width: "w-24", mobile: { slot: "actions" as const } },
+      enableSorting: false,
+    },
   ];
 
   const refetch = () => {
@@ -175,12 +194,38 @@ export function ReturnsDataTable({ fallback, locale }: ReturnsDataTableProps) {
       />
       <DataTable
         columns={columns}
-        data={data?.returns ?? []}
+        data={returns}
         isLoading={isLoading}
         pagination={pagination}
         onRowClick={canViewDetail ? (row) => router.push(`/returns/${row.id}`) : undefined}
         getRowId={(row) => row.id}
         emptyState={<ReturnsEmptyState />}
+      />
+      <ReturnQuickInspector
+        entry={inspectedReturn}
+        open={inspectedReturn !== null}
+        onOpenChange={(open) => {
+          if (!open) setInspectedReturnId(null);
+        }}
+        locale={locale}
+        access={access}
+        stepping={
+          inspectedIndex >= 0
+            ? {
+                currentIndex: inspectedIndex,
+                total: returns.length,
+                onPrevious: () => {
+                  const prev = returns[inspectedIndex - 1];
+                  if (prev) setInspectedReturnId(prev.id);
+                },
+                onNext: () => {
+                  const next = returns[inspectedIndex + 1];
+                  if (next) setInspectedReturnId(next.id);
+                },
+              }
+            : undefined
+        }
+        onUpdated={refetch}
       />
     </div>
   );

@@ -29,6 +29,7 @@ export interface ReturnWorkbenchItem {
   order: {
     id: string;
     orderNumber: string;
+    status?: string;
     customer: { name: string | null } | null;
   };
 }
@@ -143,6 +144,7 @@ export async function getReturnWorkbenchPage(
           select: {
             id: true,
             orderNumber: true,
+            status: true,
             customer: access.contact
               ? { select: { name: true } }
               : false,
@@ -166,6 +168,7 @@ export async function getReturnWorkbenchPage(
     order: {
       id: string;
       orderNumber: string;
+      status?: string;
       customer?: { name: string } | null;
     };
   }>;
@@ -182,6 +185,7 @@ export async function getReturnWorkbenchPage(
       order: {
         id: row.order.id,
         orderNumber: row.order.orderNumber,
+        ...(row.order.status ? { status: row.order.status } : {}),
         customer:
           access.contact && row.order.customer
             ? { name: row.order.customer.name }

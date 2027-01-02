@@ -1,9 +1,16 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Clock3, Package, Truck } from "lucide-react";
-
+import {
+  ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
+  Clock3,
+  Package,
+  Truck,
+} from "lucide-react";
+import { BdiValue } from "@/components/ui/bdi-value";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -105,48 +112,211 @@ export function EntityPreview({
   );
 }
 
-interface EntityInspectorProps {
+export interface EntityInspectorStepping {
+  /** Zero-based index of the currently inspected record in the active page. */
+  currentIndex: number;
+  /** Total records in the active page. */
+  total: number;
+  /** Move to the previous record (K shortcut). */
+  onPrevious?: () => void;
+  /** Move to the next record (J shortcut). */
+  onNext?: () => void;
+  previousLabel?: string;
+  nextLabel?: string;
+}
+
+export interface EntityInspectorProps {
   title: ReactNode;
   description?: ReactNode;
-  trigger: ReactNode;
+  /** Optional status/type badge displayed alongside the drawer title. */
+  badge?: ReactNode;
+  /** Uncontrolled trigger button. Omit when controlling via open / onOpenChange. */
+  trigger?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Optional J / K stepping controls in the drawer header. */
+  stepping?: EntityInspectorStepping;
   fullHref?: string;
   fullLabel?: ReactNode;
+  /** Optional sticky actions rendered above the full-page footer link. */
+  footerActions?: ReactNode;
   children: ReactNode;
 }
 
+function isEditableKeyboardTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    Boolean(target.isContentEditable)
+  );
+}
+
 /**
- * Context-preserving side inspector. The logical opening edge follows locale
- * direction; the trigger remains a real Radix trigger and focus restoration is
- * handled by the dialog primitive.
+ * Context-preserving 480px slide-over Quick-Action Inspector (Wave 2 Phase 2D).
+ * Supports both uncontrolled triggers (Customers/Products) and controlled
+ * workbench drawers with J/K record stepping (Orders, Confirmation Queue,
+ * Deliveries, Returns). Opening edge follows locale direction automatically
+ * (left in RTL, right in LTR); focus trap, Escape-to-close, and focus
+ * restoration are handled by the underlying Radix Dialog primitive.
  */
 export function EntityInspector({
   title,
   description,
+  badge,
   trigger,
+  open: controlledOpen,
+  onOpenChange,
+  stepping,
   fullHref,
   fullLabel,
+  footerActions,
   children,
 }: EntityInspectorProps) {
+  const { t } = useI18n();
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const isOpen = isControlled ? controlledOpen : uncontrolledOpen;
+
+  const handleOpenChange = (next: boolean) => {
+    if (!isControlled) {
+      setUncontrolledOpen(next);
+    }
+    onOpenChange?.(next);
+  };
+
+  const canStepPrev = Boolean(
+    stepping && stepping.onPrevious && stepping.currentIndex > 0,
+  );
+  const canStepNext = Boolean(
+    stepping &&
+      stepping.onNext &&
+      stepping.currentIndex >= 0 &&
+      stepping.currentIndex < stepping.total - 1,
+  );
+
+  const steppingRef = useRef(stepping);
+  useEffect(() => {
+    steppingRef.current = stepping;
+  });
+
+  useEffect(() => {
+    if (!isOpen || (!canStepNext && !canStepPrev)) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isEditableKeyboardTarget(event.target)) return;
+      const current = steppingRef.current;
+      if (!current) return;
+      const key = event.key.toLowerCase();
+      if (key === "j" && canStepNext && current.onNext) {
+        event.preventDefault();
+        current.onNext();
+      } else if (key === "k" && canStepPrev && current.onPrevious) {
+        event.preventDefault();
+        current.onPrevious();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, canStepNext, canStepPrev]);
+
+  const resolvedFullLabel = fullLabel ?? t("inspector.openFullPage");
+
   return (
-    <Sheet>
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
+    <Sheet open={isOpen} onOpenChange={handleOpenChange}>
+      {trigger ? <SheetTrigger asChild>{trigger}</SheetTrigger> : null}
       <SheetContent
         side="end"
-        className="w-[min(92vw,30rem)] sm:max-w-[30rem]"
+        data-testid="entity-inspector-drawer"
+        className="w-[min(94vw,30rem)] gap-0 sm:max-w-[30rem]"
       >
-        <SheetHeader className="border-b">
-          <SheetTitle>{title}</SheetTitle>
-          {description ? <SheetDescription>{description}</SheetDescription> : null}
+        <SheetHeader className="gap-2 border-b border-border/80 bg-card/60 px-5 py-4 pe-14">
+          {stepping && stepping.total > 1 ? (
+            <div
+              className="flex items-center gap-1.5"
+              role="group"
+              aria-label={t("inspector.stepNavigation")}
+              data-testid="entity-inspector-stepping"
+            >
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                className="size-7"
+                disabled={!canStepPrev}
+                onClick={() => stepping.onPrevious?.()}
+                aria-label={stepping.previousLabel ?? t("inspector.previousItem")}
+                title={stepping.previousLabel ?? t("inspector.previousItem")}
+                data-testid="inspector-step-prev"
+              >
+                <ChevronUp className="size-3.5" aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                className="size-7"
+                disabled={!canStepNext}
+                onClick={() => stepping.onNext?.()}
+                aria-label={stepping.nextLabel ?? t("inspector.nextItem")}
+                title={stepping.nextLabel ?? t("inspector.nextItem")}
+                data-testid="inspector-step-next"
+              >
+                <ChevronDown className="size-3.5" aria-hidden="true" />
+              </Button>
+              <span className="ms-1 text-xs font-medium text-muted-foreground tabular-nums">
+                <BdiValue>
+                  {`${Math.max(1, stepping.currentIndex + 1)} / ${stepping.total}`}
+                </BdiValue>
+              </span>
+              <span className="ms-auto hidden items-center gap-1 text-[11px] text-muted-foreground sm:inline-flex">
+                <kbd className="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px] text-foreground">
+                  K
+                </kbd>
+                <kbd className="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px] text-foreground">
+                  J
+                </kbd>
+              </span>
+            </div>
+          ) : null}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <SheetTitle className="min-w-0 truncate">{title}</SheetTitle>
+            {badge ? <div className="shrink-0">{badge}</div> : null}
+          </div>
+          {description ? (
+            <SheetDescription className="text-xs leading-5">
+              {description}
+            </SheetDescription>
+          ) : null}
         </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{children}</div>
-        {fullHref ? (
-          <div className="border-t p-4">
-            <Button asChild variant="outline" className="w-full">
-              <Link href={fullHref}>
-                {fullLabel ?? title}
-                <ArrowUpRight className="ms-2 size-4" aria-hidden="true" />
-              </Link>
-            </Button>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+          {children}
+        </div>
+
+        {footerActions || fullHref ? (
+          <div className="space-y-2 border-t border-border/80 bg-card/50 px-5 py-3.5">
+            {footerActions}
+            {fullHref ? (
+              <Button
+                asChild
+                variant="outline"
+                className="w-full"
+                data-testid="inspector-open-full-page"
+              >
+                <Link href={fullHref}>
+                  {resolvedFullLabel}
+                  <ArrowUpRight
+                    className="ms-2 size-4 rtl:-scale-x-100"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </SheetContent>
@@ -182,7 +352,6 @@ const TONE_CLASS = {
 /** Shared semantic history/timeline primitive for entity state and audit facts. */
 export function EntityTimeline({ items }: { items: readonly EntityTimelineItem[] }) {
   const { t } = useI18n();
-
   return (
     <ol className="space-y-3" aria-label={t("common.timeline")}>
       {items.map((item) => {

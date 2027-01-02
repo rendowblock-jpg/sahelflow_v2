@@ -9,6 +9,7 @@ import {
   Eye,
   MessageCircle,
   MoreVertical,
+  PanelRightOpen,
   Pencil,
   Printer,
   Trash2,
@@ -47,6 +48,8 @@ interface UseOrdersColumnsOptions {
   onDelete?: (orderId: string) => void;
   /** R3-b: print the bon de livraison for one order (detail is fetched lazily). */
   onPrintSlip?: (order: OrderListItem) => void;
+  /** Wave 2 Phase 2D: open the 480px Quick-Inspector Drawer for one order. */
+  onInspect?: (order: OrderListItem) => void;
 }
 
 function SortIcon({ dir }: { dir: false | "asc" | "desc" }) {
@@ -64,7 +67,7 @@ export function useOrdersColumns(
   opts: UseOrdersColumnsOptions,
 ): ColumnDef<OrderListItem, unknown>[] {
   const { t } = useI18n();
-  const { locale, fieldAccess, riskData, onDelete, onPrintSlip } = opts;
+  const { locale, fieldAccess, riskData, onDelete, onPrintSlip, onInspect } = opts;
   const canOpenDetail = fieldAccess.contact && fieldAccess.financials;
 
   const columns: ColumnDef<OrderListItem, unknown>[] = [
@@ -264,11 +267,34 @@ export function useOrdersColumns(
               }),
             )
           : null;
-        if (!canOpenDetail && !canDelete && !waLink && !canPrintSlip) {
+        const canInspect = Boolean(onInspect);
+        if (!canOpenDetail && !canDelete && !waLink && !canPrintSlip && !canInspect) {
           return <span className="text-muted-foreground">—</span>;
         }
         return (
           <div className="flex items-center justify-end gap-1">
+            {canInspect ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="size-8"
+                    data-no-row-click
+                    data-testid="orders-row-inspect"
+                    aria-label={t("inspector.quickInspect")}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onInspect?.(order);
+                    }}
+                  >
+                    <PanelRightOpen className="size-4" aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t("inspector.quickInspect")}</TooltipContent>
+              </Tooltip>
+            ) : null}
             {waLink ? (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -302,6 +328,12 @@ export function useOrdersColumns(
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="shadow-dropdown">
+              {canInspect ? (
+                <DropdownMenuItem onClick={() => onInspect?.(order)}>
+                  <PanelRightOpen className="me-2 size-4" aria-hidden="true" />
+                  {t("inspector.quickInspect")}
+                </DropdownMenuItem>
+              ) : null}
               {canOpenDetail ? (
                 <DropdownMenuItem asChild>
                   <Link href={`/orders/${order.id}`}>
@@ -347,7 +379,7 @@ export function useOrdersColumns(
           </div>
         );
       },
-      meta: { align: "end", width: "w-12", mobile: { slot: "actions" } },
+      meta: { align: "end", width: "w-28", mobile: { slot: "actions" } },
       enableSorting: false,
     },
   ];
