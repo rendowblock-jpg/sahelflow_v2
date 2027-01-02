@@ -80,6 +80,9 @@ export function AiDecisionWorkspace({
   const connectedOffered = !agents.forbidden;
   const showConnected = view === "connected" && connectedOffered;
   const wideViewport = useMediaQuery("(min-width: 1500px)");
+  // Wave 2 Phase 2E: keep chat + quick merchant jobs prominent on wide screens;
+  // keep provider diagnostics and past audit history in the slide-over sheet
+  // unless an active approval is pending.
   const showReviewColumn =
     !showConnected && wideViewport && aiReviewHasWork(workspace);
   const [mobilePane, setMobilePane] = useState<"history" | "canvas">(

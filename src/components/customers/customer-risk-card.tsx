@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Info, ShieldAlert } from "lucide-react";
+import { ChevronDown, Info, ShieldAlert } from "lucide-react";
 
 import {
   RiskActionBadgeServer,
@@ -18,21 +18,21 @@ import { cn } from "@/lib/utils";
 import type { RiskAction, RiskAssessment, RiskLevel } from "@/lib/risk-engine/types";
 
 /**
- * Customer risk reconciliation card (R3-c).
+ * Customer risk reconciliation card (R3-c + Wave 2 Phase 2E Progressive Disclosure).
  *
  * The customer profile carries TWO risk vocabularies that must never be
  * presented as one number:
  *
- *   - "Order risk engine (0-100)" — the governed engine's READ-ONLY assessment
- *     of the customer's latest order, rendered with the seller's configurable
- *     thresholds exactly like the order-detail risk card (score / 100, level
- *     badge, recommended action).
+ *   - "Order risk engine (0-100)" — the governed engine's authoritative
+ *     READ-ONLY verdict on the customer's latest order (score / 100, level
+ *     badge, recommended action). Shown prominently upfront.
  *   - "Customer signals score" — the separate ~0-10 `customer.riskScore` index
- *     with its fixed local thresholds (>= 6 high, >= 3 medium).
+ *     with fixed local thresholds (>= 6 high, >= 3 medium). Tucked inside a
+ *     clean collapsible disclosure when the authoritative 0-100 verdict is
+ *     available so merchants see one crisp verdict first and engineers/callers
+ *     can inspect signals 1 click deeper.
  *
- * There is deliberately NO conversion between the scales; when the two tiers
- * disagree a subtle note explains the difference instead of inventing an
- * equivalence. Presentational only — no hooks, safe in Server Components.
+ * Presentational only — no hooks, safe in Server Components.
  */
 
 const ENGINE_FILL: Record<RiskLevel, string> = {
@@ -61,6 +61,8 @@ export interface CustomerRiskCardLabels {
   engineLevelLabel: (level: RiskLevel) => string;
   engineActionLabel: (action: RiskAction) => string;
   signalsLabel: string;
+  /** Optional progressive-disclosure trigger label (defaults to `signalsLabel`). */
+  signalsDisclosureLabel?: string;
   signalsScaleHint: string;
   signalsNoScore: string;
   signalsMeterAria: (score: number) => string;
@@ -70,7 +72,7 @@ export interface CustomerRiskCardLabels {
 
 export interface CustomerRiskCardProps {
   labels: CustomerRiskCardLabels;
-  /** Whether the actor may read the engine's verdict (risk.read authority). */
+  /** Whether this actor may read the engine's verdict (risk.read authority). */
   showEngine: boolean;
   /** Latest-order assessment from the engine (read-only), when available. */
   engineAssessment: RiskAssessment | null;
@@ -92,10 +94,85 @@ export function CustomerRiskCard({
 }: CustomerRiskCardProps) {
   const signalsLevel =
     signalsScore === null ? null : getCustomerSignalsLevel(signalsScore);
+  const hasAuthoritativeEngine = showEngine && engineAssessment !== null;
   const disagree =
     engineAssessment !== null &&
     signalsLevel !== null &&
     signalsLevelsDisagree(engineAssessment.level, signalsLevel);
+
+  const signalsSection = (
+    <section
+      data-customer-risk-signals="0-10"
+      className={cn(
+        "space-y-2",
+        hasAuthoritativeEngine
+          ? "border-t border-border/50 px-4 py-3.5"
+          : "rounded-control border border-border/65 bg-surface-2/30 p-3.5",
+      )}
+      aria-label={labels.signalsLabel}
+    >
+      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        {labels.signalsLabel}
+      </p>
+      {signalsScore === null || signalsLevel === null ? (
+        <p className="text-sm text-muted-foreground">{labels.signalsNoScore}</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span
+              className={cn(
+                "font-bold tabular-nums",
+                hasAuthoritativeEngine
+                  ? "text-xl text-foreground/85"
+                  : "text-3xl",
+              )}
+            >
+              {signalsScore}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              / {CUSTOMER_SIGNALS_SCALE.max}
+            </span>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-xs font-medium",
+                hasAuthoritativeEngine
+                  ? "border-border/70 bg-background/80 text-muted-foreground"
+                  : signalsLevel === "high"
+                    ? "border-destructive/25 bg-destructive-soft text-destructive-ink"
+                    : signalsLevel === "medium"
+                      ? "border-warning/25 bg-warning-soft text-warning-ink"
+                      : "border-success/25 bg-success-soft text-success-ink",
+              )}
+            >
+              <span className="size-1.5 rounded-full bg-current opacity-70" />
+              {labels.signalsLevelLabel(signalsLevel)}
+            </span>
+          </div>
+          <RiskMeter
+            percent={signalsMeterPercent(signalsScore)}
+            fillClass={SIGNALS_FILL[signalsLevel]}
+            ticks={[
+              CUSTOMER_SIGNALS_SCALE.mediumThreshold * 10,
+              CUSTOMER_SIGNALS_SCALE.highThreshold * 10,
+            ]}
+            ariaLabel={labels.signalsMeterAria(signalsScore)}
+          />
+          <p className="text-xs text-muted-foreground">
+            {labels.signalsScaleHint}
+          </p>
+        </>
+      )}
+      {disagree ? (
+        <p
+          data-customer-risk-disagree="true"
+          className="flex items-start gap-1.5 pt-1 text-xs text-muted-foreground"
+        >
+          <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          {labels.disagreeNote}
+        </p>
+      ) : null}
+    </section>
+  );
 
   return (
     <Card data-customer-risk-reconciliation="dual-scale">
@@ -106,7 +183,6 @@ export function CustomerRiskCard({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className={cn("grid gap-5", showEngine && "md:grid-cols-2")}>
         {/* Scale 1 — authoritative governed order risk engine (0-100), latest-order verdict. */}
         {showEngine ? (
           <section
@@ -160,7 +236,7 @@ export function CustomerRiskCard({
                       {labels.engineLatestOrder}{" "}
                       <Link
                         href={`/orders/${engineOrder.id}`}
-                        className="font-mono text-primary hover:underline"
+                        className="font-mono text-foreground/85 hover:text-primary hover:underline underline-offset-4"
                       >
                         {engineOrder.orderNumber}
                       </Link>
@@ -177,81 +253,34 @@ export function CustomerRiskCard({
           </section>
         ) : null}
 
-        {/* Scale 2 — secondary customer signals breakdown (~0-10). Visually
-            subordinated when the authoritative 0-100 engine verdict is shown. */}
-        <section
-          data-customer-risk-signals="0-10"
-          className={cn(
-            "space-y-2 rounded-control border p-3.5",
-            showEngine && engineAssessment
-              ? "border-border/50 bg-muted/20"
-              : "border-border/65 bg-surface-2/30",
-          )}
-          aria-label={labels.signalsLabel}
-        >
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            {labels.signalsLabel}
-          </p>
-          {signalsScore === null || signalsLevel === null ? (
-            <p className="text-sm text-muted-foreground">{labels.signalsNoScore}</p>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-baseline gap-2">
-                <span
-                  className={cn(
-                    "font-bold tabular-nums",
-                    showEngine && engineAssessment
-                      ? "text-xl text-foreground/85"
-                      : "text-3xl",
-                  )}
-                >
-                  {signalsScore}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  / {CUSTOMER_SIGNALS_SCALE.max}
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-xs font-medium",
-                    showEngine && engineAssessment
-                      ? "border-border/70 bg-background/80 text-muted-foreground"
-                      : signalsLevel === "high"
-                        ? "border-destructive/25 bg-destructive-soft text-destructive-ink"
-                        : signalsLevel === "medium"
-                          ? "border-warning/25 bg-warning-soft text-warning-ink"
-                          : "border-success/25 bg-success-soft text-success-ink",
-                  )}
-                >
-                  <span className="size-1.5 rounded-full bg-current opacity-70" />
-                  {labels.signalsLevelLabel(signalsLevel)}
-                </span>
-              </div>
-              <RiskMeter
-                percent={signalsMeterPercent(signalsScore)}
-                fillClass={SIGNALS_FILL[signalsLevel]}
-                ticks={[
-                  CUSTOMER_SIGNALS_SCALE.mediumThreshold * 10,
-                  CUSTOMER_SIGNALS_SCALE.highThreshold * 10,
-                ]}
-                ariaLabel={labels.signalsMeterAria(signalsScore)}
-              />
-              <p className="text-xs text-muted-foreground">
-                {labels.signalsScaleHint}
-              </p>
-            </>
-          )}
-        </section>
-        </div>
-
-        {disagree ? (
-          <p
-            data-customer-risk-disagree="true"
-            className="flex items-start gap-1.5 text-xs text-muted-foreground"
+        {/* Scale 2 — secondary customer signals breakdown (~0-10).
+            Collapsed inside a clean progressive-disclosure details panel when
+            the authoritative 0-100 verdict is shown; rendered directly when no
+            engine verdict exists so the card always surfaces available risk context. */}
+        {hasAuthoritativeEngine ? (
+          <details
+            data-customer-risk-signals-disclosure="true"
+            className="group rounded-control border border-border/60 bg-muted/20"
           >
-            <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            {labels.disagreeNote}
-          </p>
-        ) : null}
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+              <span className="flex items-center gap-2">
+                <span>{labels.signalsDisclosureLabel ?? labels.signalsLabel}</span>
+                {signalsScore !== null ? (
+                  <span className="rounded-control border border-border/70 bg-background/80 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-foreground/80">
+                    {signalsScore}/{CUSTOMER_SIGNALS_SCALE.max}
+                  </span>
+                ) : null}
+              </span>
+              <ChevronDown
+                className="size-4 shrink-0 transition-transform duration-150 group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            {signalsSection}
+          </details>
+        ) : (
+          signalsSection
+        )}
       </CardContent>
     </Card>
   );

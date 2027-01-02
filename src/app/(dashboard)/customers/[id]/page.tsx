@@ -199,6 +199,7 @@ export default async function CustomerDetailPage({ params }: PageProps) {
             engineLevelLabel: (level: RiskLevel) => t(`risk.level.${level}`),
             engineActionLabel: (action: RiskAction) => t(riskActionCopyKey(action)),
             signalsLabel: t("customerRisk.signals.label"),
+            signalsDisclosureLabel: t("customerRisk.signals.disclosure"),
             signalsScaleHint: t("customerRisk.signals.scaleHint", {
               medium: CUSTOMER_SIGNALS_SCALE.mediumThreshold,
               high: CUSTOMER_SIGNALS_SCALE.highThreshold,

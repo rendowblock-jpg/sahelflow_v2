@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, Check, Loader2, Star, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -15,6 +16,8 @@ import {
 } from "@/components/ui/card";
 import { useI18n } from "@/hooks/use-i18n";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { StorefrontReviewsPreview } from "@/components/shared/empty-state-previews";
+import { cn } from "@/lib/utils";
 import {
   MANAGER_TOUCH,
   ManagerEmpty,
@@ -74,8 +77,17 @@ export function StorefrontReviewsModeration({ reviews, canModerate }: Props) {
   if (reviews.length === 0) {
     return (
       <ManagerEmpty
+        preview={<StorefrontReviewsPreview />}
         title={t("storefront.studioStates.manager.reviewsEmptyTitle")}
         body={t("storefront.studioStates.manager.reviewsEmptyBody")}
+        action={
+          <Link
+            href="/storefronts?tab=stores"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), MANAGER_TOUCH)}
+          >
+            {t("emptyPreviews.reviewsAction")}
+          </Link>
+        }
       />
     );
   }

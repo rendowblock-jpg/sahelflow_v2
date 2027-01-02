@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   BrainCircuit,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   Inbox,
   KeyRound,
@@ -35,18 +36,28 @@ function decisionClock(value: string, locale: string): string {
 }
 
 /**
- * True when the review column would carry actual work. An empty rail is not
- * a third of the Agents workspace — Founder-installed Internal.37 rejected
- * that furniture. The sheet remains the reachability path at every width.
+ * Phase 2E Progressive Disclosure: true ONLY when an active approval is
+ * genuinely pending seller action. Historical decision logs and provider
+ * diagnostics remain 1 click away in the slide-over sheet so the main chat
+ * and merchant job surface stays uncluttered.
+ */
+export function aiReviewHasPendingApproval(
+  workspace: Pick<ReturnType<typeof useAiWorkspace>, "proposals" | "inbox">,
+): boolean {
+  const { proposals, inbox } = workspace;
+  if (proposals.length > 0) return true;
+  return inbox.length > 0;
+}
+
+/**
+ * True when the review column carries active approval work. An empty rail or
+ * historical-only decision log is not a third of the Agents workspace —
+ * the slide-over sheet remains the 1-click reachability path at every width.
  */
 export function aiReviewHasWork(
   workspace: ReturnType<typeof useAiWorkspace>,
 ): boolean {
-  const { proposals, inbox, inboxDecisions } = workspace;
-  if (proposals.length > 0 || inboxDecisions.length > 0) return true;
-  return inbox.some(
-    (entry) => !proposals.some((p) => p.proposal.id === entry.proposal.id),
-  );
+  return aiReviewHasPendingApproval(workspace);
 }
 
 /**
@@ -399,19 +410,30 @@ export function AiReviewEvidence({
           )}
 
           <section className="border-t pt-5" aria-labelledby="ai-provider-title">
-            <div className="flex items-center justify-between gap-3">
+            <details
+              data-ai-provider-diagnostics="true"
+              open={Boolean(setupError) || !setupReady}
+              className="group"
+            >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
               <div className="flex items-center gap-2">
                 <BrainCircuit className="size-4 text-primary" aria-hidden="true" />
                 <h3 id="ai-provider-title" className="text-sm font-semibold">
                   {getAiDecisionCopy(locale, "providerPrivacy")}
                 </h3>
               </div>
-              {setupReady ? (
-                <Badge variant="outline" className="rounded-full text-caption">
-                  {getAiDecisionCopy(locale, "providerReady")}
-                </Badge>
-              ) : null}
-            </div>
+              <div className="flex items-center gap-2">
+                {setupReady ? (
+                  <Badge variant="outline" className="rounded-full text-caption">
+                    {getAiDecisionCopy(locale, "providerReady")}
+                  </Badge>
+                ) : null}
+                <ChevronDown
+                  className="size-4 text-muted-foreground transition-transform duration-150 group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </div>
+            </summary>
 
             <dl className="mt-3 space-y-2 rounded-surface border border-border/60 bg-card/60 p-3 text-xs">
               <div className="flex items-center justify-between gap-3">
@@ -483,6 +505,7 @@ export function AiReviewEvidence({
                 </Button>
               </div>
             ) : null}
+            </details>
           </section>
         </div>
       </ScrollArea>

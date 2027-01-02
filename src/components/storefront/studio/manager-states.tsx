@@ -90,8 +90,28 @@ export function ManagerSkeleton({ rows = 3, testId = "manager-loading" }: { rows
 }
 
 /** Designed empty state: a title, one sentence and at most one action. */
-export function ManagerEmpty({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
-  return <StateView kind="empty" size="panel" title={title} description={body} action={action} testId="manager-empty" />;
+export function ManagerEmpty({
+  title,
+  body,
+  preview,
+  action,
+}: {
+  title: string;
+  body: string;
+  preview?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <StateView
+      kind="empty"
+      size="panel"
+      title={title}
+      description={body}
+      preview={preview}
+      action={action}
+      testId="manager-empty"
+    />
+  );
 }
 
 /** No store exists yet: the one action is to create one. */

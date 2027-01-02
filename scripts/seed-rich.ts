@@ -25,6 +25,7 @@
  * Every page in the app will have meaningful data to test.
  */
 import { db as prisma } from "./db";
+import { serializeDemoProductImages } from "../src/lib/demo/demo-product-visuals";
 import { hashPin } from "@/lib/auth/crypto";
 import { deriveAiSessionTitle } from "@/lib/ai/chat/session-title";
 
@@ -302,12 +303,15 @@ async function main() {
   ];
 
   const products: Array<{ id: string; name: string; price: number; stock: number; categoryId: string }> = [];
-  for (const p of productData) {
+  for (let pi = 0; pi < productData.length; pi++) {
+    const p = productData[pi]!;
     const product = await prisma.product.create({
       data: {
         name: p.name, sku: p.sku, price: p.price, cost: p.cost,
         stock: p.stock, lowStockThreshold: p.lowStock ?? 5,
-        categoryId: categories[p.cat]!.id, isActive: true,
+        categoryId: categories[p.cat]!.id,
+        images: serializeDemoProductImages(p.sku, pi),
+        isActive: true,
       },
     }) as { id: string; name: string; price: number; stock: number; categoryId: string };
     products.push(product);
