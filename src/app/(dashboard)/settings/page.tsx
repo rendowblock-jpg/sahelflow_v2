@@ -25,12 +25,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ group?: string }>;
+  searchParams: Promise<{ group?: string; tab?: string }>;
 }) {
   const { t } = await getI18n();
   const params = await searchParams;
-  const { access, integrations, initialGroup } =
-    await resolveSettingsWorkspaceProps(params.group);
+  const { access, integrations, initialGroup, initialAnchor } =
+    await resolveSettingsWorkspaceProps(params.group, params.tab);
 
   return (
     <>
@@ -43,10 +43,11 @@ export default async function SettingsPage({
         closeHref="/dashboard"
       >
         <SettingsWorkspace
-          key={initialGroup ?? "default"}
+          key={`${initialGroup ?? "default"}:${initialAnchor ?? ""}`}
           variant="modal"
           access={access}
           initialGroup={initialGroup}
+          initialAnchor={initialAnchor}
           integrations={integrations}
         />
       </SettingsModal>

@@ -4,10 +4,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, Search, X } from "lucide-react";
 
 import {
-  resolveSettingsTarget,
+  resolveSettingsAlias,
   SETTINGS_PAGES,
   SETTINGS_SECTIONS,
   settingsPageMatches,
+  type SettingsAnchorId,
   type SettingsPage,
   type SettingsPageId,
   type SettingsWorkspaceAccess,
@@ -138,12 +139,15 @@ export function SettingsWorkspace({
   integrations,
   access,
   initialGroup,
+  initialAnchor,
   variant = "page",
 }: {
   integrations: Array<{ platform: string; status: string }>;
   access: SettingsWorkspaceAccess;
-  /** A page id or a legacy group id (`?group=` deep links). */
+  /** A chapter id, legacy `?tab=` alias, or legacy `?group=` domain. */
   initialGroup?: string;
+  /** Optional section anchor inside the active chapter for deep links. */
+  initialAnchor?: SettingsAnchorId;
   /** `modal` fills the intercepted Settings modal instead of the page body. */
   variant?: "page" | "modal";
 }) {
@@ -156,12 +160,16 @@ export function SettingsWorkspace({
     () => SETTINGS_PAGES.filter((page) => page.visible(access)),
     [access],
   );
-  const requested = resolveSettingsTarget(initialGroup);
+  const resolvedInitial = resolveSettingsAlias(initialGroup);
+  const requested = resolvedInitial?.page;
   const initialPage =
     requested && visiblePages.some((page) => page.id === requested)
       ? requested
-      : visiblePages[0]?.id ?? "profile";
+      : visiblePages[0]?.id ?? "account-appearance";
   const [active, setActive] = useState<SettingsPageId>(initialPage);
+  const [pendingAnchor, setPendingAnchor] = useState<SettingsAnchorId | undefined>(
+    initialAnchor ?? resolvedInitial?.anchor,
+  );
   const [query, setQuery] = useState("");
   const [mobilePane, setMobilePane] = useState<"directory" | "detail">(
     requested ? "detail" : "directory",
@@ -181,6 +189,28 @@ export function SettingsWorkspace({
     if (!field) return;
     return bindSettingsSearchEscape(field, () => setQuery(""));
   }, []);
+
+  useEffect(() => {
+    if (!pendingAnchor) return;
+    const container = scrollRef.current ?? detailRef.current;
+    if (!container) return;
+    const frame = window.requestAnimationFrame(() => {
+      const target = container.querySelector<HTMLElement>(
+        `[data-settings-anchor="${pendingAnchor}"]`,
+      );
+      if (target) {
+        const reducedMotion =
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        target.scrollIntoView({
+          behavior: reducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      }
+      setPendingAnchor(undefined);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [effectiveActive, pendingAnchor]);
 
   const effectivePage =
     visiblePages.find((page) => page.id === active) ?? visiblePages[0] ?? SETTINGS_PAGES[0]!;
@@ -265,12 +295,14 @@ export function SettingsWorkspace({
 
   const selectPage = (page: SettingsPageId) => {
     breakpointFocusSourceRef.current = null;
+    setPendingAnchor(undefined);
     setActive(page);
     setMobilePane("detail");
     scrollRef.current?.scrollTo({ top: 0 });
     if (mobile) focusIntentRef.current = "detail";
     if (!inModal && typeof window !== "undefined") {
       const url = new URL(window.location.href);
+      url.searchParams.delete("tab");
       url.searchParams.set("group", page);
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
     }

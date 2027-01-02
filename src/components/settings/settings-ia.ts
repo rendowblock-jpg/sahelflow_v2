@@ -2,7 +2,12 @@
  * The Settings information architecture as plain data — shared by the client
  * workspace and the server resolver (`lib/settings/workspace-access.ts`), so
  * it carries no JSX and no "use client".
+ *
+ * Wave 2 Phase 2C consolidated the former 15 cramped Settings tabs into 8 calm
+ * merchant chapters grouped Account → Shop → Connections → Data, while keeping
+ * zero-breakage resolution for every legacy `?tab=` and `?group=` deep link.
  */
+
 import type { SettingsWorkspaceCopyKey } from "@/lib/i18n/settings-workspace";
 
 export type SettingsWorkspaceAccess = {
@@ -48,23 +53,41 @@ export type SettingsWorkspaceGroup =
 
 export type SettingsSectionId = "account" | "shop" | "connections" | "data";
 
+/** The 8 consolidated merchant Settings chapters. */
 export type SettingsPageId =
+  | "account-appearance"
+  | "security-team"
+  | "store-reports"
+  | "license"
+  | "delivery"
+  | "channels-tracking"
+  | "ai-whatsapp"
+  | "backup-data";
+
+/** Stable section anchors inside chapters for legacy `?tab=` / `?group=` deep links. */
+export type SettingsAnchorId =
   | "account"
   | "profile"
   | "appearance"
   | "security"
-  | "shops"
-  | "reports"
-  | "phone"
   | "team"
+  | "shops"
+  | "daily-reports"
+  | "phone-reputation"
   | "license"
-  | "commerce"
   | "delivery"
+  | "commerce"
   | "meta-pixel"
   | "ai"
+  | "whatsapp"
   | "backup"
   | "demo"
   | "danger";
+
+export interface SettingsResolvedTarget {
+  page: SettingsPageId;
+  anchor?: SettingsAnchorId;
+}
 
 export const SETTINGS_SECTIONS: ReadonlyArray<{
   id: SettingsSectionId;
@@ -77,40 +100,76 @@ export const SETTINGS_SECTIONS: ReadonlyArray<{
 ];
 
 export const SETTINGS_PAGE_IDS: readonly SettingsPageId[] = [
-  "account",
-  "profile",
-  "appearance",
-  "security",
-  "shops",
-  "reports",
-  "phone",
-  "team",
+  "account-appearance",
+  "security-team",
+  "store-reports",
   "license",
-  "commerce",
   "delivery",
-  "meta-pixel",
-  "ai",
-  "backup",
-  "demo",
-  "danger",
+  "channels-tracking",
+  "ai-whatsapp",
+  "backup-data",
 ];
 
-const GROUP_TO_PAGE: Record<SettingsWorkspaceGroup, SettingsPageId> = {
-  workspace: "profile",
-  operations: "reports",
-  connections: "commerce",
-  intelligence: "ai",
-  access: "security",
-  data: "backup",
+const GROUP_TO_PAGE: Record<SettingsWorkspaceGroup, SettingsResolvedTarget> = {
+  workspace: { page: "account-appearance", anchor: "profile" },
+  operations: { page: "store-reports", anchor: "daily-reports" },
+  connections: { page: "channels-tracking", anchor: "commerce" },
+  intelligence: { page: "ai-whatsapp", anchor: "ai" },
+  access: { page: "security-team", anchor: "security" },
+  data: { page: "backup-data", anchor: "backup" },
+};
+
+/**
+ * Zero-breakage resolver mapping every legacy `?tab=` and previous 16-page id
+ * to the right consolidated chapter and section anchor.
+ */
+export const LEGACY_SETTINGS_TAB_ALIASES: Readonly<Record<string, SettingsResolvedTarget>> = {
+  account: { page: "account-appearance", anchor: "account" },
+  profile: { page: "account-appearance", anchor: "profile" },
+  appearance: { page: "account-appearance", anchor: "appearance" },
+  security: { page: "security-team", anchor: "security" },
+  team: { page: "security-team", anchor: "team" },
+  shops: { page: "store-reports", anchor: "shops" },
+  "daily-reports": { page: "store-reports", anchor: "daily-reports" },
+  reports: { page: "store-reports", anchor: "daily-reports" },
+  "phone-reputation": { page: "store-reports", anchor: "phone-reputation" },
+  phone: { page: "store-reports", anchor: "phone-reputation" },
+  license: { page: "license", anchor: "license" },
+  delivery: { page: "delivery", anchor: "delivery" },
+  commerce: { page: "channels-tracking", anchor: "commerce" },
+  "meta-pixel": { page: "channels-tracking", anchor: "meta-pixel" },
+  ai: { page: "ai-whatsapp", anchor: "ai" },
+  whatsapp: { page: "ai-whatsapp", anchor: "whatsapp" },
+  backup: { page: "backup-data", anchor: "backup" },
+  demo: { page: "backup-data", anchor: "demo" },
+  danger: { page: "backup-data", anchor: "danger" },
 };
 
 const PAGE_IDS = new Set<string>(SETTINGS_PAGE_IDS);
 
-/** Accept a page id or a legacy group id from `?group=` deep links. */
+/**
+ * Resolve any consolidated chapter id, legacy `?tab=` alias, or legacy `?group=`
+ * domain into its canonical chapter and optional section anchor.
+ */
+export function resolveSettingsAlias(
+  value: string | undefined,
+): SettingsResolvedTarget | undefined {
+  const normalized = value?.trim().toLowerCase();
+  if (!normalized) return undefined;
+  if (PAGE_IDS.has(normalized)) {
+    const page = normalized as SettingsPageId;
+    if (page === "license") return { page, anchor: "license" };
+    if (page === "delivery") return { page, anchor: "delivery" };
+    return { page };
+  }
+  const tabAlias = LEGACY_SETTINGS_TAB_ALIASES[normalized];
+  if (tabAlias) return tabAlias;
+  return GROUP_TO_PAGE[normalized as SettingsWorkspaceGroup];
+}
+
+/** Accept a chapter id, legacy `?tab=` alias, or legacy `?group=` domain. */
 export function resolveSettingsTarget(value: string | undefined): SettingsPageId | undefined {
-  if (!value) return undefined;
-  if (PAGE_IDS.has(value)) return value as SettingsPageId;
-  return GROUP_TO_PAGE[value as SettingsWorkspaceGroup];
+  return resolveSettingsAlias(value)?.page;
 }
 
 /** Accent- and case-insensitive search over label, description and keywords. */

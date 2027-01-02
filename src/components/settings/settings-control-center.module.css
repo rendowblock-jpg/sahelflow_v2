@@ -34,14 +34,28 @@
   padding-block: 1.75rem;
 }
 
+.stack > [data-settings-anchor] {
+  scroll-margin-top: 1.5rem;
+}
+
 .stack > :global([data-slot="card"]),
 .cardReset > :global([data-slot="card"]),
+.stack > [data-settings-anchor] > :global([data-slot="card"]),
 .stack > :not(.cardReset) > :global([data-slot="card"]):first-child {
   gap: 1.25rem;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+}
+
+.stack > [data-settings-anchor] > :global([data-slot="card"]) {
+  padding-block: 0;
+}
+
+.stack > [data-settings-anchor] > :global([data-slot="card"]) > :global([data-slot="card-header"]),
+.stack > [data-settings-anchor] > :global([data-slot="card"]) > :global([data-slot="card-content"]) {
+  padding-inline: 0;
 }
 
 .stack > :global([data-slot="card"]),

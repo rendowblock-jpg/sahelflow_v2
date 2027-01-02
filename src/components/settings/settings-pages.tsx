@@ -5,19 +5,11 @@ import {
   Bot,
   CircleUserRound,
   DatabaseBackup,
-  FlaskConical,
   KeyRound,
-  LockKeyhole,
-  Megaphone,
-  Newspaper,
-  Palette,
-  PhoneCall,
+  ShieldCheck,
   ShoppingBag,
   Store,
-  TriangleAlert,
   Truck,
-  UserRound,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -52,6 +44,7 @@ import { SettingsAdvancedDisclosure } from "@/components/settings/settings-advan
 import { ShopsPanel } from "@/components/settings/shops-panel";
 import { TeamAccessAuthorityPanel } from "@/components/settings/team-access-authority-panel";
 import type {
+  SettingsAnchorId,
   SettingsPageId,
   SettingsSectionId,
   SettingsWorkspaceAccess,
@@ -59,23 +52,28 @@ import type {
 import type { SettingsWorkspaceCopyKey } from "@/lib/i18n/settings-workspace";
 
 export {
+  LEGACY_SETTINGS_TAB_ALIASES,
+  resolveSettingsAlias,
   resolveSettingsTarget,
   SETTINGS_PAGE_IDS,
   SETTINGS_SECTIONS,
   settingsPageMatches,
 } from "@/components/settings/settings-ia";
 export type {
+  SettingsAnchorId,
   SettingsPageId,
+  SettingsResolvedTarget,
   SettingsSectionId,
   SettingsWorkspaceAccess,
   SettingsWorkspaceGroup,
 } from "@/components/settings/settings-ia";
 
 /**
- * The Settings pages: one page per concern, grouped
- * Account → Shop → Connections → Data. Every page reuses the panel that owns
- * its behaviour (API calls, re-authentication, permissions); this module only
- * decides where it lives, who sees it and how it is found.
+ * The 8 consolidated Settings chapters, grouped Account → Shop → Connections →
+ * Data. Every chapter reuses the underlying panels that own API calls,
+ * re-authentication and RBAC guards, while wrapping each logical section in a
+ * stable anchor so legacy `?tab=` and `?group=` deep links land directly on
+ * the requested section.
  */
 
 export interface SettingsRenderContext {
@@ -102,102 +100,107 @@ export interface SettingsPage {
   render: (context: SettingsRenderContext) => ReactNode;
 }
 
+function SettingsAnchorSection({
+  anchor,
+  children,
+}: {
+  anchor: SettingsAnchorId;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      id={`settings-anchor-${anchor}`}
+      data-settings-anchor={anchor}
+      className="space-y-6"
+    >
+      {children}
+    </div>
+  );
+}
+
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
-    id: "account",
-    section: "account",
-    icon: UserRound,
-    label: "pageAccount",
-    description: "pageAccountDescription",
-    keywords: "account compte حساب pin code login identifiant role rôle دور access accès",
-    visible: (access) => access.myAccount,
-    render: () => <MemberAccountPanel />,
-  },
-  {
-    id: "profile",
+    id: "account-appearance",
     section: "account",
     icon: CircleUserRound,
-    label: "pageProfile",
-    description: "pageProfileDescription",
-    keywords: "name nom اسم photo avatar email phone téléphone هاتف bio",
-    visible: (access) => access.profile,
-    render: ({ access }) => <ProfileEditor canManage={access.profileManage} />,
-  },
-  {
-    id: "appearance",
-    leadless: true,
-    section: "account",
-    icon: Palette,
-    label: "pageAppearance",
-    description: "pageAppearanceDescription",
-    keywords: "theme thème سمة dark light sombre clair داكن فاتح color couleur لون density densité",
-    visible: (access) => access.appearance,
-    render: () => <AppearancePanel />,
-  },
-  {
-    id: "security",
-    section: "account",
-    icon: LockKeyhole,
-    label: "pageSecurity",
-    description: "pageSecurityDescription",
-    keywords: "pin code sessions session جلسة password mot de passe كلمة lock verrou",
-    visible: (access) => access.security || access.changePin,
+    label: "chapterAccountAppearance",
+    description: "chapterAccountAppearanceDescription",
+    keywords:
+      "account compte حساب profile profil ملف name nom اسم photo avatar email phone téléphone هاتف appearance apparence مظهر theme thème سمة dark light sombre clair داكن فاتح color couleur لون density densité",
+    visible: (access) => access.myAccount || access.profile || access.appearance,
     render: ({ access }) => (
       <>
-        {access.security ? <SecurityAuthorityPanel /> : null}
-        {access.changePin ? <ChangePinPanel /> : null}
+        {access.myAccount ? (
+          <SettingsAnchorSection anchor="account">
+            <MemberAccountPanel />
+          </SettingsAnchorSection>
+        ) : null}
+        {access.profile ? (
+          <SettingsAnchorSection anchor="profile">
+            <ProfileEditor canManage={access.profileManage} />
+          </SettingsAnchorSection>
+        ) : null}
+        {access.appearance ? (
+          <SettingsAnchorSection anchor="appearance">
+            <AppearancePanel />
+          </SettingsAnchorSection>
+        ) : null}
       </>
     ),
   },
   {
-    id: "shops",
+    id: "security-team",
+    section: "account",
+    icon: ShieldCheck,
+    label: "chapterSecurityTeam",
+    description: "chapterSecurityTeamDescription",
+    keywords:
+      "security sécurité أمان pin code sessions session جلسة password mot de passe كلمة lock verrou team équipe فريق member membre عضو role rôle دور permission access accès",
+    visible: (access) => access.security || access.changePin || access.team,
+    render: ({ access }) => (
+      <>
+        {access.security || access.changePin ? (
+          <SettingsAnchorSection anchor="security">
+            {access.security ? <SecurityAuthorityPanel /> : null}
+            {access.changePin ? <ChangePinPanel /> : null}
+          </SettingsAnchorSection>
+        ) : null}
+        {access.team ? (
+          <SettingsAnchorSection anchor="team">
+            <TeamAccessAuthorityPanel />
+            <CollaborationAdminPanel />
+          </SettingsAnchorSection>
+        ) : null}
+      </>
+    ),
+  },
+  {
+    id: "store-reports",
     section: "shop",
     icon: Store,
-    label: "pageShops",
-    description: "pageShopsDescription",
-    keywords: "shop boutique متجر archive rename renommer delete supprimer",
-    visible: (access) => access.shopsManage,
-    render: () => <ShopsPanel />,
-  },
-  {
-    id: "reports",
-    leadless: true,
-    section: "shop",
-    icon: Newspaper,
-    label: "pageReports",
-    description: "pageReportsDescription",
-    keywords: "report rapport تقرير daily quotidien يومي whatsapp summary résumé",
-    visible: (access) => access.reports,
-    render: () => <DailyReportPanel />,
-  },
-  {
-    id: "phone",
-    leadless: true,
-    section: "shop",
-    icon: PhoneCall,
-    label: "pagePhone",
-    description: "pagePhoneDescription",
-    keywords: "phone téléphone هاتف reputation réputation سمعة risk risque fraud fraude",
-    visible: (access) => access.phone,
+    label: "chapterStoreReports",
+    description: "chapterStoreReportsDescription",
+    keywords:
+      "shop shops boutique متجر متاجر archive rename renommer delete supprimer report rapport تقرير daily quotidien يومي whatsapp summary résumé phone téléphone هاتف reputation réputation سمعة shield risk risque fraud fraude",
+    visible: (access) => access.shopsManage || access.reports || access.phone,
     render: ({ access }) => (
       <>
-        <PhoneReputationPanel canManage={access.phoneManage} />
-        <SahelShieldPanel canManage={access.phoneManage} />
-      </>
-    ),
-  },
-  {
-    id: "team",
-    section: "shop",
-    icon: Users,
-    label: "pageTeam",
-    description: "pageTeamDescription",
-    keywords: "team équipe فريق member membre عضو role rôle دور permission access accès",
-    visible: (access) => access.team,
-    render: () => (
-      <>
-        <TeamAccessAuthorityPanel />
-        <CollaborationAdminPanel />
+        {access.shopsManage ? (
+          <SettingsAnchorSection anchor="shops">
+            <ShopsPanel />
+          </SettingsAnchorSection>
+        ) : null}
+        {access.reports ? (
+          <SettingsAnchorSection anchor="daily-reports">
+            <DailyReportPanel />
+          </SettingsAnchorSection>
+        ) : null}
+        {access.phone ? (
+          <SettingsAnchorSection anchor="phone-reputation">
+            <PhoneReputationPanel canManage={access.phoneManage} />
+            <SahelShieldPanel canManage={access.phoneManage} />
+          </SettingsAnchorSection>
+        ) : null}
       </>
     ),
   },
@@ -206,9 +209,9 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     leadless: true,
     section: "shop",
     icon: KeyRound,
-    label: "pageLicense",
-    description: "pageLicenseDescription",
-    keywords: "license licence ترخيص plan offre خطة activation",
+    label: "chapterLicense",
+    description: "chapterLicenseDescription",
+    keywords: "license licence ترخيص plan offre خطة activation offline pairing",
     visible: (access) => access.license,
     render: () => (
       <>
@@ -218,35 +221,14 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     ),
   },
   {
-    id: "commerce",
-    section: "connections",
-    icon: ShoppingBag,
-    label: "pageCommerce",
-    description: "pageCommerceDescription",
-    keywords: "shopify woocommerce youcan google sheets feuille ورقة sync synchronisation مزامنة store",
-    visible: (access) => access.commerceRead || access.commerceManage,
-    render: ({ access, integrations }) => (
-      <>
-        <CommerceIntegrationsPanel
-          integrations={integrations}
-          canManage={access.commerceManage}
-          canSync={access.commerceSync}
-        />
-        <AutoPullPanel kind="commerce" canManage={access.commerceManage} />
-        <GoogleSheetsBridgePanel canManage={access.commerceManage} />
-        <WhatsAppCloudPanel canManage={access.commerceManage} />
-        {access.commerceManage ? <CommerceSyncRecoveryPanel /> : null}
-      </>
-    ),
-  },
-  {
     id: "delivery",
     leadless: true,
     section: "connections",
     icon: Truck,
-    label: "pageDelivery",
-    description: "pageDeliveryDescription",
-    keywords: "yalidine zr express courier transporteur توصيل api credentials identifiants",
+    label: "chapterDelivery",
+    description: "chapterDeliveryDescription",
+    keywords:
+      "delivery livraison توصيل yalidine zr express maystro courier transporteur توصيل شركات التوصيل api credentials identifiants tracking",
     visible: (access) => access.delivery,
     render: ({ access }) => (
       <>
@@ -256,90 +238,126 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     ),
   },
   {
-    id: "meta-pixel",
-    leadless: true,
+    id: "channels-tracking",
     section: "connections",
-    icon: Megaphone,
-    label: "pageMetaPixel",
-    description: "pageMetaPixelDescription",
-    keywords: "meta facebook pixel capi conversions ads publicité إعلانات",
-    visible: (access) => access.metaPixelManage,
-    render: () => (
-      <div className="space-y-6">
-        <MetaPixelPanel />
-        <AdCapiPanel />
-      </div>
+    icon: ShoppingBag,
+    label: "chapterChannelsTracking",
+    description: "chapterChannelsTrackingDescription",
+    keywords:
+      "commerce channels canaux قنوات البيع shopify woocommerce youcan google sheets feuille ورقة sync synchronisation مزامنة store meta facebook tiktok snapchat pixel capi conversions ads publicité إعلانات تتبع",
+    visible: (access) =>
+      access.commerceRead || access.commerceManage || access.metaPixelManage,
+    render: ({ access, integrations }) => (
+      <>
+        {access.commerceRead || access.commerceManage ? (
+          <SettingsAnchorSection anchor="commerce">
+            <CommerceIntegrationsPanel
+              integrations={integrations}
+              canManage={access.commerceManage}
+              canSync={access.commerceSync}
+            />
+            <AutoPullPanel kind="commerce" canManage={access.commerceManage} />
+            <GoogleSheetsBridgePanel canManage={access.commerceManage} />
+            {access.commerceManage ? <CommerceSyncRecoveryPanel /> : null}
+          </SettingsAnchorSection>
+        ) : null}
+        {access.metaPixelManage ? (
+          <SettingsAnchorSection anchor="meta-pixel">
+            <MetaPixelPanel />
+            <AdCapiPanel />
+          </SettingsAnchorSection>
+        ) : null}
+      </>
     ),
   },
   {
-    id: "ai",
-    leadless: true,
+    id: "ai-whatsapp",
     section: "connections",
     icon: Bot,
-    label: "pageAi",
-    description: "pageAiDescription",
-    keywords: "ai ia gemini google groq chatgpt openai key clé مفتاح consent consentement موافقة agent model thinking modèle réflexion",
-    visible: (access) => access.aiKey || access.aiConsent,
+    label: "chapterAiWhatsapp",
+    description: "chapterAiWhatsappDescription",
+    keywords:
+      "ai ia ذكاء اصطناعي gemini google groq chatgpt openai key clé مفتاح consent consentement موافقة agent model thinking modèle réflexion whatsapp واتساب baileys cloud api",
+    visible: (access) =>
+      access.aiKey || access.aiConsent || access.commerceRead || access.commerceManage,
     render: ({ access }) => (
-      <div className="space-y-5">
-        <AiApprovalNote />
-        <AiKeyPanel provider="groq" canManageKey={access.aiKey} canManageConsent={access.aiConsent} />
-        <AiKeyPanel canManageKey={access.aiKey} canManageConsent={access.aiConsent} />
-        <SettingsAdvancedDisclosure
-          titleAr="خيارات الذكاء الاصطناعي المتقدمة (الترتيب، النماذج و ChatGPT)"
-          titleFr="Options IA avancées (ordre, modèles & ChatGPT)"
-          titleEn="Advanced AI options (routing, models & ChatGPT)"
-          subtitleAr="اختياري — الإعدادات الافتراضية مُهيأة تلقائياً لأسرع استجابة مجانية"
-          subtitleFr="Optionnel — la configuration par défaut choisit automatiquement le modèle optimal"
-          subtitleEn="Optional — default routing automatically picks the fastest free model"
-        >
-          <AiProviderOrderCard canManage={access.aiKey} />
-          <GeminiRuntimePanel canManage={access.aiConsent || access.aiKey} />
-          <ChatGptPlanCard canManage={access.aiKey} />
-        </SettingsAdvancedDisclosure>
-      </div>
+      <>
+        {access.aiKey || access.aiConsent ? (
+          <SettingsAnchorSection anchor="ai">
+            <div className="space-y-5">
+              <AiApprovalNote />
+              <AiKeyPanel
+                provider="groq"
+                canManageKey={access.aiKey}
+                canManageConsent={access.aiConsent}
+              />
+              <AiKeyPanel
+                canManageKey={access.aiKey}
+                canManageConsent={access.aiConsent}
+              />
+              <SettingsAdvancedDisclosure
+                titleAr="خيارات الذكاء الاصطناعي المتقدمة (الترتيب، النماذج و ChatGPT)"
+                titleFr="Options IA avancées (ordre, modèles & ChatGPT)"
+                titleEn="Advanced AI options (routing, models & ChatGPT)"
+                subtitleAr="اختياري — الإعدادات الافتراضية مُهيأة تلقائياً لأسرع استجابة مجانية"
+                subtitleFr="Optionnel — la configuration par défaut choisit automatiquement le modèle optimal"
+                subtitleEn="Optional — default routing automatically picks the fastest free model"
+              >
+                <AiProviderOrderCard canManage={access.aiKey} />
+                <GeminiRuntimePanel canManage={access.aiConsent || access.aiKey} />
+                <ChatGptPlanCard canManage={access.aiKey} />
+              </SettingsAdvancedDisclosure>
+            </div>
+          </SettingsAnchorSection>
+        ) : null}
+        {access.commerceRead || access.commerceManage ? (
+          <SettingsAnchorSection anchor="whatsapp">
+            <WhatsAppCloudPanel canManage={access.commerceManage} />
+          </SettingsAnchorSection>
+        ) : null}
+      </>
     ),
   },
   {
-    id: "backup",
-    leadless: true,
+    id: "backup-data",
     section: "data",
     icon: DatabaseBackup,
-    label: "pageBackup",
-    description: "pageBackupDescription",
-    keywords: "backup sauvegarde نسخ restore restaurer استعادة recovery",
-    visible: (access) => access.backupRead || access.backupCreate || access.backupRestore,
+    label: "chapterBackupData",
+    description: "chapterBackupDataDescription",
+    keywords:
+      "backup sauvegarde نسخ restore restaurer استعادة recovery demo démo تجريبي sample exemple danger export exporter تصدير reset réinitialiser إعادة delete supprimer json",
+    visible: (access) =>
+      access.backupRead ||
+      access.backupCreate ||
+      access.backupRestore ||
+      access.demo ||
+      access.dataExport ||
+      access.dangerReset,
     render: ({ access }) => (
-      <BackupRestorePanel
-        canRead={access.backupRead}
-        canCreate={access.backupCreate}
-        canRestore={access.backupRestore}
-      />
-    ),
-  },
-  {
-    id: "demo",
-    section: "data",
-    icon: FlaskConical,
-    label: "pageDemo",
-    description: "pageDemoDescription",
-    keywords: "demo démo تجريبي sample exemple",
-    visible: (access) => access.demo,
-    render: () => <DemoDataPanel />,
-  },
-  {
-    id: "danger",
-    leadless: true,
-    section: "data",
-    icon: TriangleAlert,
-    label: "pageDanger",
-    description: "pageDangerDescription",
-    keywords: "export exporter تصدير reset réinitialiser إعادة delete supprimer json",
-    tone: "danger",
-    visible: (access) => access.dataExport || access.dangerReset,
-    render: ({ access }) => (
-      <DangerZonePanel canExport={access.dataExport} canReset={access.dangerReset} />
+      <>
+        {access.backupRead || access.backupCreate || access.backupRestore ? (
+          <SettingsAnchorSection anchor="backup">
+            <BackupRestorePanel
+              canRead={access.backupRead}
+              canCreate={access.backupCreate}
+              canRestore={access.backupRestore}
+            />
+          </SettingsAnchorSection>
+        ) : null}
+        {access.demo ? (
+          <SettingsAnchorSection anchor="demo">
+            <DemoDataPanel />
+          </SettingsAnchorSection>
+        ) : null}
+        {access.dataExport || access.dangerReset ? (
+          <SettingsAnchorSection anchor="danger">
+            <DangerZonePanel
+              canExport={access.dataExport}
+              canReset={access.dangerReset}
+            />
+          </SettingsAnchorSection>
+        ) : null}
+      </>
     ),
   },
 ];
-

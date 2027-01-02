@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -34,6 +34,11 @@ import {
   subscribeCollapsedGroups,
   toggleCollapsedGroup,
 } from "./sidebar-group-state";
+import {
+  FOCUS_RAIL_MEDIA_QUERY,
+  resolveSidebarCollapseState,
+  type SidebarRouteOverride,
+} from "./sidebar-focus-rail";
 
 interface SidebarProps {
   serverLocale: Locale;
@@ -90,6 +95,7 @@ function SidebarLink({
   const link = (
     <Link
       href={item.href}
+      aria-label={collapsed && !showUnreadBadge ? label : undefined}
       aria-current={current ? "page" : undefined}
       data-selected={selected ? "true" : undefined}
       className={cn(
@@ -156,8 +162,42 @@ export function Sidebar({
   const pathname = usePathname();
   const { t } = useI18n();
   const permissions = useActorPermissions();
-  const collapsed = useUIStore((state) => state.sidebarCollapsed);
-  const toggleSidebar = useUIStore((state) => state.toggleSidebar);
+  const preferredCollapsed = useUIStore((state) => state.sidebarCollapsed);
+  const togglePreferredSidebar = useUIStore((state) => state.toggleSidebar);
+  const [isCompactViewport, setIsCompactViewport] = useState(false);
+  const [routeOverride, setRouteOverride] = useState<SidebarRouteOverride | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const media = window.matchMedia(FOCUS_RAIL_MEDIA_QUERY);
+    const syncViewport = () => setIsCompactViewport(media.matches);
+    syncViewport();
+    media.addEventListener("change", syncViewport);
+    return () => media.removeEventListener("change", syncViewport);
+  }, []);
+
+  const { collapsed, autoCollapsed, focusRailActive, routeKey } = useMemo(
+    () =>
+      resolveSidebarCollapseState({
+        pathname,
+        isCompactViewport,
+        preferredCollapsed,
+        routeOverride,
+      }),
+    [pathname, isCompactViewport, preferredCollapsed, routeOverride],
+  );
+
+  const toggleSidebar = () => {
+    if (focusRailActive && routeKey) {
+      setRouteOverride({ routeKey, collapsed: !collapsed });
+      return;
+    }
+    setRouteOverride(null);
+    togglePreferredSidebar();
+  };
+
   const isRtl = serverDir === "rtl";
   const CollapseIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   const activeHref = navigationItemForPathname(pathname)?.href ?? null;
@@ -234,12 +274,14 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-e border-sidebar-border bg-sidebar",
-        collapsed ? "w-[64px]" : "w-64",
+        "flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-e border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out motion-reduce:transition-none",
+        collapsed ? "w-[56px]" : "w-64",
       )}
       aria-label={t("nav.sidebarLabel")}
       dir={isRtl ? "rtl" : "ltr"}
       data-navigation-density={collapsed ? "rail" : "expanded"}
+      data-focus-rail={focusRailActive ? "active" : "inactive"}
+      data-sidebar-auto-collapsed={autoCollapsed ? "true" : "false"}
     >
       <div
         className={cn(
@@ -288,7 +330,10 @@ export function Sidebar({
         <TooltipProvider delayDuration={0}>
           <nav
             ref={navRef}
-            className="flex flex-col gap-0.5 px-2.5 py-2.5"
+            className={cn(
+              "flex flex-col gap-0.5 py-2.5",
+              collapsed ? "px-1.5" : "px-2.5",
+            )}
             aria-label={t("nav.sidebarLabel")}
             data-seller-navigation="fixed-priority"
           >
@@ -347,7 +392,7 @@ export function Sidebar({
         </TooltipProvider>
       </ScrollArea>
 
-      <div className="shrink-0 border-t border-sidebar-border p-2">
+      <div className={cn("shrink-0 border-t border-sidebar-border", collapsed ? "p-1.5" : "p-2")}>
         <TooltipProvider delayDuration={0}>
           <div data-nav-group="footer" role="group" className="space-y-0.5">
             {footerGroup?.items.map((item) => renderLink(item))}
