@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
@@ -140,15 +140,19 @@ export function OrderQuickInspector({
   const { t } = useI18n();
   const router = useRouter();
   const online = useOnlineStatus();
-  const [copiedPhone, setCopiedPhone] = useState(false);
+  const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<
     "confirm" | "cancel" | "reject" | null
   >(null);
-  const [showRejectBox, setShowRejectBox] = useState(false);
-  const [rejectReason, setRejectReason] = useState("");
-  const [pickedReasonKey, setPickedReasonKey] =
-    useState<RejectionReasonKey | null>(null);
-  const [showBookCourier, setShowBookCourier] = useState(false);
+  const [rejectDraft, setRejectDraft] = useState<{
+    orderId: string;
+    open: boolean;
+    reason: string;
+    reasonKey: RejectionReasonKey | null;
+  } | null>(null);
+  const [bookCourierOrderId, setBookCourierOrderId] = useState<string | null>(
+    null,
+  );
 
   const detailKey = open && order ? `/api/orders/${order.id}` : null;
   const { data: detailData, isLoading: detailLoading } =
@@ -157,13 +161,14 @@ export function OrderQuickInspector({
       dedupingInterval: 10_000,
     });
 
-  useEffect(() => {
-    setCopiedPhone(false);
-    setShowRejectBox(false);
-    setRejectReason("");
-    setPickedReasonKey(null);
-    setShowBookCourier(false);
-  }, [order?.id, open]);
+  function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen) {
+      setCopiedOrderId(null);
+      setRejectDraft(null);
+      setBookCourierOrderId(null);
+    }
+    onOpenChange(nextOpen);
+  }
 
   if (!order) {
     return (
@@ -172,6 +177,15 @@ export function OrderQuickInspector({
       </EntityInspector>
     );
   }
+
+  const orderId = order.id;
+  const copiedPhone = open && copiedOrderId === orderId;
+  const activeReject =
+    open && rejectDraft?.orderId === orderId ? rejectDraft : null;
+  const showRejectBox = Boolean(activeReject?.open);
+  const rejectReason = activeReject?.reason ?? "";
+  const pickedReasonKey = activeReject?.reasonKey ?? null;
+  const showBookCourier = open && bookCourierOrderId === orderId;
 
   const detail = detailData?.order ?? null;
   const effectiveStatus = (detail?.status ?? order.status) as OrderStatus;
@@ -228,9 +242,14 @@ export function OrderQuickInspector({
     if (!effectivePhone) return;
     try {
       await navigator.clipboard.writeText(effectivePhone);
-      setCopiedPhone(true);
+      const targetOrderId = orderId;
+      setCopiedOrderId(targetOrderId);
       toast.success(t("inspector.phoneCopied"));
-      window.setTimeout(() => setCopiedPhone(false), 1800);
+      window.setTimeout(() => {
+        setCopiedOrderId((current) =>
+          current === targetOrderId ? null : current,
+        );
+      }, 1800);
     } catch {
       toast.error(t("common.error"));
     }
@@ -373,9 +392,7 @@ export function OrderQuickInspector({
         onMutated?.();
         router.refresh();
       }
-      setShowRejectBox(false);
-      setRejectReason("");
-      setPickedReasonKey(null);
+      setRejectDraft(null);
     } catch (error) {
       toast.error(
         error instanceof Error && error.message
@@ -392,7 +409,7 @@ export function OrderQuickInspector({
   return (
     <EntityInspector
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       stepping={stepping}
       title={
         <TechnicalValue className="font-mono text-base font-semibold">
@@ -461,7 +478,22 @@ export function OrderQuickInspector({
               variant="outline"
               className="border-destructive/30 text-destructive hover:bg-destructive-soft hover:text-destructive-ink"
               disabled={isActionBusy}
-              onClick={() => setShowRejectBox((prev) => !prev)}
+              onClick={() =>
+                setRejectDraft((prev) =>
+                  prev && prev.orderId === orderId && prev.open
+                    ? null
+                    : {
+                        orderId,
+                        open: true,
+                        reason:
+                          prev && prev.orderId === orderId ? prev.reason : "",
+                        reasonKey:
+                          prev && prev.orderId === orderId
+                            ? prev.reasonKey
+                            : null,
+                      },
+                )
+              }
               data-testid="inspector-reject-toggle"
             >
               <XCircle className="me-1.5 size-4" aria-hidden="true" />
@@ -475,7 +507,11 @@ export function OrderQuickInspector({
               size="sm"
               variant="outline"
               disabled={!online}
-              onClick={() => setShowBookCourier((prev) => !prev)}
+              onClick={() =>
+                setBookCourierOrderId((prev) =>
+                  prev === orderId ? null : orderId,
+                )
+              }
               data-testid="inspector-book-courier"
             >
               <Truck className="me-1.5 size-4" aria-hidden="true" />
@@ -527,8 +563,12 @@ export function OrderQuickInspector({
                     key={key}
                     type="button"
                     onClick={() => {
-                      setPickedReasonKey(key);
-                      setRejectReason(label);
+                      setRejectDraft({
+                        orderId,
+                        open: true,
+                        reason: label,
+                        reasonKey: key,
+                      });
                     }}
                     className={cn(
                       "rounded-control border px-2 py-1 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
@@ -545,8 +585,12 @@ export function OrderQuickInspector({
             <Textarea
               value={rejectReason}
               onChange={(event) => {
-                setRejectReason(event.target.value);
-                setPickedReasonKey(null);
+                setRejectDraft({
+                  orderId,
+                  open: true,
+                  reason: event.target.value,
+                  reasonKey: null,
+                });
               }}
               placeholder={t("orders.workspace.decision.reasonPlaceholder")}
               rows={2}
@@ -559,7 +603,7 @@ export function OrderQuickInspector({
                 size="sm"
                 variant="outline"
                 disabled={pendingAction === "reject"}
-                onClick={() => setShowRejectBox(false)}
+                onClick={() => setRejectDraft(null)}
               >
                 {t("common.cancel")}
               </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Truck,
 } from "lucide-react";
-import { getBrandIcon } from "@/components/brand/brand-icons";
+import { BRAND_ICONS, BrandLogo } from "@/components/brand/brand-icons";
 import {
   EntityInspector,
   EntityLink,
@@ -92,11 +92,14 @@ export function DeliveryQuickInspector({
   const { offline, reason } = useOfflineWrites();
   const [syncing, setSyncing] = useState(false);
   const [printing, setPrinting] = useState(false);
-  const [copiedKey, setCopiedKey] = useState<"tracking" | "phone" | null>(null);
+  const [copiedTarget, setCopiedTarget] = useState<string | null>(null);
 
-  useEffect(() => {
-    setCopiedKey(null);
-  }, [delivery?.id, open]);
+  function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen) {
+      setCopiedTarget(null);
+    }
+    onOpenChange(nextOpen);
+  }
 
   if (!delivery) {
     return (
@@ -106,11 +109,16 @@ export function DeliveryQuickInspector({
     );
   }
 
+  const deliveryId = delivery.id;
   const canViewDetail = access.contact && access.financials;
   const providerConfig = deliveryProviderConfig[delivery.provider];
   const providerName =
     providerConfig?.label ?? deliveryProviderLabel(delivery.provider, t);
-  const BrandIcon = getBrandIcon(delivery.provider);
+  const hasBrandLogo = delivery.provider in BRAND_ICONS;
+  const copiedKey =
+    open && copiedTarget?.startsWith(`${deliveryId}:`)
+      ? (copiedTarget.slice(deliveryId.length + 1) as "tracking" | "phone")
+      : null;
   const trackUrl = delivery.trackingNumber
     ? (PROVIDER_TRACKING_URLS[delivery.provider] ?? null)
     : null;
@@ -143,13 +151,16 @@ export function DeliveryQuickInspector({
   async function handleCopy(value: string, kind: "tracking" | "phone") {
     try {
       await navigator.clipboard.writeText(value);
-      setCopiedKey(kind);
+      const targetKey = `${deliveryId}:${kind}`;
+      setCopiedTarget(targetKey);
       toast.success(
         kind === "tracking"
           ? t("inspector.trackingCopied")
           : t("inspector.phoneCopied"),
       );
-      window.setTimeout(() => setCopiedKey(null), 1800);
+      window.setTimeout(() => {
+        setCopiedTarget((current) => (current === targetKey ? null : current));
+      }, 1800);
     } catch {
       toast.error(t("common.error"));
     }
@@ -203,7 +214,7 @@ export function DeliveryQuickInspector({
   return (
     <EntityInspector
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       stepping={stepping}
       title={
         delivery.trackingNumber ? (
@@ -224,8 +235,8 @@ export function DeliveryQuickInspector({
       description={
         <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="inline-flex items-center gap-1">
-            {BrandIcon ? (
-              <BrandIcon className="size-3.5 text-muted-foreground" />
+            {hasBrandLogo ? (
+              <BrandLogo id={delivery.provider} size="xs" className="size-4" />
             ) : (
               <Truck className="size-3.5" aria-hidden="true" />
             )}

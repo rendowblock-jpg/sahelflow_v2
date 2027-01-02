@@ -229,6 +229,7 @@ function QueueRowActions({
             size="icon-sm"
             variant="ghost"
             className="size-8"
+            disabled={busy}
             aria-label={t("inspector.quickInspect")}
             data-testid="queue-row-inspect"
             data-no-row-click
@@ -851,6 +852,7 @@ export function ConfirmationQueueTable({
               size="icon-sm"
               variant="ghost"
               className="size-8"
+              disabled={actingOrderId === order.id || bulkBusy || !online}
               aria-label={t("inspector.quickInspect")}
               data-testid="queue-row-inspect"
               data-no-row-click
